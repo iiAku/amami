@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/melon-dog/amami/compare/v0.11.0...v0.12.0) (2026-12-13)
+
+
+### Features
+
+* **updates:** allow previewing the update flow in development ([d0a53d9](https://github.com/melon-dog/amami/commit/d0a53d90fe65cdeb709c9571688396d5795ca57d9c0a5bcc6f2f9164e0c1cc50))
+
+
+### Refactors
+
+* **ui:** restyle the update dialogs and cover the full progress track ([750d1e5](https://github.com/melon-dog/amami/commit/750d1e513fb923119b709b2457e14d35c74f55ba42b033c5e4c6d92ed496567a))
+
 ## [0.11.0](https://github.com/melon-dog/amami/compare/v0.10.0...v0.11.0) (2026-12-13)
 
 
