@@ -11,10 +11,16 @@ export const AccountListDisplay = ({
   onSelect: (account: Account) => void;
 }) => (
   <Menu.Positioner>
-    <Menu.Content className="z-50 overflow-y-scroll p-0 pe-2 max-block-75">
+    <Menu.Content className="
+      z-50 overflow-y-auto p-1 max-block-75 min-inline-40
+    ">
       {accounts.map(account => (
         <Menu.Item
-          className="bg-gray-700 p-1.25 inline-full min-block-12"
+          className="
+            rounded-md px-2 py-1 inline-full
+            hover:bg-gray-700/60
+            focus-visible:outline-2 focus-visible:outline-green
+          "
 
           key={account.address.pkh}
           aria-label={account.label}

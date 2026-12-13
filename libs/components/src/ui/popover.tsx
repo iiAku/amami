@@ -309,7 +309,7 @@ const MenuContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(f
 ) {
   return (
     <div
-      className={cn("rounded-lg border border-gray-500 bg-gray-700 shadow-lg", className)}
+      className={cn("rounded-lg border border-gray-600 bg-gray-800 shadow-xl", className)}
       ref={ref}
       role="menu"
       {...props}

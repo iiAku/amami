@@ -16,8 +16,8 @@ export const AccountListRow = ({
     expand
     labelMaxLength={ACCOUNT_NAME_MAX_LENGTH}
     className="
-      cursor-pointer rounded-sm bg-gray-700! p-1.25! block-10
-      hover:bg-gray-500!
+      cursor-pointer rounded-md bg-transparent! p-0!
+      hover:bg-transparent!
     "
     address={address}
     hideBalance={hideBalance}
