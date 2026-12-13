@@ -2,7 +2,7 @@ import { FormLabel } from "../../FormLabel";
 import { multisigsActions, useAppDispatch, useAsyncActionHandler } from "@amami/state";
 import { parsePkh } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
-import { Dialog, Field } from "@amami/components";
+import { Dialog, Field, useDynamicModalActions } from "@amami/components";
 
 import { type TezosToolkit } from "@taquito/taquito";
 import { FormProvider } from "react-hook-form";
@@ -14,10 +14,12 @@ import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { SignPageHeader } from "../SignPageHeader";
+import { SuccessStep } from "../SuccessStep";
 import { type SignPageProps, useSignPageHelpers } from "../utils";
 
 export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
   const dispatch = useAppDispatch();
+  const { openWith } = useDynamicModalActions();
 
   const { isLoading: contractNameObtainingIsLoading, handleAsyncAction } = useAsyncActionHandler();
 
@@ -62,6 +64,8 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
       const pkh = (await operation.getOriginatedContractAddresses())[0];
 
       dispatch(multisigsActions.addMultisigLabel({ pkh, label: name }));
+
+      return openWith(<SuccessStep hash={operation.opHash} network={network} />);
     });
 
   return (

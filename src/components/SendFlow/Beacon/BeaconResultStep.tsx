@@ -6,7 +6,10 @@ import { type Network } from "@amami/tezos";
 import { useEffect, useRef, useState } from "react";
 
 import { CheckmarkIcon, WarningIcon } from "../../../assets/icons";
+import { FlowPageHeading, HeaderWrapper } from "../FormPageHeader";
+import { OperationProgress } from "../OperationProgress";
 import { OperationResultActions } from "../OperationResultActions";
+import { useOperationProgress } from "../useOperationProgress";
 
 type Status = "pending" | "success" | "error";
 
@@ -23,6 +26,7 @@ export const BeaconResultStep = ({
 }) => {
   const [status, setStatus] = useState<Status>("pending");
   const started = useRef(false);
+  const { state } = useOperationProgress(hash, network);
 
   useEffect(() => {
     if (started.current) {
@@ -35,44 +39,42 @@ export const BeaconResultStep = ({
       .catch(() => setStatus("error"));
   }, [response]);
 
+  const getMessage = () => {
+    switch (status) {
+      case "pending":
+        return `Notifying ${appName}…`;
+      case "success":
+        return appName === "the dApp"
+          ? "The dApp has been notified."
+          : `${appName} has been notified.`;
+      case "error":
+        return `The transaction is already on-chain, but ${appName} was not notified. Do not retry it from ${appName}; it could be sent twice.`;
+    }
+  };
+
   return (
     <Dialog.Positioner>
       <Dialog.Content className="py-5">
         <Dialog.CloseTrigger aria-label="Close" />
-        <Dialog.Header className="text-center">
-          <h2 className="font-semibold">Operation submitted</h2>
+        <Dialog.Header>
+          <HeaderWrapper compact={true}>
+            <FlowPageHeading
+              icon={
+                status === "pending" ? (
+                  <Spinner className="text-gray-300" />
+                ) : status === "success" ? (
+                  <CheckmarkIcon aria-hidden="true" />
+                ) : (
+                  <WarningIcon aria-hidden="true" />
+                )
+              }
+              subTitle={getMessage()}
+              title="Operation Submitted"
+            />
+          </HeaderWrapper>
         </Dialog.Header>
         <Dialog.Body>
-          <div
-            className="mbs-2.5 flex flex-col items-center gap-3"
-            data-testid="beacon-result-status"
-          >
-            {status === "pending" && (
-              <>
-                <Spinner className="text-gray-300" />
-                <p className="text-center text-sm text-gray-400">Notifying {appName}…</p>
-              </>
-            )}
-            {status === "success" && (
-              <>
-                <CheckmarkIcon className="block-6 inline-6" />
-                <p className="text-center text-sm text-gray-400">
-                  {appName === "the dApp"
-                    ? "The dApp has been notified."
-                    : `${appName} has been notified.`}
-                </p>
-              </>
-            )}
-            {status === "error" && (
-              <>
-                <WarningIcon className="block-6 inline-6" />
-                <p className="text-center text-sm text-gray-400">
-                  The transaction is already on-chain, but {appName} was not notified. Do not
-                  retry it from {appName}; it could be sent twice.
-                </p>
-              </>
-            )}
-          </div>
+          <OperationProgress state={state} />
         </Dialog.Body>
         <OperationResultActions hash={hash} network={network} />
       </Dialog.Content>
