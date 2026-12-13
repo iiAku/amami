@@ -779,7 +779,7 @@ function start() {
   // If the update installation won't be triggered by the user, it will be applied the next time the app starts.
   autoUpdater.on("update-downloaded", event => {
     log.info(`Amami update ${event.version} downloaded and ready to be installed`);
-    mainWindow?.webContents.send("app-update-downloaded");
+    mainWindow?.webContents.send("app-update-downloaded", event.version);
   });
 
   let isInstallingUpdate = false;

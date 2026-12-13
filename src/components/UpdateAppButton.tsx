@@ -14,11 +14,15 @@ export const UpdateAppButton = () => {
   // preview the update flow.
   const [isAppUpdateAvailable, setIsAppUpdateAvailable] = useState(IS_DEV);
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
+  const [updateVersion, setUpdateVersion] = useState<string>();
 
   // Listen to event from electron on having update available.
   useEffect(() => {
     const electronAPI = getElectronAPI();
-    electronAPI?.onAppUpdateDownloaded(() => setIsAppUpdateAvailable(true));
+    electronAPI?.onAppUpdateDownloaded(version => {
+      setUpdateVersion(version);
+      setIsAppUpdateAvailable(true);
+    });
   }, []);
 
   if (!isAppUpdateAvailable) {
@@ -34,7 +38,11 @@ export const UpdateAppButton = () => {
         <FlipForwardEnergy stroke="currentColor" />
         <p className="ms-1 text-sm">Update Amami</p>
       </Button>
-      <UpdateOverlay onClose={() => setIsOverlayOpen(false)} open={isOverlayOpen} />
+      <UpdateOverlay
+        onClose={() => setIsOverlayOpen(false)}
+        open={isOverlayOpen}
+        version={updateVersion}
+      />
     </div>
   );
 };

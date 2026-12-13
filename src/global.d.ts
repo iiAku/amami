@@ -8,7 +8,7 @@ declare global {
       clipboardWriteText: (text: string) => void;
       clipboardClear: () => void;
       onDeeplink: (callback: (url: string) => void) => void;
-      onAppUpdateDownloaded: (callback: () => void) => void;
+      onAppUpdateDownloaded: (callback: (version?: string) => void) => void;
       onAppUpdateError: (callback: (event: unknown, message: string) => void) => void;
       installAppUpdateAndQuit: () => void;
       getLegacyBackup: () => Promise<LegacyBackupStatus>;
