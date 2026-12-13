@@ -112,16 +112,6 @@ export const NFTDrawerMedia = ({
       relative overflow-hidden rounded-sm block-121.5 inline-121.5
     ">
       <Image
-        alt=""
-        aria-hidden="true"
-        className="
-          absolute inset-bs-0 z-0 object-contain blur-[20px] block-121.5
-          inline-121.5
-        "
-        fallbackSrc={displayUrl}
-        src={thumbnailUrl}
-      />
-      <Image
         alt={name ?? ""}
         className={cn(
           `
