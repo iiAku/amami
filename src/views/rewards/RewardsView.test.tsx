@@ -88,14 +88,14 @@ describe("<RewardsView />", () => {
 
     expect(useAccountRewards).toHaveBeenCalledWith(mockMnemonicAccount(1), {
       isEnabled: false,
-      limit: 10,
+      limit: 12,
     });
 
     revealCards();
 
     expect(useAccountRewards).toHaveBeenLastCalledWith(mockMnemonicAccount(1), {
       isEnabled: true,
-      limit: 10,
+      limit: 12,
     });
   });
 

@@ -12,7 +12,7 @@ import { useMemo } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 
-export const REWARDS_PAGE_SIZE = 10;
+export const REWARDS_PAGE_SIZE = 12;
 
 // Rewards only change once per cycle (~3 days), so there is no point in polling
 // like the operations list does. This keeps the loaded pages fresh enough while
