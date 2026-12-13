@@ -18,9 +18,11 @@ export const Header = ({
   mode: SignPageMode;
 }) => (
   <SignPageHeader mode={mode} operationsType={operation.type} signer={operation.signer}>
-    <div className="mbs-2.5 flex items-center">
-      <h2 className="me-1 text-sm font-semibold text-gray-450">Network:</h2>
-      <p className="text-sm text-gray-400">{capitalize(beaconNetworkName(message.network))}</p>
+    <div className="mbs-3 flex items-center justify-between rounded-md bg-gray-800 px-3 py-2">
+      <span className="font-mono text-xs text-gray-400">Network</span>
+      <span className="text-sm font-medium text-gray-200" data-testid="network">
+        {capitalize(beaconNetworkName(message.network))}
+      </span>
     </div>
 
     <div className="mbs-4 flex items-center rounded-sm bg-gray-800 p-3.75">
