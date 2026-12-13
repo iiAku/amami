@@ -791,7 +791,7 @@ describe("<useHandleBeaconMessage />", () => {
                 estimates: [executeParams()],
               }}
             />,
-            { onClose: expect.any(Function), size: "xl" }
+            { onClose: expect.any(Function), size: "md" }
           )
         );
         expect(mockToast).not.toHaveBeenCalled();
