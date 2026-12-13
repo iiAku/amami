@@ -28,7 +28,6 @@ export const SignPage = (props: SignPageProps) => {
               {...props}
               network={network}
               operationsType={operations.type}
-              showFlowHeader={true}
               signer={operations.signer}
             />
             <Dialog.Body>

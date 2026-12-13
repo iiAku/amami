@@ -33,7 +33,6 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
               {...props}
               network={network}
               operationsType={operations.type}
-              showFlowHeader={true}
               signer={operations.signer}
             />
             <Dialog.Body>

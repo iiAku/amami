@@ -34,7 +34,7 @@ describe("<SignPageHeader />", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Confirm Transaction" })).toBeVisible();
-    expect(screen.getByTestId("sign-page-header").parentElement).toHaveClass("pbe-4");
+    expect(screen.getByTestId("sign-page-header").closest(".pbe-4")).not.toBeNull();
   });
 
   it("uses the Send-style heading for transaction review", () => {
@@ -44,7 +44,6 @@ describe("<SignPageHeader />", () => {
         mode: "single",
         network: SHADOWNET,
         operationsType: "implicit",
-        showFlowHeader: true,
         signer: mockMnemonicAccount(0),
       })
     );

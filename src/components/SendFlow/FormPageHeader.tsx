@@ -25,12 +25,14 @@ export const FlowPageHeading = ({
   network,
   icon = <OutgoingArrow aria-hidden="true" />,
   iconClassName,
+  titleTestId,
 }: {
   title: string;
   subTitle?: string;
   network?: Network;
   icon?: ReactNode;
   iconClassName?: string;
+  titleTestId?: string;
 }) => (
   <>
     <div className="flex items-center gap-3 text-start">
@@ -42,7 +44,7 @@ export const FlowPageHeading = ({
         {icon}
       </div>
       <div className="flex-1 pe-8 min-inline-0">
-        <h2 className="text-2xl font-semibold">{title}</h2>
+        <h2 className="text-2xl font-semibold" data-testid={titleTestId}>{title}</h2>
         {subTitle && <p className="mbs-1 text-sm text-gray-400">{subTitle}</p>}
       </div>
     </div>

@@ -1,7 +1,6 @@
 import { type AccountOperations, type ImplicitAccount } from "@amami/core";
 import { Dialog, useDialogCloseBlocked } from "@amami/components";
 import { type Network } from "@amami/tezos";
-import { capitalize } from "@amami/utils";
 
 import { type PropsWithChildren } from "react";
 
@@ -48,7 +47,6 @@ export const SignPageHeader = ({
   network,
   title,
   description,
-  showFlowHeader = false,
   children,
 }: PropsWithChildren<{
   goBack?: () => void;
@@ -58,7 +56,6 @@ export const SignPageHeader = ({
   network?: Network;
   title?: string;
   description?: string;
-  showFlowHeader?: boolean;
 }>) => {
   const closeBlocked = useDialogCloseBlocked();
   const resolvedTitle = title || headerText(operationsType, mode);
@@ -68,27 +65,12 @@ export const SignPageHeader = ({
   return (
     <HeaderWrapper compact={true}>
       {showBackButton && <ModalBackButton onClick={goBack} />}
-      {showFlowHeader ? (
-        <FlowPageHeading
-          network={network}
-          subTitle={resolvedDescription}
-          title={resolvedTitle}
-        />
-      ) : (
-        <>
-          <h2 className="text-2xl font-semibold" data-testid="sign-page-header">
-            {resolvedTitle}
-          </h2>
-          {resolvedDescription && (
-            <p className="mbs-1.5 text-center text-sm text-gray-400">{resolvedDescription}</p>
-          )}
-          {network && (
-            <p className="mbs-1 text-center text-xs text-gray-400" data-testid="network">
-              {capitalize(network.name)}
-            </p>
-          )}
-        </>
-      )}
+      <FlowPageHeading
+        network={network}
+        subTitle={resolvedDescription}
+        title={resolvedTitle}
+        titleTestId="sign-page-header"
+      />
       <Dialog.CloseTrigger aria-label="Close" />
       {children}
     </HeaderWrapper>
