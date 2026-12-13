@@ -25,16 +25,10 @@ export const UpdateAppButton = () => {
   return (
     <div className="mbs-6 mbe-1.5">
       <Button
-        className="
-          justify-start rounded-md bg-green px-2 py-1.75 text-black block-8
-          inline-full
-          hover:bg-green-light
-          motion-safe:animate-pulse
-        "
+        className="justify-start inline-full motion-safe:animate-pulse"
         onClick={() => setIsOverlayOpen(true)}
-        variant="unstyled"
       >
-        <FlipForwardEnergy />
+        <FlipForwardEnergy stroke="currentColor" />
         <p className="ms-1 text-sm">Update Amami</p>
       </Button>
       <UpdateOverlay onClose={() => setIsOverlayOpen(false)} open={isOverlayOpen} />
