@@ -1,6 +1,6 @@
 import { settingsActions, useAppDispatch, useShowDollarAmounts } from "@amami/state";
 
-import { SettingsSwitchCard } from "../../../components/ClickableCard";
+import { SettingsSwitchCard } from "../../../components/SettingsRows";
 
 export const DollarAmountsCard = () => {
   const showDollarAmounts = useShowDollarAmounts();

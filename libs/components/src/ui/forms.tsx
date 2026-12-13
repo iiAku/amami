@@ -278,7 +278,7 @@ const CheckboxControl = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanEleme
             flex shrink-0 items-center justify-center rounded-sm border-2
             border-gray-400 bg-transparent text-white transition-colors block-5
             inline-5
-            peer-focus-visible:ring-2 peer-focus-visible:ring-gray-400
+            peer-focus-visible:outline-2 peer-focus-visible:outline-green
           `,
           context?.checked && "border-green bg-green",
           context?.disabled && "opacity-60",
@@ -503,7 +503,7 @@ const RadioGroupItemIndicator = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLS
           `,
           `
             peer-checked:border-green peer-checked:bg-green
-            peer-focus-visible:ring-2 peer-focus-visible:ring-gray-400
+            peer-focus-visible:outline-2 peer-focus-visible:outline-green
           `,
           className
         )}

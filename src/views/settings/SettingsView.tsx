@@ -10,7 +10,7 @@ import { NetworkSettingsDrawerCard } from "./network/NetworkSettingsDrawerCard";
 import { PreferencesDrawerCard } from "./preferences/PreferencesDrawerCard";
 import { DownloadIcon } from "../../assets/icons";
 import { ChangePasswordForm } from "../../components/ChangePassword/ChangePasswordForm";
-import { SettingsButtonRow, SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
+import { SettingsButtonRow, SettingsCardWithDrawerIcon } from "../../components/SettingsRows";
 import { useOffboardingModal } from "../../components/Offboarding/useOffboardingModal";
 import { useSaveBackup } from "../../utils/useSaveBackup";
 

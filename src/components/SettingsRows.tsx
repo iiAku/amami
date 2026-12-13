@@ -1,38 +1,7 @@
 import { type ComponentProps, type PropsWithChildren } from "react";
-import { Card, Switch, cn } from "@amami/components";
+import { Switch, cn } from "@amami/components";
 
 import { ChevronRightIcon } from "../assets/icons";
-
-const CARD_CLASSES = `
-  mbe-2.5 rounded-lg border bg-gray-900 p-6 text-gray-200 block-16.5
-  hover:bg-gray-800
-  motion-safe:transition-[background-color,border-color] motion-safe:duration-150
-`;
-
-export const ClickableCard = ({
-  onClick,
-  children,
-  isSelected,
-  ...props
-}: PropsWithChildren<
-  { onClick?: () => void; isSelected: boolean } & ComponentProps<typeof Card.Root>
->) => (
-  <Card.Root
-    onClick={onClick}
-    {...props}
-    className={cn(
-      "flex flex-col justify-center",
-      CARD_CLASSES,
-      isSelected ? "border-orange-light" : `
-        border-transparent
-        hover:border-gray-500
-      `,
-      onClick && "cursor-pointer"
-    )}
-  >
-    <Card.Body className="p-0!">{children}</Card.Body>
-  </Card.Root>
-);
 
 const SETTINGS_ROW_CLASSES = `
   flex items-center justify-between gap-3 border-bs border-gray-800 px-5 py-3.5

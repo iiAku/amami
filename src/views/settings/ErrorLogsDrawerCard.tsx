@@ -6,7 +6,7 @@ import { useDispatch } from "react-redux";
 
 import { SettingsDrawerHeader } from "./SettingsDrawerHeader";
 import { OutlineExclamationCircleIcon } from "../../assets/icons";
-import { SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
+import { SettingsCardWithDrawerIcon } from "../../components/SettingsRows";
 
 export const ErrorLogsDrawerCard = () => {
   const { open, onClose: closeDrawer, onOpen } = useDisclosure();

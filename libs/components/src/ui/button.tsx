@@ -10,18 +10,12 @@ import { cn } from "./utils";
 
 export type ButtonVariant =
   | "primary"
-  | "solid"
   | "secondary"
-  | "surface"
   | "plain"
   | "tertiary"
   | "warning"
-  | "primaryGhost"
   | "ghost"
   | "outline"
-  | "circle"
-  | "circle_without_color"
-  | "circle_without_hover_color"
   | "specialCTA"
   | "CTAWithIcon"
   | "popover"
@@ -30,7 +24,7 @@ export type ButtonVariant =
 export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const baseClasses =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-default";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green disabled:cursor-default";
 
 const sizeClasses: Record<ButtonSize, string> = {
   xs: "h-6 min-w-6 px-2 text-xs",
@@ -39,37 +33,19 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: "h-12 min-w-12 px-4 text-base",
 };
 
-const circleSizeClasses: Record<ButtonSize, string> = {
-  xs: "size-6",
-  sm: "size-8",
-  md: "size-[38px]",
-  lg: "size-12",
-};
-
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "rounded-md border border-green/40 bg-green/10 text-green hover:border-green/60 hover:bg-green/20 disabled:border-gray-600 disabled:bg-transparent disabled:text-gray-450",
-  solid:
-    "rounded-md border border-green/40 bg-green/10 text-green hover:border-green/60 hover:bg-green/20 disabled:border-gray-600 disabled:bg-transparent disabled:text-gray-450",
+    "rounded-md border border-green/60 bg-green/10 text-green-light hover:border-green-light hover:bg-green/20 disabled:border-gray-600 disabled:bg-transparent disabled:text-gray-450",
   secondary:
     "rounded-md border border-gray-500 bg-transparent text-gray-200 hover:border-gray-600 hover:bg-gray-600 disabled:text-gray-450",
   tertiary:
     "rounded-md border border-gray-500 bg-transparent hover:border-gray-600 hover:bg-gray-600 disabled:text-gray-450",
-  surface:
-    "rounded-md border border-gray-500 bg-transparent hover:border-gray-600 hover:bg-gray-600 disabled:text-gray-450",
   plain: "bg-transparent p-0 hover:bg-transparent",
   warning:
     "rounded-md bg-orange text-white hover:bg-orange-light disabled:bg-gray-500 disabled:text-gray-450",
-  primaryGhost: "bg-transparent text-green hover:text-green-light disabled:text-gray-450",
   ghost: "rounded-md bg-transparent hover:bg-gray-800 disabled:text-gray-450",
   outline:
     "rounded-md border border-gray-500 bg-transparent hover:border-gray-600 hover:bg-gray-600 disabled:text-gray-450",
-  circle:
-    "rounded-full bg-gray-600 text-gray-300 hover:bg-gray-500 hover:text-green disabled:bg-gray-700 disabled:text-gray-450",
-  circle_without_color:
-    "rounded-full bg-gray-600 text-white hover:bg-gray-500 hover:text-green disabled:bg-gray-700 disabled:text-gray-450",
-  circle_without_hover_color:
-    "rounded-full bg-gray-600 text-white hover:bg-gray-500 disabled:bg-gray-700 disabled:text-gray-450",
   specialCTA: "bg-transparent p-0 text-green-light hover:text-green disabled:text-gray-450",
   CTAWithIcon:
     "gap-0! font-normal! bg-transparent px-[7px] py-2 text-gray-300 stroke-gray-450 hover:text-green hover:stroke-green disabled:text-gray-450",
@@ -79,18 +55,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const isCustomSized = (variant: ButtonVariant) =>
-  [
-    "circle",
-    "circle_without_color",
-    "circle_without_hover_color",
-    "specialCTA",
-    "CTAWithIcon",
-    "popover",
-    "unstyled",
-  ].includes(variant);
-
-const isCircle = (variant: ButtonVariant) =>
-  ["circle", "circle_without_color", "circle_without_hover_color"].includes(variant);
+  ["specialCTA", "CTAWithIcon", "popover", "unstyled"].includes(variant);
 
 const getButtonClassName = ({
   className,
@@ -108,7 +73,6 @@ const getButtonClassName = ({
   return cn(
     baseClasses,
     !isCustomSized(resolvedVariant) && sizeClasses[size],
-    isCircle(resolvedVariant) && circleSizeClasses[size],
     variantClasses[resolvedVariant],
     className
   );
@@ -205,7 +169,7 @@ export interface IconButtonProps extends Omit<ButtonProps, "leftIcon" | "rightIc
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { size = "md", variant = "circle", ...props },
+  { size = "md", variant = "ghost", ...props },
   ref
 ) {
   return <Button ref={ref} size={size} variant={variant} {...props} />;

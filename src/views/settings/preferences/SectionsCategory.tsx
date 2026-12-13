@@ -1,6 +1,6 @@
 import { settingsActions, useAppDispatch, useHiddenSections } from "@amami/state";
 
-import { SettingsSwitchCard } from "../../../components/ClickableCard";
+import { SettingsSwitchCard } from "../../../components/SettingsRows";
 import { HIDEABLE_NAV_ITEMS } from "../../../components/navigation";
 
 export const SectionsCategory = () => {

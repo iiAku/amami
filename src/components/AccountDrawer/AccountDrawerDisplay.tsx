@@ -45,9 +45,8 @@ const ActionButton = ({
       group flex flex-1 items-center justify-center gap-2 rounded-lg px-1 py-2
       text-gray-300 transition-colors min-inline-0
       hover:text-green
-      focus-visible:ring-2 focus-visible:ring-gray-400
-      focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900
-      focus-visible:outline-none
+      focus-visible:outline-2 focus-visible:outline-offset-2
+      focus-visible:outline-green
     "
     data-testid="account-drawer-cta-button"
     onClick={onClick}

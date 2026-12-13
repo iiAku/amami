@@ -1,6 +1,9 @@
 import { IconBase } from "./IconBase";
 import { type IconProps } from "./types";
 
+// Brand identity of the mark. Keep it separate from the semantic
+// --color-orange (warnings/errors/pending): merging them would make errors look
+// like brand decoration and the logo look like an error state.
 export const MAKI_BRAND_COLOR = "#F74F18";
 
 export const MakiIcon = ({

@@ -2,7 +2,7 @@ import { Drawer, Portal, useDisclosure } from "@amami/components";
 
 import { SettingsDrawerHeader } from "./SettingsDrawerHeader";
 import { ConnectDAppSection } from "./ConnectDAppSection";
-import { SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
+import { SettingsCardWithDrawerIcon } from "../../components/SettingsRows";
 import { BeaconPeers } from "../../utils/beacon/BeaconPeers";
 
 export const DAppsDrawerCard = () => {
