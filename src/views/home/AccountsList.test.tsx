@@ -51,6 +51,11 @@ describe("<AccountsList />", () => {
         user.click(within(screen.getByRole("dialog")).getByTestId("popover-remove"))
       );
 
+      expect(within(mnemonicGroup).getByTestId("popover-cta")).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      );
+
       expect(screen.getByTestId("description")).toHaveTextContent(
         "Are you sure you want to remove all accounts derived from Seedphrase mockPrin?"
       );

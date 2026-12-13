@@ -43,7 +43,16 @@ export const PopoverMenu = ({ children, placement = "bottom-start" }: PopoverMen
       </Popover.Trigger>
       <Popover.Positioner>
         <Popover.Content>
-          <Popover.Body className="rounded-lg">{children}</Popover.Body>
+          <Popover.Body
+            className="rounded-lg"
+            onClick={event => {
+              if ((event.target as HTMLElement).closest("button")) {
+                onClose();
+              }
+            }}
+          >
+            {children}
+          </Popover.Body>
         </Popover.Content>
       </Popover.Positioner>
     </Popover.Root>
