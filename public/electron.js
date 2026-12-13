@@ -778,8 +778,22 @@ function start() {
   // Send event to UI when app update is ready to be installed.
   // If the update installation won't be triggered by the user, it will be applied the next time the app starts.
   autoUpdater.on("update-downloaded", event => {
-    log.info(`Amami update ${event.version} downloaded and ready to be installed`, url);
-    return mainWindow.webContents.send("app-update-downloaded");
+    log.info(`Amami update ${event.version} downloaded and ready to be installed`);
+    mainWindow?.webContents.send("app-update-downloaded");
+  });
+
+  let isInstallingUpdate = false;
+
+  // Surface updater failures to the UI instead of failing silently.
+  autoUpdater.on("error", error => {
+    log.error("App update error", error);
+
+    if (isInstallingUpdate) {
+      mainWindow?.webContents.send(
+        "app-update-error",
+        error?.message ?? "Unknown update error"
+      );
+    }
   });
 
   // Listen to install-app-update event from UI, start update on getting the event.
@@ -788,7 +802,14 @@ function start() {
       return;
     }
 
-    autoUpdater.quitAndInstall();
+    isInstallingUpdate = true;
+
+    try {
+      autoUpdater.quitAndInstall();
+    } catch (error) {
+      log.error("Could not install the app update", error);
+      event.sender.send("app-update-error", error?.message ?? "Could not install the update");
+    }
   });
 
   ipcMain.on("clipboard-write", (event, text) => {

@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Notify UI if app update is available to be installed.
   onAppUpdateDownloaded: callback => ipcRenderer.on("app-update-downloaded", callback),
 
+  // Notify UI if the app update could not be installed.
+  onAppUpdateError: callback => ipcRenderer.on("app-update-error", callback),
+
   // Notify Electron that app update should be installed.
   installAppUpdateAndQuit: () => ipcRenderer.send("install-app-update"),
 
