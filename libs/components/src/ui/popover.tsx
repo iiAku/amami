@@ -383,6 +383,14 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
   ref
 ) {
   const [open, setOpen] = useState(defaultOpen);
+  const topLayerElement = useTopLayerElement();
+  const { refs, floatingStyles } = useFloating({
+    open,
+    placement: (positioning?.placement ?? "top") as Placement,
+    strategy: "fixed",
+    middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
+    whileElementsMounted: autoUpdate,
+  });
 
   if (disabled) {
     return <>{children}</>;
@@ -403,46 +411,55 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(function Tooltip
     style?: React.CSSProperties;
   };
 
-  const placement = positioning?.placement;
-  const isLeft = placement === "left";
+  const setFloatingRef = (node: HTMLDivElement | null) => {
+    refs.setFloating(node);
+
+    if (typeof ref === "function") {
+      ref(node);
+    } else if (ref) {
+      ref.current = node;
+    }
+  };
 
   return (
     <span
-      className="relative inline-flex"
+      className="inline-flex"
       onBlur={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
+      ref={refs.setReference}
     >
       {children}
-      {open ? (
-        <span
-          {...(restContentProps as HTMLAttributes<HTMLDivElement>)}
-          className={cn(
-            `
-              pointer-events-none absolute z-50 rounded-sm bg-gray-700 px-2 py-1
-              text-xs whitespace-nowrap text-white shadow-sm
-            `,
-            isLeft
-              ? "inset-e-full inset-bs-1/2 me-2 -translate-y-1/2"
-              : "inset-s-1/2 inset-be-full mbe-2 -translate-x-1/2",
-            contentClassName
-          )}
-          ref={ref}
-          role="tooltip"
-          style={{
-            ...(background ? { background: background as string } : {}),
-            ...(backgroundColor ? { backgroundColor: backgroundColor as string } : {}),
-            ...(border ? { border: border as string } : {}),
-            ...(borderColor ? { borderColor: borderColor as string } : {}),
-            ...(borderRadius ? { borderRadius: borderRadius as string } : {}),
-            ...(padding ? { padding: padding as string } : {}),
-            ...style,
-          }}
-        >
-          {content}
-        </span>
-      ) : null}
+      {open && typeof document !== "undefined"
+        ? createPortal(
+          <div
+            {...(restContentProps as HTMLAttributes<HTMLDivElement>)}
+            className={cn(
+              `
+                pointer-events-none z-50 rounded-sm bg-gray-700 px-2 py-1
+                text-xs whitespace-nowrap text-white shadow-sm
+              `,
+              contentClassName
+            )}
+            ref={setFloatingRef}
+            role="tooltip"
+            style={{
+              ...floatingStyles,
+              ...(background ? { background: background as string } : {}),
+              ...(backgroundColor ? { backgroundColor: backgroundColor as string } : {}),
+              ...(border ? { border: border as string } : {}),
+              ...(borderColor ? { borderColor: borderColor as string } : {}),
+              ...(borderRadius ? { borderRadius: borderRadius as string } : {}),
+              ...(padding ? { padding: padding as string } : {}),
+              ...style,
+            }}
+          >
+            {content}
+          </div>,
+          topLayerElement ?? document.body
+        )
+        : null}
     </span>
   );
 });
