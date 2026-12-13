@@ -1,7 +1,7 @@
 import { FormLabel } from "../../FormLabel";
 import { type FA2Transfer, type NFTBalance } from "@amami/core";
 import { type RawPkh, parseContractPkh, parsePkh } from "@amami/tezos";
-import { Dialog, Field, Input, InputGroup } from "@amami/components";
+import { Dialog, Field, Input } from "@amami/components";
 
 import { FormProvider, useForm } from "react-hook-form";
 
@@ -62,41 +62,41 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues> & { nft: NFT
               <div className="mbe-3 flex">
                 <SendNFTRecapTile nft={props.nft} />
               </div>
-              <div className="flex items-center">
-                <h2 className="me-1 text-sm font-semibold text-gray-450">Owned:</h2>
-                <p className="text-sm text-gray-400" data-testid="nft-owned">
+              <div className="mbs-2 flex items-center gap-2 text-xs">
+                <span className="text-gray-450">Owned</span>
+                <span className="font-mono text-gray-300" data-testid="nft-owned">
                   {nft.balance}
-                </p>
+                </span>
               </div>
 
-              <Field.Root className="mbs-6" invalid={!!errors.quantity}>
-                <FormLabel>
-                  <div className="flex items-center">
-                    <h2 className="me-2 text-base font-semibold">Quantity:</h2>
-                    <div className="flex items-center">
-                      <InputGroup className="inline-18.75">
-                        <Input
-                          data-testid="quantity-input"
-                          step={1}
-                          type="number"
-                          {...register("quantity", {
-                            required: "Quantity is required",
-                            max: {
-                              value: nft.balance,
-                              message: `Max quantity is ${nft.balance}`,
-                            },
-                            min: {
-                              value: 1,
-                              message: "Min quantity is 1",
-                            },
-                          })}
-                          className="text-white inline-15"
-                        />
-                      </InputGroup>
-                      <p data-testid="out-of-nft">out of {nft.balance}</p>
-                    </div>
-                  </div>
-                </FormLabel>
+              <Field.Root className="mbs-2" invalid={!!errors.quantity}>
+                <div className="flex items-center gap-2">
+                  <FormLabel className="mbe-0! inline!" htmlFor="nft-quantity" size="sm">
+                    Quantity
+                  </FormLabel>
+                  <Input
+                    className="field-sizing-content text-center inline-auto! min-inline-12"
+                    data-testid="quantity-input"
+                    id="nft-quantity"
+                    size="sm"
+                    step={1}
+                    type="number"
+                    {...register("quantity", {
+                      required: "Quantity is required",
+                      max: {
+                        value: nft.balance,
+                        message: `Max quantity is ${nft.balance}`,
+                      },
+                      min: {
+                        value: 1,
+                        message: "Min quantity is 1",
+                      },
+                    })}
+                  />
+                  <p className="text-xs text-gray-450" data-testid="out-of-nft">
+                    out of {nft.balance}
+                  </p>
+                </div>
                 {errors.quantity && (
                   <FormErrorMessage data-testid="quantity-error">
                     {errors.quantity.message}

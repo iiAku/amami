@@ -38,10 +38,10 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
             <Dialog.Body>
               <SendNFTRecapTile nft={nft} />
 
-              <div className="my-2 flex items-center justify-between px-1">
-                <div className="flex items-center">
-                  <h2 className="me-1 text-sm font-semibold text-gray-450">Owned:</h2>
-                  <p className="text-sm text-gray-400" data-testid="nft-owned">
+              <div className="my-2 flex items-center justify-between px-1 text-xs">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-gray-450">Owned</h2>
+                  <p className="font-mono text-gray-300" data-testid="nft-owned">
                     {nft.balance}
                   </p>
                 </div>
@@ -49,10 +49,12 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
                 <SignPageFee fee={fee} />
               </div>
 
-              <div className="mbs-1 text-sm text-gray-400">
-                <span className="font-semibold">Quantity: </span>
-                {(operations.operations[0] as FA2Transfer).amount} out of {nft.balance}
-              </div>
+              <p className="mbs-1 text-xs text-gray-450">
+                Quantity{" "}
+                <span className="font-mono text-gray-300">
+                  {(operations.operations[0] as FA2Transfer).amount} out of {nft.balance}
+                </span>
+              </p>
 
               <TransactionAddresses recipient={recipient} sender={operations.sender.address} />
 

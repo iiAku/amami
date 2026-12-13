@@ -100,14 +100,20 @@ export const Field = {
 };
 
 const inputBaseClasses =
-  "h-12 w-full rounded-md border border-gray-500 bg-gray-800 px-4 text-base text-white placeholder:text-gray-450 transition-colors hover:border-gray-450 focus:border-gray-450 focus:outline-none disabled:cursor-default disabled:opacity-60 aria-[invalid=true]:border-orange";
+  "w-full rounded-md border border-gray-500 bg-gray-800 text-white placeholder:text-gray-450 transition-colors hover:border-gray-450 focus:border-gray-450 focus:outline-none disabled:cursor-default disabled:opacity-60 aria-[invalid=true]:border-orange";
 
-export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+const inputSizeClasses: Record<"md" | "sm", string> = {
+  md: "h-12 px-4 text-base",
+  sm: "h-8 px-2 text-sm",
+};
+
+export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+  size?: "md" | "sm";
   variant?: "filled" | "unstyled";
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { className, id, variant = "filled", ...props },
+  { className, id, size = "md", variant = "filled", ...props },
   ref
 ) {
   const field = useFieldContext();
@@ -118,7 +124,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       aria-invalid={field?.invalid || undefined}
       className={cn(
         variant === "filled"
-          ? inputBaseClasses
+          ? cn(inputBaseClasses, inputSizeClasses[size])
           : `
             border-0 bg-transparent p-0 text-inherit block-auto inline-full
             focus:outline-none
