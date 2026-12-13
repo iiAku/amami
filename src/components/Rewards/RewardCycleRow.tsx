@@ -5,7 +5,20 @@ import { cn } from "@amami/components";
 
 import { RewardRow } from "./RewardRow";
 import { type RewardsSection } from "./types";
-import { BakerIcon } from "../../assets/icons";
+import { BakerIcon, LockIcon } from "../../assets/icons";
+
+const RewardIcon = ({ section }: { section?: RewardsSection }) => {
+  const className = "block-5 inline-5";
+  const stroke = "var(--color-gray-400)";
+
+  if (section === "staking") {
+    return <LockIcon className={className} stroke={stroke} />;
+  }
+
+  return (
+    <BakerIcon className={className} data-testid={undefined} stroke={stroke} />
+  );
+};
 
 const getDetails = (reward: RewardCycle, section?: RewardsSection) => {
   if (section === "delegation") {
@@ -50,13 +63,7 @@ export const RewardCycleRow = ({
 
   return (
     <RewardRow
-      icon={
-        <BakerIcon
-          className="block-5 inline-5"
-          data-testid={undefined}
-          stroke="var(--color-gray-400)"
-        />
-      }
+      icon={<RewardIcon section={section} />}
       testId={`reward-cycle-${reward.cycle}`}
     >
       <div className="
