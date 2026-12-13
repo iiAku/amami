@@ -9,6 +9,8 @@ type RewardsQuery = {
   limit: number;
   /** cycle (exclusive) to start from, used to load older cycles */
   cursor?: number;
+  /** only fetch cycles below this one, i.e. completed cycles */
+  maxCycle?: number;
 };
 
 export type RawTzktBakerRewards = {
@@ -71,6 +73,10 @@ export type RewardCycle = {
   minDelegatedBalance: number;
   /** staking rewards accrued on the staked balance */
   stakingRewards: number;
+  /** staking rewards before the baker's staking fee (edge) */
+  stakingRewardsGross: number;
+  /** staking fee kept by the baker */
+  stakingFee: number;
 };
 
 // TzKT no longer exposes the delegator's rewards directly, only the baker's
@@ -152,6 +158,20 @@ export const getDelegationPayout = ({
 };
 
 /**
+ * Splits the received staking rewards into the gross amount and the fee kept
+ * by the baker (edge), the same way tzkt.io does.
+ */
+export const getStakingFee = (received: number, edge: number) => {
+  if (received <= 0 || edge <= 0 || edge >= 1) {
+    return { fee: 0, gross: received };
+  }
+
+  const gross = Math.floor(received / (1 - edge));
+
+  return { fee: gross - received, gross };
+};
+
+/**
  * Merges the delegation estimates and the staking rewards of the same account
  * into a single list of cycles, newest first.
  */
@@ -171,7 +191,9 @@ export const toRewardCycles = (
       delegationRewards: getDelegationRewards(reward),
       minDelegatedBalance: 0,
       stakedBalance: reward.stakedBalance ?? 0,
+      stakingFee: 0,
       stakingRewards: 0,
+      stakingRewardsGross: 0,
     });
   }
 
@@ -189,27 +211,26 @@ export const toRewardCycles = (
       // the stakers endpoint reports the end of cycle balance, which is more
       // precise than the snapshot exposed by the delegators endpoint
       stakedBalance: reward.finalStake || delegation?.stakedBalance || 0,
+      stakingFee: 0,
       stakingRewards: reward.rewards ?? 0,
+      stakingRewardsGross: reward.rewards ?? 0,
     });
   }
 
   return [...byCycle.values()].sort((a, b) => b.cycle - a.cycle);
 };
 
-/** True when the cycle has any reward to show (used to skip empty cycles). */
-export const hasCycleRewards = (cycle: RewardCycle) =>
-  cycle.delegationRewards !== 0 || cycle.stakingRewards !== 0;
-
 /** Rewards the account actually expects to receive in the cycle. */
 export const getRewardCycleTotal = (cycle: RewardCycle) =>
   cycle.delegationPayout + cycle.stakingRewards;
 
-const getRewardsQuery = ({ limit, cursor }: RewardsQuery) =>
+const getRewardsQuery = ({ limit, cursor, maxCycle }: RewardsQuery) =>
   pickBy(
     {
       limit: limit.toString(),
       "offset.cr": cursor?.toString(),
       "sort.desc": "cycle",
+      "cycle.lt": maxCycle?.toString(),
     },
     identity
   );

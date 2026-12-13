@@ -19,7 +19,9 @@ const rewardCycle = (cycle: number) => ({
   delegationRewards: 1_000,
   minDelegatedBalance: 0,
   stakedBalance: 0,
+  stakingFee: 0,
   stakingRewards: 0,
+  stakingRewardsGross: 0,
 });
 
 const emptyResult = {
@@ -64,15 +66,15 @@ describe("<RewardsView />", () => {
 
     render(<RewardsView />, { store });
 
-    // 2 accounts * 4 preview rows (staking has no staking rewards)
-    expect(screen.getAllByTestId(/^reward-cycle-/)).toHaveLength(8);
+    // 2 accounts * 2 lists * 4 preview rows
+    expect(screen.getAllByTestId(/^reward-cycle-/)).toHaveLength(16);
 
     await act(() =>
       user.click(screen.getByTestId(`view-all-delegation-${mockMnemonicAccount(1).address.pkh}`))
     );
 
     expect(screen.getAllByTestId("account-rewards-card")).toHaveLength(1);
-    expect(screen.getAllByTestId(/^reward-cycle-/)).toHaveLength(6);
+    expect(screen.getAllByTestId(/^reward-cycle-/)).toHaveLength(12);
     expect(screen.getByTestId("account-pill")).toBeVisible();
   });
 });

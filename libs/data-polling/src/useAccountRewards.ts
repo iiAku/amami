@@ -1,11 +1,11 @@
 import { getBakerParametersAtCycle, getBakerStory } from "@amami/baking-bad";
 import { type Account } from "@amami/core";
-import { useSelectedNetwork } from "@amami/state";
+import { useCurrentCycle, useSelectedNetwork } from "@amami/state";
 import {
   type RewardCycle,
   getCycleRewards,
   getDelegationPayout,
-  hasCycleRewards,
+  getStakingFee,
 } from "@amami/tzkt";
 import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -44,6 +44,9 @@ export type AccountRewardsResult = {
  * then applies the baker's off-chain parameters (delegation fee and minimum
  * delegation) from the Baking Bad registry, so the payout matches tzkt.io.
  *
+ * Only completed cycles are fetched (`cycle < current cycle`), which is also
+ * what keeps the reward numbers final.
+ *
  * Pagination is cursor based (older cycles), so new rewards arriving while the
  * list is open never shift the loaded pages.
  */
@@ -52,20 +55,25 @@ export const useAccountRewards = (
   { limit = REWARDS_PAGE_SIZE, isEnabled = true }: AccountRewardsOptions = {}
 ): AccountRewardsResult => {
   const network = useSelectedNetwork();
+  const currentCycle = useCurrentCycle();
   const pkh = account.address.pkh;
   const handleError = useReactQueryErrorHandler();
 
   const cyclesQuery = useInfiniteQuery({
-    queryKey: ["rewards", "cycles", network.name, pkh, limit],
+    queryKey: ["rewards", "cycles", network.name, pkh, limit, currentCycle],
     queryFn: ({ pageParam }) =>
-      getCycleRewards(pkh, network, { cursor: pageParam as number | undefined, limit }),
+      getCycleRewards(pkh, network, {
+        cursor: pageParam as number | undefined,
+        limit,
+        maxCycle: currentCycle,
+      }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: lastPage =>
       lastPage.hasMore ? lastPage.cycles[lastPage.cycles.length - 1].cycle : null,
-    // cycles that are still being baked expose zero rewards, which is not
-    // information worth showing; filtering here keeps the cursor based
-    // pagination untouched because `getNextPageParam` uses the raw pages
-    select: ({ pages }) => pages.flatMap(page => page.cycles).filter(hasCycleRewards),
+    // every cycle is kept, like tzkt.io does: cycles with 0 rewards still show
+    // the delegated/staked balance and the baker parameters, which explains
+    // why nothing was paid
+    select: ({ pages }) => pages.flatMap(page => page.cycles),
     enabled: isEnabled,
     retry: 2,
     staleTime: REWARDS_STALE_TIME,
@@ -104,19 +112,29 @@ export const useAccountRewards = (
 
     return cyclesData.map(cycle => {
       const story = cycle.baker ? storyByAddress.get(cycle.baker.address) ?? null : null;
-      const { delegationFee, minDelegation } = getBakerParametersAtCycle(story, cycle.cycle);
+      const {
+        delegationFee,
+        minDelegation,
+        stakingFee: stakingEdge,
+      } = getBakerParametersAtCycle(story, cycle.cycle);
       const { fee, minDelegatedBalance, payout } = getDelegationPayout({
         delegatedBalance: cycle.delegatedBalance,
         delegationFee,
         minDelegation,
         rewards: cycle.delegationRewards,
       });
+      const { fee: stakingFee, gross: stakingRewardsGross } = getStakingFee(
+        cycle.stakingRewards,
+        stakingEdge
+      );
 
       return {
         ...cycle,
         delegationFee: fee,
         delegationPayout: payout,
         minDelegatedBalance,
+        stakingFee,
+        stakingRewardsGross,
       };
     });
   }, [bakerAddresses, cyclesData, stories]);

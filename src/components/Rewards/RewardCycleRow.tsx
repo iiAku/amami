@@ -22,19 +22,26 @@ const RewardIcon = ({ section }: { section?: RewardsSection }) => {
 
 const getDetails = (reward: RewardCycle, section?: RewardsSection) => {
   if (section === "delegation") {
-    const delegated = `Delegated ${prettyTezAmount(reward.delegatedBalance)}`;
-
-    if (reward.delegatedBalance < reward.minDelegatedBalance) {
-      return `${delegated} · below min ${prettyTezAmount(reward.minDelegatedBalance)}`;
+    if (reward.delegatedBalance === 0 && reward.delegationRewards === 0) {
+      return undefined;
     }
 
-    return reward.delegationFee > 0
-      ? `${delegated} · fee ${prettyTezAmount(reward.delegationFee)}`
-      : delegated;
+    const delegated = `Delegated ${prettyTezAmount(reward.delegatedBalance)}`;
+    const fee = `fee ${prettyTezAmount(reward.delegationFee)}`;
+
+    return reward.delegatedBalance < reward.minDelegatedBalance
+      ? `${delegated} · ${fee} · below min ${prettyTezAmount(reward.minDelegatedBalance)}`
+      : `${delegated} · ${fee}`;
   }
 
   if (section === "staking") {
-    return `Staked ${prettyTezAmount(reward.stakedBalance)}`;
+    if (reward.stakingRewards === 0 && reward.stakedBalance === 0) {
+      return undefined;
+    }
+
+    return `Staked ${prettyTezAmount(reward.stakedBalance)} · fee ${prettyTezAmount(
+      reward.stakingFee
+    )}`;
   }
 
   if (reward.delegationPayout !== 0 && reward.stakingRewards !== 0) {

@@ -14,15 +14,15 @@ import { useOnScreen } from "../../utils/useOnScreen";
 /** Filters the reward list to a single source, when one is selected. */
 const filterCycles = (cycles: RewardCycle[], section?: RewardsSection) => {
   if (section === "delegation") {
-    return cycles
-      .filter(cycle => cycle.delegationRewards !== 0)
-      .map(cycle => ({ ...cycle, stakingRewards: 0 }));
+    return cycles.map(cycle => ({ ...cycle, stakingRewards: 0 }));
   }
 
   if (section === "staking") {
-    return cycles
-      .filter(cycle => cycle.stakingRewards !== 0)
-      .map(cycle => ({ ...cycle, delegationPayout: 0, delegationRewards: 0 }));
+    return cycles.map(cycle => ({
+      ...cycle,
+      delegationPayout: 0,
+      delegationRewards: 0,
+    }));
   }
 
   return cycles;

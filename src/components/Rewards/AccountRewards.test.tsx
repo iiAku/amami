@@ -26,7 +26,9 @@ const delegationCycle = {
   delegationRewards: 500_000,
   minDelegatedBalance: 0,
   stakedBalance: 0,
+  stakingFee: 0,
   stakingRewards: 0,
+  stakingRewardsGross: 0,
 };
 const stakingCycle = {
   cycle: 9,
@@ -36,7 +38,9 @@ const stakingCycle = {
   delegationRewards: 0,
   minDelegatedBalance: 0,
   stakedBalance: 1_000_000,
+  stakingFee: 12_500,
   stakingRewards: 250_000,
+  stakingRewardsGross: 262_500,
 };
 
 const emptyResult = {
@@ -110,7 +114,7 @@ describe("<AccountRewards />", () => {
 
       expect(screen.getByTestId("reward-cycle-10")).toHaveTextContent("+0.475 ꜩ");
       expect(screen.getByTestId("reward-cycle-10")).toHaveTextContent("fee 0.025 ꜩ");
-      expect(screen.queryByTestId("reward-cycle-9")).not.toBeInTheDocument();
+      expect(screen.getByTestId("reward-cycle-9")).toHaveTextContent("+0 ꜩ");
     });
 
     it("explains why a cycle below the baker minimum pays nothing", () => {
@@ -120,6 +124,7 @@ describe("<AccountRewards />", () => {
           {
             ...delegationCycle,
             delegatedBalance: 500_000,
+            delegationFee: 0,
             delegationPayout: 0,
             minDelegatedBalance: 1_000_000,
           },
@@ -130,16 +135,16 @@ describe("<AccountRewards />", () => {
 
       expect(screen.getByTestId("reward-cycle-10")).toHaveTextContent("+0 ꜩ");
       expect(screen.getByTestId("reward-cycle-10")).toHaveTextContent(
-        "Delegated 0.5 ꜩ · below min 1 ꜩ"
+        "Delegated 0.5 ꜩ · fee 0 ꜩ · below min 1 ꜩ"
       );
     });
 
     it("shows only staking rewards", () => {
       render(<AccountRewards account={account} section="staking" />, { store });
 
-      expect(screen.queryByTestId("reward-cycle-10")).not.toBeInTheDocument();
+      expect(screen.getByTestId("reward-cycle-10")).toHaveTextContent("+0 ꜩ");
       expect(screen.getByTestId("reward-cycle-9")).toHaveTextContent("+0.25 ꜩ");
-      expect(screen.getByTestId("reward-cycle-9")).toHaveTextContent("Staked 1 ꜩ");
+      expect(screen.getByTestId("reward-cycle-9")).toHaveTextContent("Staked 1 ꜩ · fee 0.0125 ꜩ");
     });
   });
 

@@ -41,4 +41,5 @@ export const getBakerParametersAtCycle = (
 ): BakerParameters => ({
   delegationFee: getValueAtCycle(story?.delegationFee, cycle, 1),
   minDelegation: getValueAtCycle(story?.delegationMinBalance, cycle, 0),
+  stakingFee: getValueAtCycle(story?.stakingFee, cycle, 1),
 });

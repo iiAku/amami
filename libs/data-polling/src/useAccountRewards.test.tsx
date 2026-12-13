@@ -1,6 +1,6 @@
 import { getBakerStory } from "@amami/baking-bad";
 import { mockMnemonicAccount } from "@amami/core";
-import { addTestAccount, makeStore, networksActions } from "@amami/state";
+import { addTestAccount, assetsSlice, makeStore, networksActions } from "@amami/state";
 import { MAINNET, mockImplicitAddress } from "@amami/tezos";
 import { type RewardCycle, getCycleRewards } from "@amami/tzkt";
 
@@ -20,7 +20,11 @@ vi.mock("@amami/baking-bad", async () => ({
 const account = mockMnemonicAccount(0);
 const baker = { address: mockImplicitAddress(2).pkh };
 
-const rewardCycle = (cycle: number, rewards: number): RewardCycle => ({
+const rewardCycle = (
+  cycle: number,
+  rewards: number,
+  stakingRewards = 0
+): RewardCycle => ({
   cycle,
   baker,
   delegatedBalance: 10_000_000,
@@ -29,7 +33,9 @@ const rewardCycle = (cycle: number, rewards: number): RewardCycle => ({
   delegationRewards: rewards,
   minDelegatedBalance: 0,
   stakedBalance: 0,
-  stakingRewards: 0,
+  stakingFee: 0,
+  stakingRewards,
+  stakingRewardsGross: stakingRewards,
 });
 
 const makeTestStore = () => {
@@ -46,31 +52,37 @@ beforeEach(() => {
     address: baker.address,
     delegationFee: [{ cycle: 0, value: 0.05 }],
     delegationMinBalance: [{ cycle: 0, value: 1 }],
+    stakingFee: [{ cycle: 0, value: 0.1 }],
   });
 });
 
 describe("useAccountRewards", () => {
-  it("hides cycles without rewards and applies the baker parameters", async () => {
+  it("keeps cycles without rewards and applies the baker parameters", async () => {
     vi.mocked(getCycleRewards).mockResolvedValue({
-      cycles: [rewardCycle(3, 0), rewardCycle(2, 500_000)],
+      cycles: [rewardCycle(3, 0), rewardCycle(2, 500_000, 250_000)],
       hasMore: false,
     });
+    const store = makeTestStore();
+    store.dispatch(assetsSlice.actions.updateBlock({ level: 100, cycle: 200 }));
 
-    const { result } = renderHook(() => useAccountRewards(account, { limit: 2 }), {
-      store: makeTestStore(),
+    const { result } = renderHook(() => useAccountRewards(account, { limit: 2 }), { store });
+
+    await waitFor(() => expect(result.current.cycles).toHaveLength(2));
+    expect(result.current.cycles[0]).toMatchObject({ cycle: 3, delegationPayout: 0 });
+    expect(result.current.cycles[1]).toMatchObject({
+      cycle: 2,
+      delegationFee: 25_000,
+      delegationPayout: 475_000,
+      minDelegatedBalance: 1_000_000,
+      stakingFee: 27_777,
+      stakingRewardsGross: 277_777,
     });
-
-    await waitFor(() =>
-      expect(result.current.cycles).toEqual([
-        expect.objectContaining({
-          cycle: 2,
-          delegationFee: 25_000,
-          delegationPayout: 475_000,
-          minDelegatedBalance: 1_000_000,
-        }),
-      ])
-    );
     expect(getBakerStory).toHaveBeenCalledWith(baker.address);
+    expect(getCycleRewards).toHaveBeenCalledWith(account.address.pkh, MAINNET, {
+      cursor: undefined,
+      limit: 2,
+      maxCycle: 200,
+    });
   });
 
   it("loads older cycles with a cursor", async () => {
@@ -92,9 +104,10 @@ describe("useAccountRewards", () => {
     await waitFor(() =>
       expect(result.current.cycles.map(cycle => cycle.cycle)).toEqual([3, 2, 1])
     );
-    expect(getCycleRewards).toHaveBeenLastCalledWith(account.address.pkh, MAINNET, {
-      cursor: 3,
-      limit: 1,
-    });
+    expect(getCycleRewards).toHaveBeenLastCalledWith(
+      account.address.pkh,
+      MAINNET,
+      expect.objectContaining({ cursor: 3, limit: 1 })
+    );
   });
 });

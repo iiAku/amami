@@ -15,6 +15,7 @@ export type BakerStory = {
   address: string;
   delegationFee?: BakerParameterHistoryEntry[];
   delegationMinBalance?: BakerParameterHistoryEntry[];
+  stakingFee?: BakerParameterHistoryEntry[];
 };
 
 /** Off-chain parameters of a baker at a given cycle. */
@@ -23,4 +24,6 @@ export type BakerParameters = {
   delegationFee: number;
   /** minimum delegated balance, in tez, to receive delegation payouts */
   minDelegation: number;
+  /** percentage kept by the baker from staking rewards, a.k.a. edge (0 to 1) */
+  stakingFee: number;
 };

@@ -10,6 +10,10 @@ const story = {
     { cycle: 5, value: 100 },
     { cycle: 0, value: 0 },
   ],
+  stakingFee: [
+    { cycle: 8, value: 0.1 },
+    { cycle: 0, value: 1 },
+  ],
 };
 
 describe("getBakerStory", () => {
@@ -35,14 +39,17 @@ describe("getBakerParametersAtCycle", () => {
     expect(getBakerParametersAtCycle(story, 10)).toEqual({
       delegationFee: 0.05,
       minDelegation: 100,
+      stakingFee: 0.1,
     });
     expect(getBakerParametersAtCycle(story, 7)).toEqual({
       delegationFee: 1,
       minDelegation: 100,
+      stakingFee: 1,
     });
     expect(getBakerParametersAtCycle(story, 3)).toEqual({
       delegationFee: 1,
       minDelegation: 0,
+      stakingFee: 1,
     });
   });
 
@@ -50,6 +57,7 @@ describe("getBakerParametersAtCycle", () => {
     expect(getBakerParametersAtCycle(null, 100)).toEqual({
       delegationFee: 1,
       minDelegation: 0,
+      stakingFee: 1,
     });
   });
 });

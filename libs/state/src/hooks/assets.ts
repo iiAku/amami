@@ -67,6 +67,10 @@ export const useIsBlockFinalised = (level: number) =>
     s.assets.block.level ? s.assets.block.level - level >= 2 : null
   );
 
+// returns the current cycle, used to only show completed rewards
+export const useCurrentCycle = () => useAppSelector(s => s.assets.block.cycle);
+
+
 export const useAllNfts = (): Record<RawPkh, NFTBalance[] | undefined> => {
   const getAccountNFTs = useGetAccountNFTs();
   const accountStates = useGetAccountStates();

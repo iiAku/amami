@@ -6,6 +6,7 @@ import {
   getDelegationPayout,
   getDelegationRewards,
   getRewardCycleTotal,
+  getStakingFee,
   toRewardCycles,
 } from "./rewards";
 
@@ -49,6 +50,21 @@ describe("rewards", () => {
           })
         )
       ).toBe(0);
+    });
+  });
+
+  describe("getStakingFee", () => {
+    it("splits the received rewards into gross and baker fee", () => {
+      expect(getStakingFee(250_000, 0.05)).toEqual({ fee: 13_157, gross: 263_157 });
+    });
+
+    it("charges no fee without an edge", () => {
+      expect(getStakingFee(250_000, 0)).toEqual({ fee: 0, gross: 250_000 });
+      expect(getStakingFee(250_000, 1)).toEqual({ fee: 0, gross: 250_000 });
+    });
+
+    it("keeps negative rewards from slashing", () => {
+      expect(getStakingFee(-100_000, 0.05)).toEqual({ fee: 0, gross: -100_000 });
     });
   });
 
@@ -140,10 +156,10 @@ describe("rewards", () => {
         json: () => Promise.resolve([]),
       } as Response);
 
-      await getCycleRewards(address, network, { cursor: 123, limit: 5 });
+      await getCycleRewards(address, network, { cursor: 123, limit: 5, maxCycle: 200 });
 
       expect(global.fetch).toHaveBeenCalledWith(
-        `${network.tzktApiUrl}/v1/rewards/delegators/${address}?limit=5&offset.cr=123&sort.desc=cycle`
+        `${network.tzktApiUrl}/v1/rewards/delegators/${address}?limit=5&offset.cr=123&sort.desc=cycle&cycle.lt=200`
       );
     });
   });
