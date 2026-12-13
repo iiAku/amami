@@ -4,7 +4,7 @@ import { AccountRewardsCard } from "./AccountRewardsCard";
 
 export const RewardsView = () => {
   const { accountsFilter, filterByAccount, isFiltered, selectedAccounts } =
-    useAccountsFilter();
+    useAccountsFilter({ exclusive: true });
 
   return (
     <div className="flex flex-col block-full">

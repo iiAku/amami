@@ -391,4 +391,42 @@ describe("AccountsFilter", () => {
       });
     });
   });
+  describe("exclusive mode", () => {
+    const ExclusiveTestComponent = () => {
+      const { accountsFilter } = useAccountsFilter({ exclusive: true });
+      return accountsFilter;
+    };
+
+    it("keeps a single account selected", async () => {
+      const user = userEvent.setup();
+      render(<ExclusiveTestComponent />, { store });
+
+      await act(() => user.click(screen.getByTestId("account-filter")));
+      await act(() => user.click(getAccountListItems()[0]));
+
+      expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
+      expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[0].label);
+
+      await act(() => user.click(getAccountListItems()[0]));
+
+      expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
+      expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[1].label);
+    });
+
+    it("normalizes a multi-account url to a single selection", () => {
+      const { result: routerHook } = renderHook(() => useSearchParams());
+      const [_, setSearchParams] = routerHook.current;
+      act(() =>
+        setSearchParams({
+          accounts: [accounts[0].address.pkh, accounts[2].address.pkh],
+        })
+      );
+
+      render(<ExclusiveTestComponent />, { store });
+
+      expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
+      expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[0].label);
+    });
+  });
+
 });

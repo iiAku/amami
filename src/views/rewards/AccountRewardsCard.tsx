@@ -1,6 +1,7 @@
 import { Button, Card } from "@amami/components";
 import { type Account } from "@amami/core";
 import { useAccountDelegate } from "@amami/state";
+import { useState } from "react";
 
 import { AccountIdentity } from "../../components/AccountIdentity";
 import { accountIconGradient } from "../../components/AccountTile/AccountTile";
@@ -8,18 +9,21 @@ import { AddressPill } from "../../components/AddressPill/AddressPill";
 import { AccountRewards } from "../../components/Rewards/AccountRewards";
 import { type RewardsSection } from "../../components/Rewards/types";
 import { ChevronRightIcon } from "../../assets/icons";
+import { useOnScreen } from "../../utils/useOnScreen";
 
 /** Rows shown per list while no account filter is applied. */
 const REWARDS_PREVIEW_SIZE = 4;
 
 const AccountRewardsSection = ({
   account,
+  isEnabled,
   isFiltered,
   onViewAll,
   section,
   title,
 }: {
   account: Account;
+  isEnabled: boolean;
   isFiltered: boolean;
   onViewAll: () => void;
   section: RewardsSection;
@@ -42,8 +46,8 @@ const AccountRewardsSection = ({
       account={account}
       autoLoadMore={isFiltered}
       displayLimit={isFiltered ? undefined : REWARDS_PREVIEW_SIZE}
+      isEnabled={isEnabled}
       section={section}
-      showLoadMore={false}
       showTotal={false}
     />
   </div>
@@ -52,7 +56,9 @@ const AccountRewardsSection = ({
 /**
  * Rewards of a single account, grouped in the same card layout used by the
  * tokens and batch pages: gradient account header and a list body with the
- * delegation and staking rewards side by side.
+ * delegation and staking rewards stacked in one column.
+ *
+ * The rewards queries are lazy: they start when the card enters the viewport.
  */
 export const AccountRewardsCard = ({
   account,
@@ -64,11 +70,17 @@ export const AccountRewardsCard = ({
   onViewAll: (account: Account) => void;
 }) => {
   const delegate = useAccountDelegate(account.address.pkh);
+  const [isVisible, setIsVisible] = useState(false);
+  const cardRef = useOnScreen<HTMLDivElement>({
+    enabled: !isVisible,
+    onIntersect: () => setIsVisible(true),
+  });
 
   return (
     <Card.Root
       className="relative mbe-4 animate-content-in rounded-b-lg bg-gray-900"
       data-testid="account-rewards-card"
+      ref={cardRef}
     >
       <div
         className="flex items-center rounded-t-lg px-7.5 min-block-19.5"
@@ -91,24 +103,30 @@ export const AccountRewardsCard = ({
           )}
         </AccountIdentity>
       </div>
-      <div className="
-        grid gap-6 px-7.5 pbe-4
-        md:grid-cols-2
-      ">
-        <AccountRewardsSection
-          account={account}
-          isFiltered={isFiltered}
-          onViewAll={() => onViewAll(account)}
-          section="delegation"
-          title="Delegation"
-        />
-        <AccountRewardsSection
-          account={account}
-          isFiltered={isFiltered}
-          onViewAll={() => onViewAll(account)}
-          section="staking"
-          title="Staking"
-        />
+      {/* Each card scrolls horizontally on its own when there is not enough
+          room, so the lists keep a readable width instead of shrinking. */}
+      <div className="overflow-x-auto pbe-4">
+        <div className="
+          grid gap-6 px-7.5 min-inline-90
+          xl:grid-cols-2
+        ">
+          <AccountRewardsSection
+            account={account}
+            isEnabled={isVisible}
+            isFiltered={isFiltered}
+            onViewAll={() => onViewAll(account)}
+            section="delegation"
+            title="Delegation"
+          />
+          <AccountRewardsSection
+            account={account}
+            isEnabled={isVisible}
+            isFiltered={isFiltered}
+            onViewAll={() => onViewAll(account)}
+            section="staking"
+            title="Staking"
+          />
+        </div>
       </div>
     </Card.Root>
   );

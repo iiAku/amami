@@ -11,6 +11,29 @@ vi.mock("@amami/data-polling", async () => ({
   useAccountRewards: vi.fn(),
 }));
 
+class MockIntersectionObserver {
+  static instances: MockIntersectionObserver[] = [];
+  callback: IntersectionObserverCallback;
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
+    MockIntersectionObserver.instances.push(this);
+  }
+
+  trigger() {
+    this.callback(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      this as unknown as IntersectionObserver
+    );
+  }
+}
+
+const revealCards = () =>
+  act(() => MockIntersectionObserver.instances.forEach(observer => observer.trigger()));
+
 const rewardCycle = (cycle: number) => ({
   cycle,
   delegatedBalance: 1_000_000,
@@ -38,6 +61,8 @@ beforeEach(() => {
   store = makeStore();
   store.dispatch(networksActions.setCurrent(MAINNET));
   vi.mocked(useAccountRewards).mockReturnValue(emptyResult);
+  MockIntersectionObserver.instances = [];
+  global.IntersectionObserver = MockIntersectionObserver as any;
 });
 
 describe("<RewardsView />", () => {
@@ -46,6 +71,7 @@ describe("<RewardsView />", () => {
     addTestAccount(store, mockMnemonicAccount(2));
 
     render(<RewardsView />, { store });
+    revealCards();
 
     expect(screen.getByTestId("account-filter")).toBeVisible();
     expect(screen.getAllByTestId("account-rewards-card")).toHaveLength(2);
@@ -53,6 +79,24 @@ describe("<RewardsView />", () => {
     expect(screen.getAllByTestId("account-identifier")).toHaveLength(2);
     expect(screen.getAllByTestId("cycle-rewards-delegation")).toHaveLength(2);
     expect(screen.getAllByTestId("cycle-rewards-staking")).toHaveLength(2);
+  });
+
+  it("doesn't fetch the rewards of a card until it is visible", () => {
+    addTestAccount(store, mockMnemonicAccount(1));
+
+    render(<RewardsView />, { store });
+
+    expect(useAccountRewards).toHaveBeenCalledWith(mockMnemonicAccount(1), {
+      isEnabled: false,
+      limit: 10,
+    });
+
+    revealCards();
+
+    expect(useAccountRewards).toHaveBeenLastCalledWith(mockMnemonicAccount(1), {
+      isEnabled: true,
+      limit: 10,
+    });
   });
 
   it("shows at most 4 rows per list without filter and all rows once an account is selected", async () => {
@@ -65,6 +109,7 @@ describe("<RewardsView />", () => {
     const user = userEvent.setup();
 
     render(<RewardsView />, { store });
+    revealCards();
 
     // 2 accounts * 2 lists * 4 preview rows
     expect(screen.getAllByTestId(/^reward-cycle-/)).toHaveLength(16);

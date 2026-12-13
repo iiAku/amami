@@ -10,14 +10,16 @@ import { AccountListDisplay } from "./AccountSelector/AccountListDisplay";
 import { AddressPill } from "./AddressPill/AddressPill";
 import { ChevronDownIcon } from "../assets/icons";
 
-export const useAccountsFilter = () => {
+export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean } = {}) => {
   const visibleAccounts = useVisibleAccounts();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedAddresses = searchParams.getAll("accounts");
   const [isEmpty, setIsEmpty] = useState(selectedAddresses.length === 0);
-  const [selectedAccounts, setSelectedAccounts] = useState<Account[]>(
-    visibleAccounts.filter(acc => selectedAddresses.includes(acc.address.pkh))
-  );
+  const [selectedAccounts, setSelectedAccounts] = useState<Account[]>(() => {
+    const fromUrl = visibleAccounts.filter(acc => selectedAddresses.includes(acc.address.pkh));
+
+    return exclusive ? fromUrl.slice(0, 1) : fromUrl;
+  });
   const selectableAccounts = differenceBy(
     visibleAccounts,
     selectedAccounts,
@@ -30,10 +32,11 @@ export const useAccountsFilter = () => {
       const next = previous.filter(account =>
         visibleAccounts.some(visible => visible.address.pkh === account.address.pkh)
       );
+      const normalized = exclusive ? next.slice(0, 1) : next;
 
-      return next.length === previous.length ? previous : next;
+      return normalized.length === previous.length ? previous : normalized;
     });
-  }, [visibleAccounts]);
+  }, [exclusive, visibleAccounts]);
 
   useEffect(() => {
     if (selectedAccounts.length === 0) {
@@ -80,7 +83,9 @@ export const useAccountsFilter = () => {
               accounts={selectableAccounts}
               onSelect={account => {
                 setIsEmpty(false);
-                setSelectedAccounts(accounts => [...accounts, account]);
+                setSelectedAccounts(accounts =>
+                  exclusive ? [account] : [...accounts, account]
+                );
               }}
             />
           </Menu.Root>

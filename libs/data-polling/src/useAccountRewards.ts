@@ -97,6 +97,7 @@ export const useAccountRewards = (
     queries: bakerAddresses.map(address => ({
       queryKey: ["bakerStory", address],
       queryFn: () => getBakerStory(address),
+      enabled: isEnabled,
       staleTime: BAKER_STORY_STALE_TIME,
       retry: 2,
       refetchOnWindowFocus: false,

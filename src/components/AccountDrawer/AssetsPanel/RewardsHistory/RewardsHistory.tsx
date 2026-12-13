@@ -9,9 +9,6 @@ import { OperationTileContext } from "../../../OperationTile";
 
 /** Amount of cycles shown in the account drawer. */
 const REWARDS_HISTORY_SIZE = 5;
-// Fetch more than we show: cycles without rewards are filtered out, so a
-// larger page is needed to fill the visible list.
-const REWARDS_HISTORY_FETCH_SIZE = 15;
 
 /**
  * Rewards summary shown in the Earn tab: the latest cycles of the selected
@@ -19,9 +16,14 @@ const REWARDS_HISTORY_FETCH_SIZE = 15;
  */
 export const RewardsHistory = ({
   account,
+  isEnabled,
   section,
   ...props
-}: { account: Account; section?: RewardsSection } & ComponentProps<"div">) => (
+}: {
+  account: Account;
+  isEnabled: boolean;
+  section?: RewardsSection;
+} & ComponentProps<"div">) => (
   <div
     {...props}
     className={cn("flex flex-col gap-4", props.className)}
@@ -37,9 +39,9 @@ export const RewardsHistory = ({
       <AccountRewards
         account={account}
         displayLimit={REWARDS_HISTORY_SIZE}
-        limit={REWARDS_HISTORY_FETCH_SIZE}
+        isEnabled={isEnabled}
+        limit={REWARDS_HISTORY_SIZE}
         section={section}
-        showLoadMore={false}
       />
     </OperationTileContext.Provider>
   </div>

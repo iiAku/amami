@@ -4,7 +4,7 @@ import { type AmamiStore, assetsSlice, makeStore } from "@amami/state";
 import { mockImplicitAddress } from "@amami/tezos";
 
 import { AccountRewards } from "./AccountRewards";
-import { act, render, screen, userEvent } from "../../mocks/testUtils";
+import { act, render, screen } from "../../mocks/testUtils";
 
 vi.mock("@amami/data-polling", async () => ({
   ...(await vi.importActual("@amami/data-polling")),
@@ -146,23 +146,6 @@ describe("<AccountRewards />", () => {
       expect(screen.getByTestId("reward-cycle-9")).toHaveTextContent("+0.25 ꜩ");
       expect(screen.getByTestId("reward-cycle-9")).toHaveTextContent("Staked 1 ꜩ · fee 0.0125 ꜩ");
     });
-  });
-
-  it("loads more cycles", async () => {
-    const loadMoreCycles = vi.fn().mockResolvedValue(undefined);
-    vi.mocked(useAccountRewards).mockReturnValue({
-      ...emptyResult,
-      cycles: [delegationCycle],
-      hasMoreCycles: true,
-      loadMoreCycles,
-    });
-    const user = userEvent.setup();
-
-    render(<AccountRewards account={account} />, { store });
-
-    await user.click(screen.getByRole("button", { name: "Show more" }));
-
-    expect(loadMoreCycles).toHaveBeenCalledTimes(1);
   });
 
   it("limits the shown rows with displayLimit", () => {

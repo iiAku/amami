@@ -1,3 +1,4 @@
+import { useTabsValue } from "@amami/components";
 import { type Account } from "@amami/core";
 import { useState } from "react";
 
@@ -10,9 +11,13 @@ import { type RewardsSection } from "../../Rewards/types";
 /**
  * Earn tab of the account drawer: delegation and staking are switched with a
  * full width toggle and the rewards history is shared below both of them.
+ *
+ * The rewards queries are only enabled while this tab is the active one, since
+ * every tab content stays mounted in the drawer.
  */
 export const EarnTab = ({ account }: { account: Account }) => {
   const [section, setSection] = useState<RewardsSection>("delegation");
+  const isActive = useTabsValue() === "earn";
 
   return (
     <div>
@@ -24,7 +29,7 @@ export const EarnTab = ({ account }: { account: Account }) => {
           <StakingPanel account={account} />
         )}
       </div>
-      <RewardsHistory className="mbs-8" account={account} section={section} />
+      <RewardsHistory className="mbs-8" account={account} isEnabled={isActive} section={section} />
     </div>
   );
 };

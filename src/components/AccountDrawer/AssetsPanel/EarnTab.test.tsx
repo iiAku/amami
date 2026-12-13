@@ -1,3 +1,4 @@
+import { Tabs } from "@amami/components";
 import { mockMnemonicAccount, rawAccountFixture } from "@amami/core";
 import { useAccountRewards } from "@amami/data-polling";
 import { type AmamiStore, addTestAccount, assetsSlice, makeStore } from "@amami/state";
@@ -181,6 +182,28 @@ describe("<EarnTab />", () => {
   });
 
   describe("rewards history", () => {
+    it("enables the rewards queries only when the earn tab is active", () => {
+      const { unmount } = render(<EarnTab account={account} />, { store });
+
+      expect(useAccountRewards).toHaveBeenLastCalledWith(account, {
+        isEnabled: false,
+        limit: 5,
+      });
+      unmount();
+
+      render(
+        <Tabs.Root defaultValue="earn">
+          <EarnTab account={account} />
+        </Tabs.Root>,
+        { store }
+      );
+
+      expect(useAccountRewards).toHaveBeenLastCalledWith(account, {
+        isEnabled: true,
+        limit: 5,
+      });
+    });
+
     it("shows the rewards per cycle", () => {
       vi.mocked(useAccountRewards).mockReturnValue({
         cycles: [

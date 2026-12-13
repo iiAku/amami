@@ -148,7 +148,7 @@ export const getDelegationPayout = ({
   minDelegation: number;
 }) => {
   const fee = Math.floor(rewards * delegationFee);
-  const minDelegatedBalance = minDelegation * 1_000_000;
+  const minDelegatedBalance = Math.round(minDelegation * 1_000_000);
 
   return {
     fee,

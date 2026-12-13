@@ -6,7 +6,7 @@ import { AccountTokens } from "../../components/Tokens/AccountTokens";
 import { useAccountsFilter } from "../../components/useAccountsFilter";
 
 export const TokensPage = () => {
-  const { accountsFilter, selectedAccounts } = useAccountsFilter();
+  const { accountsFilter, selectedAccounts } = useAccountsFilter({ exclusive: true });
   const isInitialized = useIsAssetsInitialized();
   const hasTokens = useHasTokens(selectedAccounts.map(account => account.address.pkh));
 

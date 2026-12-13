@@ -130,3 +130,6 @@ export const Tabs = {
   ContentGroup: TabsContentGroup,
   Content: TabsContent,
 };
+
+/** Value of the closest {@link Tabs.Root}, undefined outside of one. */
+export const useTabsValue = () => useContext(TabsContext)?.value;

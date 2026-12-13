@@ -85,6 +85,15 @@ describe("useAccountRewards", () => {
     });
   });
 
+  it("doesn't fetch while disabled", () => {
+    const { result } = renderHook(() => useAccountRewards(account, { isEnabled: false }), {
+      store: makeTestStore(),
+    });
+
+    expect(result.current.isFirstLoad).toBe(false);
+    expect(getCycleRewards).not.toHaveBeenCalled();
+  });
+
   it("loads older cycles with a cursor", async () => {
     vi.mocked(getCycleRewards)
       .mockResolvedValueOnce({ cycles: [rewardCycle(3, 1)], hasMore: true })

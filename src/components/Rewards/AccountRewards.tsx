@@ -40,25 +40,25 @@ export const AccountRewards = ({
   account,
   autoLoadMore = false,
   displayLimit,
+  isEnabled = true,
   limit = REWARDS_PAGE_SIZE,
   section,
-  showLoadMore = true,
   showTotal = true,
 }: {
   account: Account;
   autoLoadMore?: boolean;
   /** amount of rows to show after filtering, defaults to all loaded rows */
   displayLimit?: number;
+  /** whether the rewards queries may run, used to lazy load hidden views */
+  isEnabled?: boolean;
   limit?: number;
   section?: RewardsSection;
-  /** hides the "show more" buttons, used in the account drawer */
-  showLoadMore?: boolean;
   /** hides the total of the visible rows */
   showTotal?: boolean;
 }) => {
   const delegate = useAccountDelegate(account.address.pkh);
   const { cycles, hasMoreCycles, isFirstLoad, isLoadingMoreCycles, loadMoreCycles } =
-    useAccountRewards(account, { limit });
+    useAccountRewards(account, { isEnabled, limit });
 
   const visibleCycles = useMemo(
     () => filterCycles(cycles, section).slice(0, displayLimit),
@@ -71,7 +71,7 @@ export const AccountRewards = ({
     onIntersect: () => void loadMoreCycles(),
   });
 
-  if (isFirstLoad) {
+  if (isFirstLoad || (!isEnabled && cycles.length === 0)) {
     return <RewardsSkeleton />;
   }
 
@@ -95,14 +95,11 @@ export const AccountRewards = ({
     <>
       <RewardsList
         emptyMessage={emptyMessage}
-        hasMore={showLoadMore && !autoLoadMore && hasMoreCycles}
         header={
           !autoLoadMore && showTotal && visibleCycles.length > 0
             ? `Total ${prettyTezAmount(total)}`
             : undefined
         }
-        isLoadingMore={isLoadingMoreCycles}
-        loadMore={loadMoreCycles}
         testId={section ? `cycle-rewards-${section}` : "cycle-rewards"}
       >
         {visibleCycles.map(reward => (

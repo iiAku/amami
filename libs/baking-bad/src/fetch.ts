@@ -20,13 +20,25 @@ export const getBakerStory = async (address: string): Promise<BakerStory | null>
   return response.json();
 };
 
-// the history is sorted from the newest cycle to cycle 0, so the first entry
-// that already applies is the one in effect
+// the history is sorted from the newest cycle to cycle 0, but we don't rely on
+// the order: pick the closest entry that already applies
 const getValueAtCycle = (
   entries: BakerParameterHistoryEntry[] | undefined,
   cycle: number,
   fallback: number
-) => entries?.find(entry => entry.cycle <= cycle)?.value ?? fallback;
+) => {
+  let value = fallback;
+  let bestCycle = -1;
+
+  for (const entry of entries ?? []) {
+    if (entry.cycle <= cycle && entry.cycle > bestCycle) {
+      bestCycle = entry.cycle;
+      value = entry.value;
+    }
+  }
+
+  return value;
+};
 
 /**
  * Returns the baker parameters in effect at the given cycle.
