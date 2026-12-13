@@ -1,10 +1,12 @@
 import { Button, Dialog, Portal, Spinner } from "@amami/components";
 import { useCallback, useEffect, useState } from "react";
 
+import { IS_DEV } from "../env";
 import { getElectronAPI } from "../utils/electron-api";
 
 // Safety net: if the app does not quit to install the update, tell the user.
-const INSTALL_TIMEOUT_MS = 20000;
+// In development the updater is simulated, so it resolves faster.
+const INSTALL_TIMEOUT_MS = IS_DEV ? 3000 : 20000;
 
 type UpdateState = "confirm" | "installing" | "error";
 
@@ -24,6 +26,13 @@ export const UpdateOverlay = ({ open, onClose }: { open: boolean; onClose: () =>
   }, [open]);
 
   const install = useCallback(() => {
+    // Never quit the app from a development session: just walk through the
+    // states so the flow can be reviewed.
+    if (IS_DEV) {
+      setState("installing");
+      return;
+    }
+
     const electronAPI = getElectronAPI();
 
     if (!electronAPI) {
@@ -56,7 +65,9 @@ export const UpdateOverlay = ({ open, onClose }: { open: boolean; onClose: () =>
 
     const timeout = setTimeout(() => {
       setErrorMessage(
-        "The update did not start. Close Amami and open it again to finish installing it."
+        IS_DEV
+          ? "Simulated in development: the updater is not available here."
+          : "The update did not start. Close Amami and open it again to finish installing it."
       );
       setState("error");
     }, INSTALL_TIMEOUT_MS);

@@ -3,13 +3,16 @@ import { useEffect, useState } from "react";
 
 import { FlipForwardEnergy } from "../assets/icons";
 import { UpdateOverlay } from "./UpdateOverlay";
+import { IS_DEV } from "../env";
 import { getElectronAPI } from "../utils/electron-api";
 
 /**
  * Button component to allow users see and download app update when available.
  */
 export const UpdateAppButton = () => {
-  const [isAppUpdateAvailable, setIsAppUpdateAvailable] = useState(false);
+  // In development there is no updater, so the button is always available to
+  // preview the update flow.
+  const [isAppUpdateAvailable, setIsAppUpdateAvailable] = useState(IS_DEV);
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
 
   // Listen to event from electron on having update available.
