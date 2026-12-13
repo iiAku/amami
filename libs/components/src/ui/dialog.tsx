@@ -19,15 +19,14 @@ import { cn } from "./utils";
 
 type DisclosureVariant = "dialog" | "drawer";
 
-export type DialogSize = "xs" | "sm" | "md" | "lg" | "xl" | "full";
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
 
 const DIALOG_EXIT_DURATION = 140;
 const DIALOG_RESIZE_DURATION = 200;
 const DRAWER_EXIT_DURATION = 180;
 
 const DIALOG_SIZE_CLASSES: Record<DialogSize, string> = {
-  xs: "max-inline-96",
-  sm: "max-inline-120.5",
+  sm: "max-inline-130",
   md: "max-inline-160",
   lg: "max-inline-208",
   xl: "max-inline-256",

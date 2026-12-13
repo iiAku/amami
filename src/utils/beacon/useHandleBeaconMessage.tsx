@@ -176,7 +176,6 @@ export const useHandleBeaconMessage = () => {
             break;
           }
           case BeaconMessageType.OperationRequest: {
-            modalSize = "xl";
             const network = checkNetwork(message);
             const connection = await getConnection(message);
             await requireScope(message, connection, PermissionScope.OPERATION_REQUEST);
@@ -205,8 +204,10 @@ export const useHandleBeaconMessage = () => {
             const estimatedOperations = await estimate(operation, network);
 
             if (operation.operations.length === 1) {
+              modalSize = "sm";
               modal = <BeaconSignPage message={message} operation={estimatedOperations} />;
             } else {
+              modalSize = "md";
               modal = <BatchSignPage message={message} operation={estimatedOperations} />;
             }
             onClose = () =>
