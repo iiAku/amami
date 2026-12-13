@@ -46,6 +46,7 @@ export const PrivacyView = () => (
       <LegalList
         items={[
           "Tezos RPC nodes and TzKT indexers used to read balances, operations, and chain data. These are either the default endpoints or custom networks you configure.",
+          "The Baking Bad baker registry (api.baking-bad.org) used to read the public delegation fee and minimum delegation of your baker. The request includes the baker's public address, not your wallet address.",
           "IPFS gateways (such as ipfs.fileship.xyz) and objkt services (data.objkt.com and avatar.objkt.com) used for NFT metadata and images.",
           "WalletConnect/Reown relay and Beacon network when you connect a dApp. The dApp and the relay receive your wallet address and session data.",
           "GitHub Releases for update checks and downloads. GitHub receives your IP address and update metadata.",

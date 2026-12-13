@@ -23,6 +23,7 @@ import { HelpView } from "./views/help/HelpView";
 import { HomeView } from "./views/home/HomeView";
 import { NFTsView } from "./views/nfts/NftsView";
 import { OperationsView } from "./views/operations/OperationsView";
+import { RewardsView } from "./views/rewards/RewardsView";
 import { SettingsView } from "./views/settings/SettingsView";
 import { TokensPage } from "./views/tokens/TokensPage";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -35,6 +36,7 @@ const APP_ROUTES = (
     <Route element={<HomeView />} path="/home/:ownerPkh?/:nftId?" />
     <Route element={<NFTsView />} path="/nfts" />
     <Route element={<OperationsView />} path="/operations" />
+    <Route element={<RewardsView />} path="/rewards" />
     <Route element={<TokensPage />} path="/tokens" />
     <Route element={<AddressBookView />} path="/address-book" />
     <Route element={<SettingsView />} path="/settings" />

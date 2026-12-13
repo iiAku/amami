@@ -3,7 +3,7 @@ import { useVisibleAccounts } from "@amami/state";
 import { Button, Menu } from "@amami/components";
 
 import { differenceBy } from "@amami/utils";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { AccountListDisplay } from "./AccountSelector/AccountListDisplay";
@@ -47,6 +47,12 @@ export const useAccountsFilter = () => {
       accounts: selectedAccounts.map(acc => acc.address.pkh),
     }));
   }, [selectedAccounts, setSearchParams]);
+
+  // Selects a single account as the filter (used by the "View All" links).
+  const filterByAccount = useCallback((account: Account) => {
+    setIsEmpty(false);
+    setSelectedAccounts([account]);
+  }, [setIsEmpty, setSelectedAccounts]);
 
   return {
     selectedAccounts: isEmpty ? visibleAccounts : selectedAccounts,
@@ -97,5 +103,7 @@ export const useAccountsFilter = () => {
         </div>
       </div>
     ),
+    isFiltered: !isEmpty,
+    filterByAccount,
   };
 };

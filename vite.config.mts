@@ -106,6 +106,7 @@ const sriPlugin = (algorithm = "sha384"): Plugin => {
 };
 
 const libs = [
+  "baking-bad",
   "components",
   "core",
   "crypto",
@@ -194,6 +195,14 @@ export default ({ mode }: { mode: "development" | "production" | "test" }) => {
         },
       },
       projects: [
+        {
+          extends: true,
+          test: {
+            name: "baking-bad",
+            include: ["libs/baking-bad/**/*.test.{ts,tsx}"],
+            setupFiles: ["./libs/baking-bad/src/setupTests.ts"],
+          },
+        },
         {
           extends: true,
           test: {

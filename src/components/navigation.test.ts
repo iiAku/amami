@@ -5,6 +5,8 @@ describe("getNavSection", () => {
     expect(getNavSection("/home")).toBe("/home");
     expect(getNavSection("/home/owner/nft-id")).toBe("/home");
     expect(getNavSection("/nfts")).toBe("/nfts");
+    expect(getNavSection("/operations")).toBe("/operations");
+    expect(getNavSection("/rewards")).toBe("/rewards");
     expect(getNavSection("/address-book")).toBe("/address-book");
   });
 

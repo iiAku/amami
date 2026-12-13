@@ -6,7 +6,7 @@ import {
   mockNFTToken,
   rawAccountFixture,
 } from "@amami/core";
-import { useGetOperations } from "@amami/data-polling";
+import { useAccountRewards, useGetOperations } from "@amami/data-polling";
 import { type Multisig, multisigOperationFixture, multisigsFixture } from "@amami/multisig";
 import {
   type AmamiStore,
@@ -36,6 +36,13 @@ vi.mock("@amami/data-polling");
 
 beforeEach(() => {
   store = makeStore();
+  vi.mocked(useAccountRewards).mockReturnValue({
+    cycles: [],
+    hasMoreCycles: false,
+    isFirstLoad: false,
+    isLoadingMoreCycles: false,
+    loadMoreCycles: vi.fn(),
+  });
   vi.mocked(useGetOperations).mockReturnValue({
     operations: [
       {

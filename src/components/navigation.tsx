@@ -3,6 +3,7 @@ import { type ReactElement } from "react";
 import {
   AccountsIcon,
   AddressBookIcon,
+  BakerIcon,
   BatchIcon,
   CoinIcon,
   DiamondIcon,
@@ -38,6 +39,12 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
     isHideable: true,
     label: "Operations",
     to: "/operations",
+  },
+  {
+    icon: <BakerIcon className={NAV_ICON_CLASSES} stroke="currentColor" strokeWidth={1.25} />,
+    isHideable: true,
+    label: "Rewards",
+    to: "/rewards",
   },
   {
     icon: <CoinIcon className={NAV_ICON_CLASSES} stroke="currentColor" strokeWidth={1.25} />,

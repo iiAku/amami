@@ -24,6 +24,9 @@
       "node"
     ],
     "paths": {
+      "@amami/baking-bad": [
+        "./libs/baking-bad/src/index.ts"
+      ],
       "@amami/components": [
         "./libs/components/src/index.ts"
       ],

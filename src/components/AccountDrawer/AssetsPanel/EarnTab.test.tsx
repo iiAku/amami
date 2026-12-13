@@ -1,128 +1,220 @@
 import { mockMnemonicAccount, rawAccountFixture } from "@amami/core";
+import { useAccountRewards } from "@amami/data-polling";
 import { type AmamiStore, addTestAccount, assetsSlice, makeStore } from "@amami/state";
 import { mockImplicitAddress } from "@amami/tezos";
 
 import { EarnTab } from "./EarnTab";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
+vi.mock("@amami/data-polling", async () => ({
+  ...(await vi.importActual("@amami/data-polling")),
+  useAccountRewards: vi.fn(),
+}));
+
 const { updateAccountStates, updateBakers } = assetsSlice.actions;
 const account = mockMnemonicAccount(0);
 
 let store: AmamiStore;
 
+const openSection = async (section: "delegation" | "staking") => {
+  const user = userEvent.setup();
+  await act(() => user.click(screen.getByTestId(`rewards-section-${section}`)));
+};
+
 beforeEach(() => {
   store = makeStore();
+  vi.mocked(useAccountRewards).mockReturnValue({
+    cycles: [],
+    hasMoreCycles: false,
+    isFirstLoad: false,
+    isLoadingMoreCycles: false,
+    loadMoreCycles: vi.fn(),
+  });
 });
 
 describe("<EarnTab />", () => {
-  describe("when not delegating", () => {
-    it("shows an empty state", () => {
-      render(<EarnTab account={account} />, { store });
+  describe("delegation section", () => {
+    describe("when not delegating", () => {
+      it("shows an empty state", () => {
+        render(<EarnTab account={account} />, { store });
 
-      expect(screen.getByTestId("delegation-status")).toHaveTextContent("Inactive");
-      expect(screen.getByTestId("staked-balance")).toHaveTextContent("0 ꜩ");
+        expect(screen.getByTestId("delegation-status")).toHaveTextContent("Inactive");
 
-      expect(screen.getByRole("button", { name: "Delegate" })).toBeVisible();
-      expect(screen.getByRole("button", { name: "Delegate" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Delegate" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Delegate" })).toBeEnabled();
 
-      expect(screen.getByRole("button", { name: "Stake" })).toBeVisible();
-      expect(screen.getByRole("button", { name: "Stake" })).toBeDisabled();
+        expect(screen.queryByTestId("end-delegation-button")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("change-delegation-button")).not.toBeInTheDocument();
 
-      expect(screen.queryByRole("button", { name: "Unstake" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /View Bakers/ })).toBeVisible();
+      });
 
-      expect(screen.queryByTestId("end-delegation-button")).not.toBeInTheDocument();
-      expect(screen.queryByTestId("change-delegation-button")).not.toBeInTheDocument();
+      it('opens delegation form on "Delegate" button click', async () => {
+        const user = userEvent.setup();
+        render(<EarnTab account={account} />, { store });
 
-      expect(screen.getByRole("link", { name: /View Bakers/ })).toBeVisible();
+        await act(() => user.click(screen.getByRole("button", { name: "Delegate" })));
+
+        expect(screen.getByRole("heading", { name: "Delegation" })).toBeVisible();
+
+        await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+
+        expect(screen.getByTestId("delegate-form")).toBeVisible();
+      });
     });
 
-    it('opens delegation form on "Delegate" button click', async () => {
-      const user = userEvent.setup();
-      render(<EarnTab account={account} />, { store });
+    describe("when delegating", () => {
+      const baker = {
+        address: mockImplicitAddress(2).pkh,
+        name: "Baker name",
+        stakingBalance: 234798273,
+      };
+      const accountState = rawAccountFixture({
+        address: account.address.pkh,
+        balance: 33200000000,
+        stakedBalance: 1234,
+        delegate: baker,
+      });
 
-      await act(() => user.click(screen.getByRole("button", { name: "Delegate" })));
+      beforeEach(() => addTestAccount(store, account));
 
-      expect(screen.getByRole("heading", { name: "Delegation" })).toBeVisible();
+      it("displays delegation data", () => {
+        store.dispatch(updateAccountStates([accountState]));
+        store.dispatch(updateBakers([baker]));
 
-      await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+        render(<EarnTab account={account} />, { store });
 
-      expect(screen.getByTestId("delegate-form")).toBeVisible();
+        expect(screen.getByTestId("delegation-status")).toHaveTextContent("Active");
+        expect(screen.getByTestId("current-baker")).toBeVisible();
+
+        expect(screen.queryByRole("button", { name: "Delegate" })).not.toBeInTheDocument();
+
+        expect(screen.getByTestId("end-delegation-button")).toBeVisible();
+        expect(screen.getByTestId("change-delegation-button")).toBeVisible();
+
+        expect(screen.queryByRole("link", { name: /View Bakers/ })).not.toBeInTheDocument();
+      });
+
+      it('opens undelegation form on "End Delegation" button click', async () => {
+        store.dispatch(updateAccountStates([rawAccountFixture(accountState)]));
+        store.dispatch(updateBakers([baker]));
+        const user = userEvent.setup();
+
+        render(<EarnTab account={account} />, { store });
+
+        await act(() => user.click(screen.getByTestId("end-delegation-button")));
+
+        expect(screen.getByTestId("undelegate-form")).toBeVisible();
+      });
+
+      it('opens delegation form on "Change Baker" button click', async () => {
+        store.dispatch(updateAccountStates([accountState]));
+        store.dispatch(updateBakers([baker]));
+
+        const user = userEvent.setup();
+        render(<EarnTab account={account} />, { store });
+
+        await act(() => user.click(screen.getByTestId("change-delegation-button")));
+
+        expect(screen.getByRole("heading", { name: "Important Notice" })).toBeVisible();
+
+        await act(() => user.click(screen.getByRole("button", { name: "I understand" })));
+
+        expect(screen.getByTestId("delegate-form")).toBeVisible();
+      });
     });
   });
 
-  describe("when delegating", () => {
-    const baker = {
-      address: mockImplicitAddress(2).pkh,
-      name: "Baker name",
-      stakingBalance: 234798273,
-    };
-    const accountState = rawAccountFixture({
-      address: account.address.pkh,
-      balance: 33200000000,
-      stakedBalance: 1234,
-      delegate: baker,
-    });
-
-    beforeEach(() => addTestAccount(store, account));
-
-    it("displays delegation data", () => {
-      store.dispatch(updateAccountStates([accountState]));
-      store.dispatch(updateBakers([baker]));
-
+  describe("staking section", () => {
+    it("shows the staked balance and disables the actions without a baker", async () => {
       render(<EarnTab account={account} />, { store });
 
-      expect(screen.getByTestId("delegation-status")).toHaveTextContent("Active");
-      expect(screen.getByTestId("staked-balance")).toHaveTextContent("0.001234 ꜩ");
+      await openSection("staking");
 
-      expect(screen.queryByRole("button", { name: "Delegate" })).not.toBeInTheDocument();
-
-      expect(screen.getByRole("button", { name: "Stake" })).toBeVisible();
-      expect(screen.getByRole("button", { name: "Stake" })).toBeEnabled();
-
-      expect(screen.getByRole("button", { name: "Unstake" })).toBeVisible();
-      expect(screen.getByRole("button", { name: "Unstake" })).toBeEnabled();
-
-      expect(screen.getByTestId("end-delegation-button")).toBeVisible();
-      expect(screen.getByTestId("change-delegation-button")).toBeVisible();
-
-      expect(screen.queryByRole("link", { name: /View Bakers/ })).not.toBeInTheDocument();
-    });
-
-    it("disables the unstake button when the account has no staked balance", () => {
-      store.dispatch(updateAccountStates([{ ...accountState, stakedBalance: 0 }]));
-      store.dispatch(updateBakers([baker]));
-
-      render(<EarnTab account={account} />, { store });
-
+      expect(screen.getByTestId("staked-balance")).toHaveTextContent("0 ꜩ");
+      expect(screen.getByRole("button", { name: "Stake" })).toBeDisabled();
       expect(screen.getByRole("button", { name: "Unstake" })).toBeDisabled();
     });
 
-    it('opens undelegation form on "End Delegation" button click', async () => {
-      store.dispatch(updateAccountStates([rawAccountFixture(accountState)]));
-      store.dispatch(updateBakers([baker]));
-      const user = userEvent.setup();
+    describe("when delegating", () => {
+      const baker = {
+        address: mockImplicitAddress(2).pkh,
+        name: "Baker name",
+        stakingBalance: 234798273,
+      };
+
+      beforeEach(() => {
+        addTestAccount(store, account);
+        store.dispatch(
+          updateAccountStates([
+            rawAccountFixture({
+              address: account.address.pkh,
+              delegate: baker,
+              stakedBalance: 1234,
+            }),
+          ])
+        );
+        store.dispatch(updateBakers([baker]));
+      });
+
+      it("enables the stake and unstake actions", async () => {
+        render(<EarnTab account={account} />, { store });
+
+        await openSection("staking");
+
+        expect(screen.getByTestId("staked-balance")).toHaveTextContent("0.001234 ꜩ");
+        expect(screen.getByTestId("current-baker")).toBeVisible();
+        expect(screen.getByRole("button", { name: "Stake" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Unstake" })).toBeEnabled();
+      });
+
+      it("disables the unstake button when the account has no staked balance", async () => {
+        store.dispatch(updateAccountStates([rawAccountFixture({ address: account.address.pkh })]));
+
+        render(<EarnTab account={account} />, { store });
+
+        await openSection("staking");
+
+        expect(screen.getByRole("button", { name: "Unstake" })).toBeDisabled();
+      });
+    });
+  });
+
+  describe("rewards history", () => {
+    it("shows the rewards per cycle", () => {
+      vi.mocked(useAccountRewards).mockReturnValue({
+        cycles: [
+          {
+            cycle: 10,
+            delegatedBalance: 1_000_000,
+            delegationFee: 0,
+            delegationPayout: 500_000,
+            delegationRewards: 500_000,
+            minDelegatedBalance: 0,
+            stakedBalance: 0,
+            stakingRewards: 0,
+          },
+        ],
+        hasMoreCycles: false,
+        isFirstLoad: false,
+        isLoadingMoreCycles: false,
+        loadMoreCycles: vi.fn(),
+      });
 
       render(<EarnTab account={account} />, { store });
 
-      await act(() => user.click(screen.getByTestId("end-delegation-button")));
-
-      expect(screen.getByTestId("undelegate-form")).toBeVisible();
+      expect(screen.getByTestId("rewards-history")).toBeVisible();
+      expect(screen.getByTestId("reward-cycle-10")).toHaveTextContent("Cycle 10");
+      expect(screen.getByText("+0.5 ꜩ")).toBeVisible();
     });
 
-    it('opens delegation form on "Change Baker" button click', async () => {
-      store.dispatch(updateAccountStates([accountState]));
-      store.dispatch(updateBakers([baker]));
-
-      const user = userEvent.setup();
+    it("links to the rewards page", () => {
       render(<EarnTab account={account} />, { store });
 
-      await act(() => user.click(screen.getByTestId("change-delegation-button")));
-
-      expect(screen.getByRole("heading", { name: "Important Notice" })).toBeVisible();
-
-      await act(() => user.click(screen.getByRole("button", { name: "I understand" })));
-
-      expect(screen.getByTestId("delegate-form")).toBeVisible();
+      expect(screen.getByRole("link", { name: /View All/ })).toHaveAttribute(
+        "href",
+        `#/rewards?accounts=${account.address.pkh}`
+      );
     });
   });
 });

@@ -174,6 +174,7 @@ const PAGE_TITLES = [
   { path: "/home", title: "Accounts" },
   { path: "/nfts", title: "NFTs" },
   { path: "/operations", title: "Operations" },
+  { path: "/rewards", title: "Rewards" },
   { path: "/tokens", title: "Tokens" },
   { path: "/address-book", title: "Address Book" },
   { path: "/settings", title: "Settings" },

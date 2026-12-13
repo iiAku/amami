@@ -8,6 +8,7 @@ const MENU_ITEM_LABELS = [
   "Accounts",
   "NFTs",
   "Operations",
+  "Rewards",
   "Tokens",
   "Batch",
   "Address Book",
