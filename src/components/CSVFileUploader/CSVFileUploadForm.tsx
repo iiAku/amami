@@ -1,5 +1,5 @@
 import { FormLabel } from "../FormLabel";
-import { Button, Dialog, Field, Input, useDynamicModalContext } from "@amami/components";
+import { Button, Dialog, Field, useDynamicModalContext } from "@amami/components";
 import { type Operation, makeAccountOperations } from "@amami/core";
 import {
   estimateAndUpdateBatch,
@@ -18,6 +18,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { parseOperation } from "./utils";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
+import { FileInput } from "../FileInput";
 import { FormErrorMessage } from "../FormErrorMessage";
 import { useToast } from "../../hooks/useToast";
 
@@ -96,13 +97,10 @@ export const CSVFileUploadForm = () => {
               <Field.Root className="pbs-5" invalid={!!errors.file}>
                 <FormLabel>Select CSV</FormLabel>
                 <div className="flex">
-                  <Input
+                  <FileInput
                     {...form.register("file", { required: "File is required" })}
-
-                    className="p-2"
                     accept=".csv"
                     type="file"
-                    variant="unstyled"
                   />
                 </div>
                 {errors.file && (

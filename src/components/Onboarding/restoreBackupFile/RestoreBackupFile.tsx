@@ -5,7 +5,7 @@ import {
   useAsyncActionHandler,
   useImplicitAccounts,
 } from "@amami/state";
-import { Button, Dialog, Field, Input } from "@amami/components";
+import { Button, Dialog, Field } from "@amami/components";
 
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -14,6 +14,7 @@ import { RotateIcon } from "../../../assets/icons";
 import { persistor } from "../../../utils/persistor";
 import { reloadApp } from "../../../utils/reloadApp";
 import { FormLabel } from "../../FormLabel";
+import { FileInput } from "../../FileInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { RestoreBackupConfirm } from "./RestoreBackupConfirm";
 import { RestoreBackupSuccess } from "./RestoreBackupSuccess";
@@ -107,14 +108,11 @@ export const RestoreBackupFile = ({
             <Field.Root invalid={!!errors.file}>
               <FormLabel>Upload File</FormLabel>
               <div className="flex">
-                <Input
+                <FileInput
                   data-testid="file-input"
                   {...register("file", { required: "File is required" })}
-
-                  className="p-0.5"
                   accept=".json"
                   type="file"
-                  variant="unstyled"
                 />
               </div>
               {errors.file && (
