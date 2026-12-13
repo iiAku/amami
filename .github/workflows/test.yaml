@@ -44,7 +44,7 @@ jobs:
       - name: Build landing page
         run: npm run web:build
 
-  test:
+  test-shards:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -64,3 +64,10 @@ jobs:
 
       - name: Run unit tests (shard ${{ matrix.shard }}/7)
         run: npm test -- --shard=${{ matrix.shard }}/7
+
+  test:
+    needs: test-shards
+    runs-on: ubuntu-latest
+    steps:
+      - name: All shards passed
+        run: echo "All test shards passed"
