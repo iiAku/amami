@@ -391,6 +391,31 @@ describe("AccountsFilter", () => {
       });
     });
   });
+  describe("selecting every account", () => {
+    it("clears the selection as it is the same as no filter", async () => {
+      const user = userEvent.setup();
+      render(<TestComponent />, { store });
+
+      await act(() => user.click(screen.getByTestId("account-filter")));
+      await act(() => user.click(getAccountListItems()[0]));
+      await act(() => user.click(getAccountListItems()[0]));
+      await act(() => user.click(getAccountListItems()[0]));
+
+      expect(screen.queryByTestId("account-pill")).not.toBeInTheDocument();
+      expect(screen.getByTestId("account-filter")).toBeEnabled();
+    });
+
+    it("doesn't restore a full url selection", () => {
+      const { result: routerHook } = renderHook(() => useSearchParams());
+      const [_, setSearchParams] = routerHook.current;
+      act(() => setSearchParams({ accounts: accounts.map(acc => acc.address.pkh) }));
+
+      render(<TestComponent />, { store });
+
+      expect(screen.queryByTestId("account-pill")).not.toBeInTheDocument();
+    });
+  });
+
   describe("exclusive mode", () => {
     const ExclusiveTestComponent = () => {
       const { accountsFilter } = useAccountsFilter({ exclusive: true });

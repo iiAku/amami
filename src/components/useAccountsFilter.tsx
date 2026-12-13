@@ -10,16 +10,33 @@ import { AccountListDisplay } from "./AccountSelector/AccountListDisplay";
 import { AddressPill } from "./AddressPill/AddressPill";
 import { ChevronDownIcon } from "../assets/icons";
 
+/**
+ * Normalizes a selection: a single account in exclusive mode, and no selection
+ * at all when every visible account is selected (the result is the same).
+ */
+const normalizeSelection = (
+  accounts: Account[],
+  visibleAccounts: Account[],
+  exclusive: boolean
+) => {
+  if (exclusive) {
+    return accounts.slice(0, 1);
+  }
+
+  return accounts.length === visibleAccounts.length ? [] : accounts;
+};
+
 export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean } = {}) => {
   const visibleAccounts = useVisibleAccounts();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedAddresses = searchParams.getAll("accounts");
-  const [isEmpty, setIsEmpty] = useState(selectedAddresses.length === 0);
-  const [selectedAccounts, setSelectedAccounts] = useState<Account[]>(() => {
-    const fromUrl = visibleAccounts.filter(acc => selectedAddresses.includes(acc.address.pkh));
-
-    return exclusive ? fromUrl.slice(0, 1) : fromUrl;
-  });
+  const initialSelection = normalizeSelection(
+    visibleAccounts.filter(acc => selectedAddresses.includes(acc.address.pkh)),
+    visibleAccounts,
+    exclusive
+  );
+  const [isEmpty, setIsEmpty] = useState(initialSelection.length === 0);
+  const [selectedAccounts, setSelectedAccounts] = useState<Account[]>(initialSelection);
   const selectableAccounts = differenceBy(
     visibleAccounts,
     selectedAccounts,
@@ -32,7 +49,7 @@ export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean }
       const next = previous.filter(account =>
         visibleAccounts.some(visible => visible.address.pkh === account.address.pkh)
       );
-      const normalized = exclusive ? next.slice(0, 1) : next;
+      const normalized = normalizeSelection(next, visibleAccounts, exclusive);
 
       return normalized.length === previous.length ? previous : normalized;
     });
@@ -51,11 +68,27 @@ export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean }
     }));
   }, [selectedAccounts, setSearchParams]);
 
+  const selectAccounts = useCallback(
+    (update: (accounts: Account[]) => Account[]) => {
+      const normalized = normalizeSelection(
+        update(selectedAccounts),
+        visibleAccounts,
+        exclusive
+      );
+      setSelectedAccounts(normalized);
+      setIsEmpty(normalized.length === 0);
+    },
+    [exclusive, selectedAccounts, visibleAccounts]
+  );
+
   // Selects a single account as the filter (used by the "View All" links).
-  const filterByAccount = useCallback((account: Account) => {
-    setIsEmpty(false);
-    setSelectedAccounts([account]);
-  }, [setIsEmpty, setSelectedAccounts]);
+  const filterByAccount = useCallback(
+    (account: Account) => {
+      setIsEmpty(false);
+      setSelectedAccounts([account]);
+    },
+    [setIsEmpty, setSelectedAccounts]
+  );
 
   return {
     selectedAccounts: isEmpty ? visibleAccounts : selectedAccounts,
@@ -81,12 +114,11 @@ export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean }
             </Menu.Trigger>
             <AccountListDisplay
               accounts={selectableAccounts}
-              onSelect={account => {
-                setIsEmpty(false);
-                setSelectedAccounts(accounts =>
+              onSelect={account =>
+                selectAccounts(accounts =>
                   exclusive ? [account] : [...accounts, account]
-                );
-              }}
+                )
+              }
             />
           </Menu.Root>
         </div>
@@ -96,13 +128,11 @@ export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean }
               key={account.address.pkh}
               address={account.address}
               data-testid="account-pill"
-              onRemove={() => {
-                // it's about to get empty
-                setIsEmpty(selectedAccounts.length === 1);
-                setSelectedAccounts(accounts =>
+              onRemove={() =>
+                selectAccounts(accounts =>
                   accounts.filter(acc => acc.address.pkh !== account.address.pkh)
-                );
-              }}
+                )
+              }
             />
           ))}
         </div>
