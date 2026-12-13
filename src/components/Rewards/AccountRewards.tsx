@@ -72,7 +72,7 @@ export const AccountRewards = ({
   });
 
   if (isFirstLoad || (!isEnabled && cycles.length === 0)) {
-    return <RewardsSkeleton />;
+    return <RewardsSkeleton count={displayLimit} />;
   }
 
   const emptyMessage = (() => {
