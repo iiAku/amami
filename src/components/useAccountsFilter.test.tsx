@@ -170,6 +170,16 @@ describe("AccountsFilter", () => {
         expect(getAccountListItems()[0]).toHaveTextContent(accounts[1].label);
       });
 
+      it("keeps the menu open after selecting", async () => {
+        const user = userEvent.setup();
+        render(<TestComponent />, { store });
+
+        await act(() => user.click(screen.getByTestId("account-filter")));
+        await act(() => user.click(getAccountListItems()[0]));
+
+        expect(screen.getByRole("menu")).toBeVisible();
+      });
+
       it("adds selected accounts as pills", async () => {
         const user = userEvent.setup();
         render(<TestComponent />, { store });
@@ -422,7 +432,7 @@ describe("AccountsFilter", () => {
       return accountsFilter;
     };
 
-    it("keeps a single account selected", async () => {
+    it("keeps a single account selected and closes the menu after selecting", async () => {
       const user = userEvent.setup();
       render(<ExclusiveTestComponent />, { store });
 
@@ -431,7 +441,9 @@ describe("AccountsFilter", () => {
 
       expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
       expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[0].label);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
+      await act(() => user.click(screen.getByTestId("account-filter")));
       await act(() => user.click(getAccountListItems()[0]));
 
       expect(screen.getAllByTestId("account-pill")).toHaveLength(1);

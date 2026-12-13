@@ -95,7 +95,7 @@ export const useAccountsFilter = ({ exclusive = false }: { exclusive?: boolean }
     accountsFilter: (
       <div className="flex items-center justify-center">
         <div className="self-start">
-          <Menu.Root closeOnSelect={false}>
+          <Menu.Root closeOnSelect={exclusive}>
             <Menu.Trigger asChild>
               <Button
                 className="
