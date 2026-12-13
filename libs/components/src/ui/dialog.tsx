@@ -481,14 +481,13 @@ const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">
         className={cn(
           `
             relative overflow-y-auto overscroll-contain rounded-xl border
-            border-gray-700 bg-gray-900 p-6 shadow-2xl inline-full
+            border-gray-700 bg-gray-900 shadow-2xl inline-full
             max-block-[calc(100dvh-2rem)]
+            px-6 pt-12 pb-6
+            sm:px-8 sm:pt-12 sm:pb-8
+            lg:px-10 lg:pt-12 lg:pb-10
           `,
           DIALOG_SIZE_CLASSES[size],
-          `
-            sm:p-8
-            lg:p-10
-          `,
           isClosing ? "motion-safe:animate-dialog-out" : `animate-dialog-in`,
           className
         )}

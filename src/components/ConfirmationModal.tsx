@@ -27,23 +27,29 @@ export const ConfirmationModal = ({
   return (
     <Dialog.Positioner>
       <Dialog.Content>
-        <Dialog.Header className="mbe-2.5 text-center">
-          <div>
-            <WarningIcon className="mbe-4 block-10 inline-10" />
+        <Dialog.CloseTrigger aria-label="Close" />
+        <Dialog.Header className="flex items-start gap-3 text-start">
+          <div className="
+            flex shrink-0 items-center justify-center rounded-lg bg-orange/10
+            block-11 inline-11
+          ">
+            <WarningIcon />
           </div>
-          <h2 className="font-semibold">{title}</h2>
-          <Dialog.CloseTrigger aria-label="Close" />
+          <div className="flex-1 pe-8 min-inline-0">
+            <h2 className="font-semibold">{title}</h2>
+            {description && (
+              <p className="mbs-2 text-sm/normal text-gray-400" data-testid="description">
+                {description}
+              </p>
+            )}
+          </div>
         </Dialog.Header>
-        {description && (
-          <Dialog.Body>
-            <p className="text-center text-gray-400" data-testid="description">
-              {description}
-            </p>
-          </Dialog.Body>
-        )}
-        <Dialog.Footer>
+        <Dialog.Footer className="flex gap-3">
+          <Button className="flex-1" onClick={onClose} size="lg" variant="secondary">
+            Cancel
+          </Button>
           <Button
-            className="inline-full"
+            className="flex-1"
             disabled={isLoading}
             loading={isLoading}
             onClick={onClick}

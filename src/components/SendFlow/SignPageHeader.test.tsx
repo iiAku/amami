@@ -59,10 +59,10 @@ describe("<SignPageHeader />", () => {
       "block-8",
       "inline-8",
       "p-0",
-      "rounded-full",
+      "rounded-md",
       "inset-s-2.5",
       "inset-bs-2.5",
-      "hover:bg-gray-700",
+      "hover:bg-gray-800/70",
       "hover:text-white"
     );
     expect(screen.getByTestId("back-button").querySelector("svg")).toHaveClass(
@@ -72,7 +72,7 @@ describe("<SignPageHeader />", () => {
     expect(screen.getByLabelText("Close")).toHaveClass(
       "block-8",
       "inline-8",
-      "rounded-full",
+      "rounded-md",
       "inset-e-2.5",
       "inset-bs-2.5"
     );

@@ -117,9 +117,9 @@ export const CloseButton = forwardRef<HTMLButtonElement, ComponentPropsWithoutRe
         aria-label="Close"
         className={cn(
           `
-            inline-flex items-center justify-center rounded-full text-gray-400
+            inline-flex items-center justify-center rounded-md text-gray-400
             transition-colors block-8 inline-8
-            hover:bg-gray-700 hover:text-white
+            hover:bg-gray-800/70 hover:text-white
             focus-visible:ring-2 focus-visible:ring-gray-400
             focus-visible:outline-none
             disabled:pointer-events-none disabled:opacity-50
