@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.10.0](https://github.com/melon-dog/amami/compare/v0.9.1...v0.10.0) (2026-12-13)
+
+
+### Features
+
+* **updates:** block the app while an update installs ([1200751](https://github.com/melon-dog/amami/commit/1200751f478763ff1aa73f32c5fde4f4d6a1213fa96d62862cd6e95cbf8a48e8))
+
+
+### Bug Fixes
+
+* **batch:** only flag pending batches when there are any ([de05c8a](https://github.com/melon-dog/amami/commit/de05c8a0af979ff9964bd262572d2324061d5bbf6ee730b909e08921ad380254))
+* **ui:** close popover menus after an action ([1594938](https://github.com/melon-dog/amami/commit/15949380cb3fd2155803bec8c23a3e3bf3251999dcb80207872c55666b2cbf60))
+* **ui:** position tooltips with floating-ui in the top layer ([a29be28](https://github.com/melon-dog/amami/commit/a29be28944f7f16c547eb65d2450c1fedb0cf488feb9dd1a88e017b558d7fa58))
+* **ui:** style the native file inputs as buttons ([1d4f91c](https://github.com/melon-dog/amami/commit/1d4f91c7ecc34b12afe8de1eb931d5dc58634c339f0443a945b9bd3432115eae))
+
+
+### Refactors
+
+* **ui:** compact the nft quantity row and let its input grow ([25227bb](https://github.com/melon-dog/amami/commit/25227bbfde70645c06d260ce9da59b55335ee7e2f02d5e7b7f64fadcb614bc57))
+* **ui:** drop the blurred backdrop from the nft drawer media ([125cf34](https://github.com/melon-dog/amami/commit/125cf343f1af24db8131ba2772b217d6dcc23bec3dfe179cdf4ad82c9f1eaa36))
+* **ui:** give the nft drawer a poster media and a fixed send footer ([6fcf116](https://github.com/melon-dog/amami/commit/6fcf116c572cb1efaf7d8c67a770b5d9f56449d084993f3c0daf62f68340c55f))
+* **ui:** modernize the account selector surface and rows ([e24e42d](https://github.com/melon-dog/amami/commit/e24e42d49078ed2c31db839f507395b0e1ef7459aab6a847782b88438c3d4dea))
+* **ui:** modernize the confirmation modal and clear the dialog top buttons ([898b41c](https://github.com/melon-dog/amami/commit/898b41c0f6e25aa2238063738b689635beb80372b6324a63f8067d844e524a51))
+* **ui:** modernize the dApp contract call sign page ([97a50e1](https://github.com/melon-dog/amami/commit/97a50e141a064d6c935d7fea25e2486467e84ac5b43f0100facaf7e30231ae22))
+* **ui:** show the network like the send modal in beacon headers ([9db4055](https://github.com/melon-dog/amami/commit/9db4055294fcc9046df5fa8d2f5e170d7351a9d3ade7d1bc2866d160fef76e2e))
+* **ui:** show the submitted step after multisig and beacon operations ([bdef620](https://github.com/melon-dog/amami/commit/bdef620b19fdeec918c14ddc9232d619df4e073fcc1dc0a69e39985c0a01bacc))
+* **ui:** unify focus styles and prune the button and card APIs ([676c1dd](https://github.com/melon-dog/amami/commit/676c1dd62c8cb6556f23921851939132050d140b0f64a60e1c9c6c7911eb4415))
+* **ui:** use the shared flow heading on every sign page ([5f5f8db](https://github.com/melon-dog/amami/commit/5f5f8dbc91ebe330fb9ee5606e0c971d8fa0f94d8d616fed4e729435efe2bb29))
+
 ## [0.9.1](https://github.com/melon-dog/amami/compare/v0.9.0...v0.9.1) (2026-12-12)
 
 
