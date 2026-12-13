@@ -13,7 +13,13 @@ const FilterController = ({ batchPending }: { batchPending: number }) => (
   // matching the 16 + 26 + 16 filter row of the other views, and center its
   // text at the same 19px Y as "Filter by Account".
   <div className="my-2.75 flex items-center">
-    <h2 className="flex-1 text-sm font-semibold text-orange-light">{batchPending} Pending</h2>
+    <h2
+      className={`flex-1 text-sm font-semibold ${
+        batchPending > 0 ? "text-orange-light" : "text-gray-450"
+      }`}
+    >
+      {batchPending} Pending
+    </h2>
     <CSVFileUploader />
     <ExternalLink className="ms-2" href={CSV_SPECS_URL}>
       <Button className="pe-0" variant="CTAWithIcon">
