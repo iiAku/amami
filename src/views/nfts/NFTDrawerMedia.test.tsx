@@ -33,7 +33,7 @@ describe("NFTDrawerMedia", () => {
     const thumbnail = screen.getByTestId("nft-image");
     const display = screen.getByTestId("nft-large-image");
 
-    expect(thumbnail.parentElement).toHaveClass("rounded-sm");
+    expect(thumbnail.parentElement).toHaveClass("aspect-square");
     expect(thumbnail).toHaveAttribute("src", THUMBNAIL_URL);
     expect(thumbnail).toHaveClass("opacity-100");
     expect(display).toHaveAttribute("src", DISPLAY_URL);

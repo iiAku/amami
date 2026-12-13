@@ -7,7 +7,7 @@ export const TagsSection = ({ nft }: { nft: NFTBalance }) => {
     return null;
   }
   return (
-    <div className="mbs-5 flex flex-wrap gap-2" data-testid="tags-section">
+    <div className="flex flex-wrap gap-2" data-testid="tags-section">
       {tags.map(tag => (
         <Capsule
           className="rounded-md bg-gray-800 px-2 py-1"

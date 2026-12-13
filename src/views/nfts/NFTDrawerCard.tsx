@@ -1,6 +1,5 @@
-import { Accordion, Button, Card, useDynamicModalActions } from "@amami/components";
+import { Accordion, Card } from "@amami/components";
 import { type NFTBalanceWithOwner, tokenName } from "@amami/core";
-import { useGetOwnedAccount } from "@amami/state";
 
 import { AttributesAccordionItem } from "./drawer/AttributesAccordionItem";
 import { NftSectionTrigger } from "./drawer/NftSectionTrigger";
@@ -9,47 +8,42 @@ import { TagsSection } from "./drawer/TagsSection";
 import { NFTDrawerMedia } from "./NFTDrawerMedia";
 import { JsonBlock } from "../../components/AccountDrawer/JsonBlock";
 import { NFTOwnedCountBadge } from "../../components/NFTOwnedCountBadge";
-import { FormPage as SendNFTForm } from "../../components/SendFlow/NFT/FormPage";
 
 export const NFTDrawerCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
-  const getAccount = useGetOwnedAccount();
-  const { openWith } = useDynamicModalActions();
-
   const name = tokenName(nft);
 
   return (
     <div>
-      <Card.Root className="rounded-md! bg-gray-800 block-133.5 inline-133.5">
-        <Card.Body className="relative p-6">
+      <Card.Root className="
+        relative aspect-square overflow-hidden rounded-lg bg-gray-800 inline-full
+      ">
+        <Card.Body className="relative block-full p-0">
           <NFTDrawerMedia nft={nft}>
             <NFTOwnedCountBadge
               balance={nft.balance}
-              className="inset-s-4 inset-be-3.5 block-6"
+              className="inset-s-4 inset-bs-4 block-6"
             />
+            <div className="
+              absolute inset-s-0 inset-e-0 inset-be-0 z-3 flex flex-col gap-1.5
+              bg-linear-to-t from-gray-900/95 via-gray-900/60 to-transparent
+              p-4 pt-12
+            ">
+              {name && (
+                <h2 className="text-lg/tight font-semibold" data-testid="nft-name">
+                  {name}
+                </h2>
+              )}
+              <TagsSection nft={nft} />
+            </div>
           </NFTDrawerMedia>
         </Card.Body>
       </Card.Root>
 
-      <TagsSection nft={nft} />
-
-      {name && (
-        <h2 className="mbs-4 mbe-3.5 text-lg/tight font-semibold" data-testid="nft-name">
-          {name}
-        </h2>
-      )}
-
       {nft.metadata.description && (
-        <p className="text-sm/normal text-gray-400" data-testid="nft-description">
+        <p className="mbs-4 text-sm/normal text-gray-400" data-testid="nft-description">
           {nft.metadata.description}
         </p>
       )}
-
-      <Button
-        className="mbs-5"
-        onClick={() => openWith(<SendNFTForm nft={nft} sender={getAccount(nft.owner)} />)}
-      >
-        Send
-      </Button>
 
       <Accordion.Root
         className="mbs-5"

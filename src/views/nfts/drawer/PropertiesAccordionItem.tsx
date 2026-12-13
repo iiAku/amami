@@ -88,7 +88,11 @@ export const PropertiesAccordionItem = ({
           <DetailRow
             className="border-transparent"
             label="License:"
-            value={<TruncatedTextWithTooltip maxLength={15} text={nft.metadata.rights || "-"} />}
+            value={
+              <p className="truncate" title={nft.metadata.rights}>
+                {nft.metadata.rights || "-"}
+              </p>
+            }
           />
         </Accordion.ItemBody>
       </Accordion.ItemContent>

@@ -103,7 +103,7 @@ export const AccountListWithDrawer = () => {
                       absolute inset-0 flex animate-content-in flex-col
                       min-block-0
                     ">
-                      <Drawer.Body>
+                      <Drawer.Body className="flex flex-col">
                         <NFTDrawerBody
                           closeLabel="Back to account"
                           nft={{ ...drawerNFT, owner: selectedAccount.address.pkh }}

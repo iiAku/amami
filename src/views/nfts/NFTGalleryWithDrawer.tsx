@@ -58,7 +58,7 @@ export const NFTGalleryWithDrawer = ({
           <Drawer.Backdrop />
           <Drawer.Positioner>
             <Drawer.Content>
-              <Drawer.Body>
+              <Drawer.Body className="flex flex-col">
                 {drawerNFT && (
                   <NFTDrawerBody nft={drawerNFT} onCloseDrawer={closeDrawer} />
                 )}

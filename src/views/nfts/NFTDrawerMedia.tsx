@@ -95,7 +95,7 @@ export const NFTDrawerMedia = ({
   const largeMediaClassName = (isVisible: boolean) =>
     cn(
       `
-        absolute inset-bs-0 z-2 object-contain block-121.5 inline-121.5
+        absolute inset-0 z-2 object-contain block-full inline-full
         motion-safe:transition-opacity
       `,
       isVisible ? "opacity-100" : "opacity-0"
@@ -108,14 +108,12 @@ export const NFTDrawerMedia = ({
   );
 
   return (
-    <div className="
-      relative overflow-hidden rounded-sm block-121.5 inline-121.5
-    ">
+    <div className="relative aspect-square overflow-hidden block-full inline-full">
       <Image
         alt={name ?? ""}
         className={cn(
           `
-            absolute inset-bs-0 z-1 object-contain block-121.5 inline-121.5
+            absolute inset-0 z-1 object-contain block-full inline-full
             motion-safe:transition-opacity
           `,
           isLargeVisible ? "opacity-0" : "opacity-100"
