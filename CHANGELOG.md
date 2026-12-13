@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.11.0](https://github.com/melon-dog/amami/compare/v0.10.0...v0.11.0) (2026-12-13)
+
+
+### Features
+
+* **rewards:** add reward history to the earn tab and a rewards page ([b6601e9](https://github.com/melon-dog/amami/commit/b6601e9a1c295f344bcdf60b951719ce125ba0e620be8671e52f96ae4d7c7c7a))
+* **rewards:** fetch 12 cycles per page ([ef25372](https://github.com/melon-dog/amami/commit/ef25372a8954384d853b8a418082fcb693d25f336e69517f6817bdfe998c3d2b))
+* **rewards:** lazy load rewards and refine the rewards page ([a1bd4fb](https://github.com/melon-dog/amami/commit/a1bd4fb7ed18694fb1aefc02a08b39bd4a0afbc392758a4cd3b8d81ca0bc9043))
+* **rewards:** show every completed cycle with delegation and staking fees ([8ab3b38](https://github.com/melon-dog/amami/commit/8ab3b38788cf18c7ab0d9d156e366d7e2632cfdc9d96f29a0f040ca1ae13c957))
+* **rewards:** use a compounding icon for staking rewards ([41e2694](https://github.com/melon-dog/amami/commit/41e2694bdba0019aff720752a43082847574c5249249d57fbbfceac9fa0e8a8d))
+
+
+### Bug Fixes
+
+* **accounts-filter:** clear the selection when every account is selected ([2fdada5](https://github.com/melon-dog/amami/commit/2fdada54ec8428ce01a50369f487b28d1b6e74f24be675a6487aff907e552c5e))
+
+
+### Refactors
+
+* **ui:** mirror the rewards rows in the skeleton ([1227b71](https://github.com/melon-dog/amami/commit/1227b71847e3de202f4191c1cff3fb7b0af9a30b5a5663277ead6d7cf2b85f6a))
+* **ui:** use the shared primary style for the update button ([ffa308b](https://github.com/melon-dog/amami/commit/ffa308b3f8027afa4362e09b6af3a69554c31cf64624531a1b60fa3d71a6f8a4))
+
 ## [0.10.0](https://github.com/melon-dog/amami/compare/v0.9.1...v0.10.0) (2026-12-13)
 
 
