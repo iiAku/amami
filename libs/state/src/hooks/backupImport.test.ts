@@ -33,6 +33,12 @@ const ledgerAccount = {
   label: "Ledger",
 };
 
+const socialAccount = {
+  type: "social",
+  label: "Google",
+  address: { type: "implicit", pkh: "tz1SocialSocialSocialSocialSocial" },
+};
+
 const makeFlatBackup = ({
   accounts = {},
   root = {},
@@ -105,6 +111,18 @@ describe("backup import — invalid payloads", () => {
     expect(() => parse(amamiBackup)).toThrow(INVALID_BACKUP);
   });
 
+  it("rejects a crypto-js encrypted payload", () => {
+    const cryptoJsBackup = {
+      "persist:accounts": JSON.stringify({
+        items: JSON.stringify("U2FsdGVkX1encrypted"),
+        seedPhrases: JSON.stringify("U2FsdGVkX1encrypted"),
+      }),
+      "persist:root": JSON.stringify({ contacts: "U2FsdGVkX1encrypted" }),
+    };
+
+    expect(() => parse(cryptoJsBackup)).toThrow(INVALID_BACKUP);
+  });
+
   it("rejects unparseable accounts state", () => {
     const flat = makeFlatBackup();
 
@@ -141,10 +159,16 @@ describe("backup import — invalid payloads", () => {
     expect(() => parse(flat)).toThrow(NO_SUPPORTED_ACCOUNTS);
   });
 
-  it("accepts a UTF-8 BOM at the start of the file", () => {
+  it("accepts a UTF-8 BOM at the start of a V2 file", () => {
     const prepared = parse(`\uFEFF${JSON.stringify(makeFlatBackup())}`);
 
     expect(parseItems(prepared)).toHaveLength(1);
+  });
+
+  it("accepts a UTF-8 BOM at the start of a V3 file", () => {
+    const prepared = parse(`\uFEFF${JSON.stringify(makeV3(makeFlatBackup()))}`);
+
+    expect(parseAccounts(prepared)._persist).toEqual(persistMarker());
   });
 });
 
@@ -182,16 +206,11 @@ describe("backup import — V2", () => {
   });
 
   it("drops social accounts and defaultAccount", () => {
-    const social = {
-      type: "social",
-      label: "Google",
-      address: { type: "implicit", pkh: "tz1SocialSocialSocialSocialSocial" },
-    };
     const flat = makeFlatBackup({
       accounts: {
-        items: JSON.stringify([ledgerAccount, social]),
+        items: JSON.stringify([ledgerAccount, socialAccount]),
         defaultAccount: JSON.stringify(ledgerAccount),
-        hiddenAccounts: JSON.stringify([social.address.pkh, ledgerAccount.address.pkh]),
+        hiddenAccounts: JSON.stringify([socialAccount.address.pkh, ledgerAccount.address.pkh]),
       },
     });
 
@@ -216,6 +235,23 @@ describe("backup import — V3", () => {
 
     expect(parseAccounts(prepared)._persist).toEqual(persistMarker());
     expect(parseRoot(prepared)._persist).toEqual(persistMarker());
+  });
+
+  it("drops social accounts and defaultAccount", () => {
+    const flat = makeFlatBackup({
+      accounts: {
+        items: JSON.stringify([ledgerAccount, socialAccount]),
+        defaultAccount: JSON.stringify(ledgerAccount),
+        hiddenAccounts: JSON.stringify([socialAccount.address.pkh, ledgerAccount.address.pkh]),
+      },
+    });
+
+    const prepared = parse(makeV3(flat));
+    const accounts = parseAccounts(prepared);
+
+    expect(parseItems(prepared)).toHaveLength(1);
+    expect(accounts.defaultAccount).toBeUndefined();
+    expect(JSON.parse(accounts.hiddenAccounts)).toEqual([ledgerAccount.address.pkh]);
   });
 
   it("preserves an older state version so pending migrations still run", () => {
@@ -306,5 +342,25 @@ describe("backup import — restore and rehydrate", () => {
 
     expect((accounts as any).items).toHaveLength(1);
     expect((root as any).assets).toBe("cached");
+  });
+
+  it("rehydrates the real historical V2 backup through all migrations", async () => {
+    restoreBackupFile(parse(v2Backup));
+    const { root, accounts } = await rehydrateStoredState();
+    const originalItems = JSON.parse(JSON.parse(v2Backup["persist:accounts"]).items);
+
+    expect((accounts as any).items).toHaveLength(originalItems.length);
+    expect((accounts as any).hiddenAccounts).toEqual([]);
+    expect((root as any).settings.showDollarAmounts).toBe(true);
+  });
+
+  it("restores a V2 backup without _persist and runs all migrations", async () => {
+    const flat = makeFlatBackup({ root: { settings: "{}" } });
+    restoreBackupFile(parse({ version: "2.0.0-beta1", ...flat }));
+    const { root, accounts } = await rehydrateStoredState();
+
+    expect((accounts as any).items).toHaveLength(1);
+    expect((accounts as any).hiddenAccounts).toEqual([]);
+    expect((root as any).settings.showDollarAmounts).toBe(true);
   });
 });
