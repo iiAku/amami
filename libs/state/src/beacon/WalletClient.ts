@@ -1,7 +1,7 @@
 import { WalletClient as WalletClientClass } from "@tezos-x/octez.connect-wallet";
 
 export const WalletClient =
-  typeof window === "undefined" || typeof window.localStorage === "undefined" // cucumber or react-native, stub it
+  typeof window === "undefined" || typeof window.localStorage === "undefined" // non-browser environment (tests, react-native), stub it
     ? ({} as any as WalletClientClass)
     : new WalletClientClass({
       // production
