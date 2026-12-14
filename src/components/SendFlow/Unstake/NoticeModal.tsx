@@ -4,7 +4,7 @@ import { useGetAccountStakedBalance } from "@amami/state";
 
 import { FormPage } from "./FormPage";
 import { WarningIcon } from "../../../assets/icons";
-import { NoticeModalShell } from "../NoticeModalShell";
+import { FlowModalShell } from "../FlowModalShell";
 import { NoticeSteps } from "../NoticeSteps";
 
 // TODO: test
@@ -13,7 +13,7 @@ export const NoticeModal = ({ account }: { account: Account }) => {
   const stakedBalance = useGetAccountStakedBalance(account.address.pkh);
 
   return (
-    <NoticeModalShell
+    <FlowModalShell
       footer={
         <Dialog.Footer>
           <Button
@@ -30,6 +30,6 @@ export const NoticeModal = ({ account }: { account: Account }) => {
       title="Important Notice"
     >
       <NoticeSteps className="mbs-5" steps={["unstake", "finalize"]} />
-    </NoticeModalShell>
+    </FlowModalShell>
   );
 };

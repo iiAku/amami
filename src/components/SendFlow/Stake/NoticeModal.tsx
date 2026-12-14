@@ -5,7 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { FormPage } from "./FormPage";
 import { WarningIcon } from "../../../assets/icons";
-import { NoticeModalShell } from "../NoticeModalShell";
+import { FlowModalShell } from "../FlowModalShell";
 
 export const NoticeModal = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalActions();
@@ -17,7 +17,7 @@ export const NoticeModal = ({ account }: { account: Account }) => {
   const consent = useWatch({ control, name: "consent" });
 
   return (
-    <NoticeModalShell
+    <FlowModalShell
       footer={
         <Dialog.Footer>
           <Button
@@ -55,6 +55,6 @@ export const NoticeModal = ({ account }: { account: Account }) => {
         </Checkbox.Control>
         <Checkbox.Label>I understand and accept the risks.</Checkbox.Label>
       </Checkbox.Root>
-    </NoticeModalShell>
+    </FlowModalShell>
   );
 };

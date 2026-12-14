@@ -7,7 +7,9 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { AddressTile } from "../../AddressTile/AddressTile";
+import { CoinIcon } from "../../../assets/icons";
 import { FormErrorMessage } from "../../FormErrorMessage";
+import { FlowModalShell } from "../FlowModalShell";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -55,51 +57,46 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
 
   return (
     <FormProvider {...form}>
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <form>
-            <Dialog.Header className="mbe-8">
-              <div className="flex items-center justify-center">
-                <h2 className="font-semibold">Select amount</h2>
-              </div>
-              <Dialog.CloseTrigger aria-label="Close" />
-            </Dialog.Header>
-            <Dialog.Body>
-              <FormLabel>From</FormLabel>
-              <AddressTile address={props.sender!.address} />
+      <FlowModalShell
+        footer={
+          <Dialog.Footer>
+            <FormSubmitButtons
+              isLoading={isLoading}
+              isValid={isValid}
+              onAddToBatch={handleSubmit(onBatchSubmit)}
+              onSingleSubmit={handleSubmit(onSingleSubmit)}
+            />
+          </Dialog.Footer>
+        }
+        formProps={{}}
+        icon={<CoinIcon className="block-6 inline-6" />}
+        subTitle="Choose how much tez to stake."
+        title="Select amount"
+      >
+        <FormLabel size="sm">From</FormLabel>
+        <AddressTile address={props.sender!.address} />
 
-              <Field.Root className="mbs-6" invalid={!!errors.prettyAmount}>
-                <FormLabel>Enter Amount</FormLabel>
-                <InputGroup endElement={TEZ}>
-                  <Input
-                    disabled={isLoading}
-                    step={getSmallestUnit(TEZ_DECIMALS)}
-                    type="number"
-                    {...register("prettyAmount", {
-                      required: "Amount is required",
-                      validate: makeValidateDecimals(TEZ_DECIMALS),
-                    })}
-                    placeholder="0.000000"
-                  />
-                </InputGroup>
-                {errors.prettyAmount && (
-                  <FormErrorMessage data-testid="amount-error">
-                    {errors.prettyAmount.message}
-                  </FormErrorMessage>
-                )}
-              </Field.Root>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <FormSubmitButtons
-                isLoading={isLoading}
-                isValid={isValid}
-                onAddToBatch={handleSubmit(onBatchSubmit)}
-                onSingleSubmit={handleSubmit(onSingleSubmit)}
-              />
-            </Dialog.Footer>
-          </form>
-        </Dialog.Content>
-      </Dialog.Positioner>
+        <Field.Root className="mbs-4" invalid={!!errors.prettyAmount}>
+          <FormLabel size="sm">Enter Amount</FormLabel>
+          <InputGroup endElement={TEZ}>
+            <Input
+              disabled={isLoading}
+              placeholder="0.000000"
+              step={getSmallestUnit(TEZ_DECIMALS)}
+              type="number"
+              {...register("prettyAmount", {
+                required: "Amount is required",
+                validate: makeValidateDecimals(TEZ_DECIMALS),
+              })}
+            />
+          </InputGroup>
+          {errors.prettyAmount && (
+            <FormErrorMessage data-testid="amount-error">
+              {errors.prettyAmount.message}
+            </FormErrorMessage>
+          )}
+        </Field.Root>
+      </FlowModalShell>
     </FormProvider>
   );
 };

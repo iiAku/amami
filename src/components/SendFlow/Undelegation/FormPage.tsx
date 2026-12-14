@@ -8,7 +8,8 @@ import { FormProvider, useForm } from "react-hook-form";
 import { SignPage } from "./SignPage";
 import { OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
 import { AddressTile } from "../../AddressTile/AddressTile";
-import { FormPageHeader } from "../FormPageHeader";
+import { BakerIcon } from "../../../assets/icons";
+import { FlowModalShell } from "../FlowModalShell";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -50,37 +51,36 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues>) => {
 
   return (
     <FormProvider {...form}>
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <form data-testid="undelegate-form">
-            <FormPageHeader
-              subTitle="Select preview to end delegation or insert this transaction into a Batch."
-              title="End Delegation"
+      <FlowModalShell
+        footer={
+          <Dialog.Footer>
+            <FormSubmitButtons
+              isLoading={isLoading}
+              isValid
+              onAddToBatch={handleSubmit(onBatchSubmit)}
+              onSingleSubmit={handleSubmit(onSingleSubmit)}
             />
-
-            <Dialog.Body>
-              <Field.Root>
-                <OwnedAccountsAutocomplete
-                  allowUnknown={false}
-                  inputName="sender"
-                  isDisabled
-                  label="From"
-                />
-              </Field.Root>
-              <FormLabel className="mbs-6">Baker</FormLabel>
-              {baker && <AddressTile address={parsePkh(baker)} />}
-            </Dialog.Body>
-            <Dialog.Footer>
-              <FormSubmitButtons
-                isLoading={isLoading}
-                isValid
-                onAddToBatch={handleSubmit(onBatchSubmit)}
-                onSingleSubmit={handleSubmit(onSingleSubmit)}
-              />
-            </Dialog.Footer>
-          </form>
-        </Dialog.Content>
-      </Dialog.Positioner>
+          </Dialog.Footer>
+        }
+        formProps={{ "data-testid": "undelegate-form" }}
+        icon={<BakerIcon className="block-6 inline-6" />}
+        subTitle="Select preview to end delegation or insert this transaction into a Batch."
+        title="End Delegation"
+      >
+        <Field.Root>
+          <OwnedAccountsAutocomplete
+            allowUnknown={false}
+            inputName="sender"
+            isDisabled
+            label="From"
+            labelSize="sm"
+          />
+        </Field.Root>
+        <FormLabel className="mbs-4" size="sm">
+          Baker
+        </FormLabel>
+        {baker && <AddressTile address={parsePkh(baker)} />}
+      </FlowModalShell>
     </FormProvider>
   );
 };

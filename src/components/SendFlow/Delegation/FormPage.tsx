@@ -7,7 +7,8 @@ import { FormProvider, useForm } from "react-hook-form";
 import { SignPage } from "./SignPage";
 import { BakersAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
 import { FormErrorMessage } from "../../FormErrorMessage";
-import { HeaderWrapper } from "../FormPageHeader";
+import { BakerIcon } from "../../../assets/icons";
+import { FlowModalShell } from "../FlowModalShell";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -50,45 +51,46 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
 
   return (
     <FormProvider {...form}>
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <form data-testid="delegate-form">
-            <HeaderWrapper>
-              <p className="text-2xl font-semibold">{baker ? "Change Baker" : "Delegate"}</p>
-              <Dialog.CloseTrigger aria-label="Close" />
-            </HeaderWrapper>
+      <FlowModalShell
+        footer={
+          <Dialog.Footer>
+            <FormSubmitButtons
+              isLoading={isLoading}
+              isValid={isValid}
+              onAddToBatch={handleSubmit(onBatchSubmit)}
+              onSingleSubmit={handleSubmit(onSingleSubmit)}
+            />
+          </Dialog.Footer>
+        }
+        formProps={{ "data-testid": "delegate-form" }}
+        icon={<BakerIcon className="block-6 inline-6" />}
+        subTitle={
+          baker
+            ? "Choose the baker this account will delegate to."
+            : "Delegate your tez to a Tezos baker to earn rewards."
+        }
+        title={baker ? "Change Baker" : "Delegate"}
+      >
+        <Field.Root invalid={!!errors.sender}>
+          <OwnedAccountsAutocomplete
+            allowUnknown={false}
+            inputName="sender"
+            isDisabled={!!props.sender}
+            label="From"
+            labelSize="sm"
+          />
+          {errors.sender && (
+            <FormErrorMessage data-testid="from-error">
+              {errors.sender.message}
+            </FormErrorMessage>
+          )}
+        </Field.Root>
 
-            <Dialog.Body>
-              <Field.Root invalid={!!errors.sender}>
-                <OwnedAccountsAutocomplete
-                  allowUnknown={false}
-                  inputName="sender"
-                  isDisabled={!!props.sender}
-                  label="From"
-                />
-                {errors.sender && (
-                  <FormErrorMessage data-testid="from-error">
-                    {errors.sender.message}
-                  </FormErrorMessage>
-                )}
-              </Field.Root>
-
-              <Field.Root className="mbs-6" data-testid="baker" invalid={!!errors.baker}>
-                <BakersAutocomplete allowUnknown inputName="baker" label="Baker" />
-                {errors.baker && <FormErrorMessage>{errors.baker.message}</FormErrorMessage>}
-              </Field.Root>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <FormSubmitButtons
-                isLoading={isLoading}
-                isValid={isValid}
-                onAddToBatch={handleSubmit(onBatchSubmit)}
-                onSingleSubmit={handleSubmit(onSingleSubmit)}
-              />
-            </Dialog.Footer>
-          </form>
-        </Dialog.Content>
-      </Dialog.Positioner>
+        <Field.Root className="mbs-4" data-testid="baker" invalid={!!errors.baker}>
+          <BakersAutocomplete allowUnknown inputName="baker" label="Baker" labelSize="sm" />
+          {errors.baker && <FormErrorMessage>{errors.baker.message}</FormErrorMessage>}
+        </Field.Root>
+      </FlowModalShell>
     </FormProvider>
   );
 };

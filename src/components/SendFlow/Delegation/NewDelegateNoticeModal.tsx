@@ -3,14 +3,14 @@ import { type Account } from "@amami/core";
 
 import { FormPage } from "./FormPage";
 import { BakerIcon } from "../../../assets/icons";
-import { NoticeModalShell } from "../NoticeModalShell";
+import { FlowModalShell } from "../FlowModalShell";
 import { NoticeSteps } from "../NoticeSteps";
 
 export const NewDelegateNoticeModal = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalActions();
 
   return (
-    <NoticeModalShell
+    <FlowModalShell
       footer={
         <Dialog.Footer>
           <Button
@@ -27,6 +27,6 @@ export const NewDelegateNoticeModal = ({ account }: { account: Account }) => {
       title="Delegation"
     >
       <NoticeSteps className="mbs-5" steps={["delegate", "stake tez"]} />
-    </NoticeModalShell>
+    </FlowModalShell>
   );
 };

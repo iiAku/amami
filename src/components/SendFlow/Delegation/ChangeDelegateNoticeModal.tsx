@@ -4,7 +4,7 @@ import { type TzktAlias } from "@amami/tzkt";
 
 import { FormPage } from "./FormPage";
 import { WarningIcon } from "../../../assets/icons";
-import { NoticeModalShell } from "../NoticeModalShell";
+import { FlowModalShell } from "../FlowModalShell";
 
 export const ChangeDelegateNoticeModal = ({
   account,
@@ -16,7 +16,7 @@ export const ChangeDelegateNoticeModal = ({
   const { openWith } = useDynamicModalActions();
 
   return (
-    <NoticeModalShell
+    <FlowModalShell
       footer={
         <Dialog.Footer>
           <Button

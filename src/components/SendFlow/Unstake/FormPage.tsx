@@ -8,7 +8,9 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { TezTile } from "../../AssetTiles/TezTile";
+import { CoinIcon } from "../../../assets/icons";
 import { FormErrorMessage } from "../../FormErrorMessage";
+import { FlowModalShell } from "../FlowModalShell";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -58,56 +60,51 @@ export const FormPage = (props: FormPageProps<FormValues> & { stakedBalance: num
 
   return (
     <FormProvider {...form}>
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <form>
-            <Dialog.Header className="mbe-8">
-              <div className="flex items-center justify-center">
-                <h2 className="font-semibold">Select amount</h2>
-              </div>
-              <Dialog.CloseTrigger aria-label="Close" />
-            </Dialog.Header>
-            <Dialog.Body>
-              <FormLabel>Stake amount</FormLabel>
-              <TezTile mutezAmount={stakedBalance} />
+      <FlowModalShell
+        footer={
+          <Dialog.Footer>
+            <FormSubmitButtons
+              isLoading={isLoading}
+              isValid={isValid}
+              onAddToBatch={handleSubmit(onBatchSubmit)}
+              onSingleSubmit={handleSubmit(onSingleSubmit)}
+            />
+          </Dialog.Footer>
+        }
+        formProps={{}}
+        icon={<CoinIcon className="block-6 inline-6" />}
+        subTitle="Choose how much staked tez to unstake."
+        title="Select amount"
+      >
+        <FormLabel size="sm">Stake amount</FormLabel>
+        <TezTile mutezAmount={stakedBalance} />
 
-              <Field.Root className="mbs-6" invalid={!!errors.prettyAmount}>
-                <FormLabel>Enter Amount</FormLabel>
-                <InputGroup endElement={TEZ}>
-                  <Input
-                    disabled={isLoading}
-                    step={getSmallestUnit(TEZ_DECIMALS)}
-                    type="number"
-                    {...register("prettyAmount", {
-                      required: "Amount is required",
-                      validate: value => {
-                        if (tezToMutez(value).gt(BigNumber(stakedBalance))) {
-                          return "Amount must be less than or equal to the staked balance";
-                        }
-                        return makeValidateDecimals(TEZ_DECIMALS)(value);
-                      },
-                    })}
-                    placeholder="0.000000"
-                  />
-                </InputGroup>
-                {errors.prettyAmount && (
-                  <FormErrorMessage data-testid="amount-error">
-                    {errors.prettyAmount.message}
-                  </FormErrorMessage>
-                )}
-              </Field.Root>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <FormSubmitButtons
-                isLoading={isLoading}
-                isValid={isValid}
-                onAddToBatch={handleSubmit(onBatchSubmit)}
-                onSingleSubmit={handleSubmit(onSingleSubmit)}
-              />
-            </Dialog.Footer>
-          </form>
-        </Dialog.Content>
-      </Dialog.Positioner>
+        <Field.Root className="mbs-4" invalid={!!errors.prettyAmount}>
+          <FormLabel size="sm">Enter Amount</FormLabel>
+          <InputGroup endElement={TEZ}>
+            <Input
+              disabled={isLoading}
+              placeholder="0.000000"
+              step={getSmallestUnit(TEZ_DECIMALS)}
+              type="number"
+              {...register("prettyAmount", {
+                required: "Amount is required",
+                validate: value => {
+                  if (tezToMutez(value).gt(BigNumber(stakedBalance))) {
+                    return "Amount must be less than or equal to the staked balance";
+                  }
+                  return makeValidateDecimals(TEZ_DECIMALS)(value);
+                },
+              })}
+            />
+          </InputGroup>
+          {errors.prettyAmount && (
+            <FormErrorMessage data-testid="amount-error">
+              {errors.prettyAmount.message}
+            </FormErrorMessage>
+          )}
+        </Field.Root>
+      </FlowModalShell>
     </FormProvider>
   );
 };
