@@ -5,10 +5,16 @@ import {
   type FA2TokenBalance,
   type NFTBalance,
 } from "@amami/core";
-import { useAccountBalance, useIsAssetsInitialized, useShowDollarAmounts, useTezToDollar } from "@amami/state";
+import {
+  useAccountBalance,
+  useIsAssetsInitialized,
+  useSelectedNetwork,
+  useShowDollarAmounts,
+  useTezToDollar,
+} from "@amami/state";
 import { mutezToTez } from "@amami/tezos";
 
-import { type ReactElement } from "react";
+import { type ReactElement, useEffect, useMemo } from "react";
 
 import { AssetsPanel, type AssetsPanelTab } from "./AssetsPanel/AssetsPanel";
 import { MultisigApprovers } from "./MultisigApprovers";
@@ -20,6 +26,10 @@ import { CloseDrawerButton } from "../CloseDrawerButton";
 import { CopyableAddress } from "../CopyableText";
 import { NoticeModal as DelegateNoticeModal } from "../SendFlow/Delegation/NoticeModal";
 import { TezRecapDisplay } from "../TezRecapDisplay";
+import {
+  readCachedAccountAmounts,
+  writeCachedAccountAmounts,
+} from "../../utils/cached-account-amounts";
 
 type Props = {
   onSend: () => void;
@@ -77,14 +87,27 @@ export const AccountDrawerDisplay = ({
   const pkh = account.address.pkh;
   const balance = useAccountBalance(pkh);
   const isInitialized = useIsAssetsInitialized();
+  const network = useSelectedNetwork();
   const tezToDollar = useTezToDollar();
   const showDollarAmounts = useShowDollarAmounts();
 
-  // Unrevealed or empty accounts have no balance entry: show 0 once the assets
-  // are loaded instead of hiding the balance.
-  const displayBalance = balance ?? (isInitialized ? 0 : undefined);
+  const cached = useMemo(
+    () => readCachedAccountAmounts(network.name, pkh),
+    [network.name, pkh]
+  );
+
+  // While the assets load, show the last known balance; once loaded, an
+  // unrevealed or empty account shows 0 instead of hiding the balance.
+  const displayBalance =
+    balance ?? (isInitialized ? 0 : cached.balance !== undefined ? Number(cached.balance) : undefined);
   const dollarBalance =
     displayBalance === undefined ? undefined : tezToDollar(mutezToTez(displayBalance).toFixed());
+
+  useEffect(() => {
+    if (isInitialized && balance !== undefined) {
+      writeCachedAccountAmounts(network.name, pkh, { balance: balance.toString() });
+    }
+  }, [balance, isInitialized, network.name, pkh]);
 
   return (
     <div
