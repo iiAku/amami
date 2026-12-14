@@ -76,23 +76,6 @@ describe("prepareBackup", () => {
     expect(() => prepareBackup(withAccounts(accounts))).toThrow("Invalid backup file.");
   });
 
-  it("rejects backups created by the old encrypted format", () => {
-    const accounts = getAccountsState();
-
-    expect(() =>
-      prepareBackup(withAccounts({ ...accounts, items: "U2FsdGVkX1encrypted" }))
-    ).toThrow("This backup was created by an older version and is no longer supported.");
-  });
-
-  it("rejects an encrypted root state", () => {
-    expect(() =>
-      prepareBackup({
-        ...backup,
-        "persist:root": JSON.stringify({ contacts: "U2FsdGVkX1encrypted" }),
-      })
-    ).toThrow("This backup was created by an older version and is no longer supported.");
-  });
-
   it("accepts a mnemonic-only backup without defaultAccount", () => {
     const prepared = prepareBackup(mnemonicOnlyBackup);
 

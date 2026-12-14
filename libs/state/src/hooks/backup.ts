@@ -3,11 +3,7 @@ import { CustomError } from "@amami/utils";
 import { type AccountsState } from "../slices";
 
 const INVALID_BACKUP_ERROR = "Invalid backup file.";
-const UNSUPPORTED_BACKUP_ERROR =
-  "This backup was created by an older version and is no longer supported.";
 const NO_SUPPORTED_ACCOUNTS_ERROR = "The backup does not contain any supported accounts.";
-
-const ENCRYPTED_BACKUP_PREFIX = "U2FsdGVkX1";
 
 export type Backup = {
   "persist:accounts": string;
@@ -37,14 +33,7 @@ const parseObject = (value: unknown): Record<string, unknown> => {
   }
 };
 
-const looksEncrypted = (value: unknown) =>
-  typeof value === "string" && value.startsWith(ENCRYPTED_BACKUP_PREFIX);
-
 const parseItems = (value: unknown): Record<string, unknown>[] => {
-  if (looksEncrypted(value)) {
-    throw new CustomError(UNSUPPORTED_BACKUP_ERROR);
-  }
-
   let parsed: unknown = value;
   if (typeof value === "string") {
     try {
@@ -97,13 +86,6 @@ export const prepareBackup = (backup: unknown): Backup => {
 
   const accounts = parseObject(backup["persist:accounts"]);
   const root = parseObject(backup["persist:root"]);
-
-  if (
-    Object.values(accounts).some(looksEncrypted) ||
-    Object.values(root).some(looksEncrypted)
-  ) {
-    throw new CustomError(UNSUPPORTED_BACKUP_ERROR);
-  }
 
   const items = parseItems(accounts.items);
   const supportedItems = items.filter(item => item.type !== "social");

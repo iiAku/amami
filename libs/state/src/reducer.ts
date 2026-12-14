@@ -1,7 +1,6 @@
 import { type Action, combineReducers } from "@reduxjs/toolkit";
 import { type Storage, persistReducer } from "redux-persist";
 import createWebStorage from "redux-persist/lib/storage/createWebStorage";
-import { encryptTransform } from "redux-persist-transform-encrypt";
 
 import { createAsyncMigrate } from "./createAsyncMigrate";
 import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
@@ -61,36 +60,8 @@ export const makeReducer = () => {
   };
 };
 
-export const makePersistConfigs = (storage_: Storage | undefined, password?: string) => {
+export const makePersistConfigs = (storage_: Storage | undefined) => {
   const storage = storage_ || getTestStorage() || createWebStorage("local");
-
-  const rootTransforms = password
-    ? [
-      encryptTransform(
-        {
-          secretKey: password,
-          onError: error => {
-            console.error("Error encrypting root state:", error);
-          },
-        },
-        { whitelist: ["contacts", "batches", "multisigs", "networks"] }
-      ),
-    ]
-    : undefined;
-
-  const accountsTransforms = password
-    ? [
-      encryptTransform(
-        {
-          secretKey: password,
-          onError: error => {
-            console.error("Error encrypting accounts state:", error);
-          },
-        },
-        { blacklist: ["seedPhrases", "secretKeys"] }
-      ),
-    ]
-    : undefined;
 
   const rootPersistConfig = {
     key: "root",
@@ -98,7 +69,6 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
     storage,
     blacklist: ["accounts", "assets", "tokens", "protocolSettings", "session"],
     migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
-    transforms: rootTransforms,
   };
 
   const accountsPersistConfig = {
@@ -107,7 +77,6 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
     storage,
     migrate: createAsyncMigrate(accountsMigrations, { debug: false }),
     blacklist: ["password"],
-    transforms: accountsTransforms,
   };
 
   return { rootPersistConfig, accountsPersistConfig };

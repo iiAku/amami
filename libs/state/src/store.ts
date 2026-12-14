@@ -1,8 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { type Storage, persistReducer, persistStore } from "redux-persist";
+import { type Storage } from "redux-persist";
 
-import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
-import { accountsSlice } from "./slices/accounts/accounts";
+import { makePersistedReducer, makeReducer } from "./reducer";
 
 // Create initial store without persistence
 export const makeStore = () => {
@@ -48,43 +47,6 @@ export const makePersistedStore = (storage?: Storage) =>
         },
       }),
   });
-
-// Initialize persistence after authentication
-export const initializePersistence = (
-  store: ReturnType<typeof makeStore>,
-  password: string,
-  storage?: Storage
-) => {
-  if (!password) {
-    throw new Error("Password is required to initialize persistence");
-  }
-
-  const { rootPersistConfig, accountsPersistConfig } = makePersistConfigs(storage, password);
-  const rootReducer = makeReducer();
-
-  // Create persisted reducers
-  const persistedRootReducer = persistReducer(rootPersistConfig, rootReducer);
-  const persistedAccountsReducer = persistReducer(accountsPersistConfig, accountsSlice.reducer);
-
-  // Combine persisted reducers
-  const finalReducer = (state: any, action: any) => {
-    const rootState = persistedRootReducer(state, action);
-
-    if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(state.accounts, action);
-      return { ...rootState, accounts: accountsState };
-    }
-
-    return rootState;
-  };
-
-  // Update store's reducer
-  store.replaceReducer(finalReducer);
-
-  const persistor = persistStore(store);
-
-  return { persistor };
-};
 
 export type AmamiStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<AmamiStore["getState"]>;

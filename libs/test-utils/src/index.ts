@@ -12,5 +12,3 @@ export * from "./nftTokens";
 export * from "./render";
 export * from "./tzktResponse";
 export * from "./v1BackupFile";
-
-export { default as backup } from "./fixtures/backups/backup.json";
