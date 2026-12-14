@@ -8,7 +8,6 @@ import {
 } from "@amami/state";
 import { prettyTezAmount } from "@amami/tezos";
 
-import { PrettyNumber } from "../../../PrettyNumber";
 import { SignPage } from "../../../SendFlow/FinalizeUnstake/SignPage";
 
 /**
@@ -50,19 +49,18 @@ export const FinalizableUnstakeRequest = ({
 
   return (
     <div {...props} className="
-      flex justify-between rounded-lg bg-gray-700 p-3.75
+      flex items-center justify-between gap-3 border-be border-gray-800 py-3
+      last:border-transparent
     ">
-      <div className="flex flex-col gap-2">
-        <PrettyNumber number={prettyTezAmount(totalFinalizableAmount)} size="md" />
-        <div className="inline text-gray-450">
-          <p className="inline text-sm">Ready to be finalized</p>
-        </div>
+      <div className="flex items-center gap-3 min-inline-0">
+        <span className="font-mono text-sm text-gray-200">
+          {prettyTezAmount(totalFinalizableAmount)}
+        </span>
+        <span className="text-xs text-green">Ready to be finalized</span>
       </div>
-      <div className="flex items-center justify-center">
-        <Button loading={isLoading} onClick={onFinalize}>
-          Finalize
-        </Button>
-      </div>
+      <Button loading={isLoading} onClick={onFinalize} size="sm">
+        Finalize
+      </Button>
     </div>
   );
 };

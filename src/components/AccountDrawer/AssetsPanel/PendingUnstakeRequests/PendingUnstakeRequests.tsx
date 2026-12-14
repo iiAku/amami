@@ -4,6 +4,7 @@ import {
   useAccountPendingUnstakeRequests,
   useAccountTotalFinalizableUnstakeAmount,
 } from "@amami/state";
+import { Capsule, cn } from "@amami/components";
 
 import { FinalizableUnstakeRequest } from "./FinalizableUnstakeRequest";
 import { PendingUnstakeRequest } from "./PendingUnstakeRequest";
@@ -19,6 +20,7 @@ import { PendingUnstakeRequest } from "./PendingUnstakeRequest";
 //TODO: test
 export const PendingUnstakeRequests = ({
   account,
+  className,
   ...props
 }: { account: ImplicitAccount } & ComponentProps<"div">) => {
   const pendingUnstakeRequests = useAccountPendingUnstakeRequests(account.address.pkh);
@@ -32,14 +34,16 @@ export const PendingUnstakeRequests = ({
   }
 
   return (
-    <div {...props} className="
-      flex flex-col gap-5 rounded-lg bg-gray-800 p-3.75 inline-full
-    ">
-      <div className="flex justify-between">
-        <h2 className="text-sm font-semibold">Pending Unstake</h2>
-        <p className="text-sm text-gray-400">{totalOperationsCount}</p>
+    <div {...props} className={cn("flex flex-col inline-full", className)}>
+      <div className="flex items-center justify-between mbe-1">
+        <h2 className="font-mono text-xs tracking-wide text-gray-400 uppercase">
+          Pending Unstake
+        </h2>
+        <Capsule className="rounded-md bg-gray-800 px-2 py-0.5 text-gray-300">
+          {totalOperationsCount}
+        </Capsule>
       </div>
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col">
         <FinalizableUnstakeRequest account={account} />
         {pendingUnstakeRequests.map(request => (
           <PendingUnstakeRequest key={request.cycle} request={request} />

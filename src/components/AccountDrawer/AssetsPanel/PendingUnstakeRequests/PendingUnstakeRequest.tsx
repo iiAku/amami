@@ -4,7 +4,6 @@ import { prettyTezAmount } from "@amami/tezos";
 import { type RawTzktUnstakeRequest } from "@amami/tzkt";
 
 import { HourglassIcon } from "../../../../assets/icons";
-import { PrettyNumber } from "../../../PrettyNumber";
 import { safeExternalHref } from "../../../../utils/safe-external-href";
 
 /**
@@ -21,29 +20,28 @@ export const PendingUnstakeRequest = ({
 
   return (
     <div {...props} className="
-      flex justify-between rounded-lg bg-gray-700 p-3.75
+      flex items-center justify-between gap-3 border-be border-gray-800 py-3
+      last:border-transparent
     ">
-      <div className="flex flex-col gap-2">
-        <PrettyNumber number={prettyTezAmount(request.amount)} size="md" />
-        <div className="inline text-gray-450">
-          <p className="inline text-sm">Requested in </p>
-          <h2 className="inline text-sm font-semibold">cycle {request.cycle}</h2>
-        </div>
+      <div className="flex items-center gap-3 min-inline-0">
+        <span className="font-mono text-sm text-gray-200">
+          {prettyTezAmount(request.amount)}
+        </span>
+        <span className="text-xs text-gray-450">cycle {request.cycle}</span>
       </div>
-      <div className="flex flex-col-reverse">
-        <div className="flex items-center justify-center gap-1">
-          <p className="text-sm text-gray-300">
-            Ready to be finalized in cycle{" "}
-            <a
-              href={safeExternalHref(`${tzktExplorerUrl}/cycles`)}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {firstFinalizableCycle}
-            </a>
-          </p>
-          <HourglassIcon className="stroke-orange" />
-        </div>
+      <div className="flex shrink-0 items-center gap-1.5 text-xs text-gray-450">
+        <span>
+          Ready in cycle{" "}
+          <a
+            className="text-green hover:text-green-light"
+            href={safeExternalHref(`${tzktExplorerUrl}/cycles`)}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {firstFinalizableCycle}
+          </a>
+        </span>
+        <HourglassIcon className="stroke-orange block-3.5 inline-3.5" />
       </div>
     </div>
   );
