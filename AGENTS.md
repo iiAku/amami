@@ -136,6 +136,36 @@ and TypeScript aliases.
   in the matching map and a `VERSION` bump; migrations may be async, and
   `identity` marks a no-op version. `makeStore()` is the non-persisted test
   store.
+- Backups (`libs/state/src/hooks/backup.ts`): export is V3 only, a flat JSON
+  `{ version: 3, createdAt, appVersion, persist:accounts, persist:root }`. The
+  exporter prunes `assets`, `tokens`, `errors`, `protocolSettings` and `session`
+  from `persist:root` and stamps
+  `_persist: {"version": VERSION, "rehydrated": true}` (as a JSON string, like
+  every redux-persist value) on both slices so restoring does not replay old
+  migrations. Import accepts only flat Amami backups (V2 without `version` and
+  V3); Umami V1 (`recoveryPhrases`) and V2.1 (`{ iv, salt, data }`) are
+  rejected. It strips a UTF-8 BOM, drops `social` accounts and `defaultAccount`,
+  filters `hiddenAccounts`, rejects `_persist.version > VERSION`, preserves
+  older versions so pending migrations run on rehydration, and stamps the
+  current `VERSION` on V3 payloads without `_persist`.
+- Restore is only reachable from onboarding after offboarding (Settings only
+  downloads backups). `restoreBackupFile` writes the two `persist:*` keys and
+  clears `user_requirements_nonce`, `passwordAttempts` and `failedDecryptTime`
+  (keeps `LEGACY_MIGRATION_FLAG`). `RestoreBackupFile` keeps its "replace
+  wallet" confirmation as defensive code.
+- Migrations must tolerate pruned or sparse slices (e.g.
+  `draft.assets?.transfers?.["tez"]`, early return when `networks` is missing,
+  `draft.settings ??= {}`) because restored backups rehydrate through
+  `createAsyncMigrate`. Both migration maps need a key for every version
+  `0..VERSION`; `migrations.test.ts` enforces this and runs all migrations
+  against sparse state.
+- Encrypted blobs (`EncryptedData` in `libs/crypto`) are self-describing:
+  optional `kdf` (`KdfSpec`; absent means legacy PBKDF2-SHA256 600k) and
+  `cipher` (`AES-256-GCM`). `encrypt()` writes `CURRENT_KDF`; `decrypt()`
+  dispatches on the blob and only uses the legacy `mode` for blobs without
+  `kdf`. To rotate the KDF add the algorithm in `libs/crypto/src/KDF.ts` and
+  change `CURRENT_KDF`; `changeMnemonicPassword` re-encrypts every secret.
+  Backup files are not whole-file encrypted; only the secret values inside are.
 - Wallet secrets are encrypted: never log, snapshot, or commit mnemonics, secret
   keys, or passwords; use `@amami/test-utils` fixtures and `addTestAccount` from
   `@amami/state` in tests.
