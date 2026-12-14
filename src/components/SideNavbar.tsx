@@ -166,9 +166,11 @@ const TotalBalance = () => {
             <div className="flex items-center block-6">
               <Skeleton className="rounded-sm block-4 inline-24" />
             </div>
-            <div className="mbs-1.5 flex items-center block-5">
-              <Skeleton className="rounded-sm block-3 inline-16" />
-            </div>
+            {showDollarAmounts && (
+              <div className="mbs-1.5 flex items-center block-5">
+                <Skeleton className="rounded-sm block-3 inline-16" />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -193,7 +195,7 @@ const StakedTotal = () => {
   return (
     <div className="mbs-4 mbe-9.25" data-testid="total-staked">
       <p className="mbe-1 text-xs tracking-wide text-gray-450 uppercase">Staked</p>
-      <div className={usd ? "min-block-10" : "min-block-5"}>
+      <div className={showDollarAmounts ? "min-block-10" : "min-block-5"}>
         {mutez !== undefined ? (
           <>
             <p className="truncate font-mono text-sm text-gray-300">{prettyTezAmount(mutez)}</p>
@@ -205,8 +207,8 @@ const StakedTotal = () => {
           </>
         ) : (
           <>
-            <Skeleton className="rounded-sm block-4 inline-16" />
-            <Skeleton className="mbs-1.5 rounded-sm block-3 inline-12" />
+            <Skeleton className="rounded-sm block-5 inline-16" />
+            {showDollarAmounts && <Skeleton className="mbs-0.5 rounded-sm block-4.5 inline-12" />}
           </>
         )}
       </div>
