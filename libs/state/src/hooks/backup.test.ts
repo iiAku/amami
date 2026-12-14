@@ -1,6 +1,6 @@
 import { CURRENT_KDF, type EncryptedData, decrypt, encrypt } from "@amami/crypto";
 import { mockLedgerAccount, mockMnemonicAccount } from "@amami/core";
-import { amamiBackup, recoveredPhrases } from "@amami/test-utils";
+import { amamiBackup, recoveredPhrases, v21Backup, v21BackupPassword, v2Backup } from "@amami/test-utils";
 
 import {
   BACKUP_FORMAT_VERSION,
@@ -134,6 +134,14 @@ describe("parseBackupFile", () => {
     expect(prepared["persist:accounts"]).toEqual(prepareBackup(backup)["persist:accounts"]);
   });
 
+  it("parses a real historical version 2 backup", async () => {
+    const prepared = await parseBackupFile(JSON.stringify(v2Backup));
+    const items = JSON.parse(JSON.parse(prepared["persist:accounts"]).items);
+
+    expect(items.length).toBeGreaterThan(0);
+    expect(JSON.parse(prepared["persist:accounts"]).defaultAccount).toBeUndefined();
+  });
+
   it("accepts a version 3 backup", async () => {
     const v3 = { version: 3, createdAt: "2026-12-14T00:00:00.000Z", appVersion: "0.13.0", ...backup };
     const prepared = await parseBackupFile(JSON.stringify(v3));
@@ -144,26 +152,26 @@ describe("parseBackupFile", () => {
 
 describe("parseBackupFile legacy encrypted formats", () => {
   it("asks for a password on an encrypted whole-file backup", async () => {
-    const encrypted = await encrypt(JSON.stringify(backup), "password");
-
-    await expect(parseBackupFile(JSON.stringify(encrypted))).rejects.toThrow(
+    await expect(parseBackupFile(JSON.stringify(v21Backup))).rejects.toThrow(
       BACKUP_PASSWORD_REQUIRED_ERROR
     );
   });
 
   it("restores an encrypted whole-file backup", async () => {
-    const encrypted = await encrypt(JSON.stringify(backup), "password");
-    const prepared = await parseBackupFile(JSON.stringify(encrypted), "password");
+    const prepared = await parseBackupFile(
+      JSON.stringify(v21Backup),
+      v21BackupPassword
+    );
+    const items = JSON.parse(JSON.parse(prepared["persist:accounts"]).items);
 
-    expect(prepared["persist:accounts"]).toEqual(prepareBackup(backup)["persist:accounts"]);
+    expect(items).toHaveLength(1);
+    expect(items[0].address.pkh).toEqual("tz2FMghcbuooCeh2yL6MnK33ywCDksD8x5Q1");
   });
 
   it("rejects an encrypted whole-file backup with a wrong password", async () => {
-    const encrypted = await encrypt(JSON.stringify(backup), "password");
-
-    await expect(parseBackupFile(JSON.stringify(encrypted), "wrong")).rejects.toThrow(
-      "Invalid password"
-    );
+    await expect(
+      parseBackupFile(JSON.stringify(v21Backup), "wrong")
+    ).rejects.toThrow("Invalid password");
   });
 
   it("accepts a payload that only contains the accounts state", async () => {

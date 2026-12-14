@@ -240,6 +240,12 @@ describe("migrations", () => {
         settings: { showDollarAmounts: true },
       });
     });
+
+    test("19 is a no-op for legacy ciphertexts", () => {
+      const state = { settings: {} };
+
+      expect(mainStoreMigrations[19](state)).toEqual(state);
+    });
   });
 
   describe("account migrations", () => {
@@ -306,6 +312,12 @@ describe("migrations", () => {
 
   test("13 adds the hidden accounts list", () => {
     expect(accountsMigrations[13]({ items: [] })).toEqual({ items: [], hiddenAccounts: [] });
+  });
+
+  test("19 is a no-op for legacy ciphertexts", () => {
+    const state = { items: [] };
+
+    expect(accountsMigrations[19](state)).toEqual(state);
   });
 
   test("8", () => {
