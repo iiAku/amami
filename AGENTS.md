@@ -143,19 +143,24 @@ and TypeScript aliases.
   in the matching map and a `VERSION` bump; migrations may be async, and
   `identity` marks a no-op version. `makeStore()` is the non-persisted test
   store.
-- Backups (`libs/state/src/hooks/backup.ts`): export is V3 only, a flat JSON
-  `{ version: 3, createdAt, appVersion, persist:accounts, persist:root }`. The
+- Backups (`libs/state/src/hooks/backup.ts`): the exporter always writes the
+  current `BACKUP_FORMAT_VERSION` (currently 3) as flat JSON
+  `{ version, createdAt, appVersion, persist:accounts, persist:root }`. The V3
   exporter prunes `assets`, `tokens`, `errors`, `protocolSettings` and `session`
   from `persist:root` and stamps
   `_persist: {"version": VERSION, "rehydrated": true}` (as a JSON string, like
   every redux-persist value) on both slices so restoring does not replay old
-  migrations. Import accepts only flat Amami backups (V2, with `version`
-  different from 3 or absent, and V3); Umami V1 (`recoveryPhrases`) and V2.1
+  migrations. Import accepts only flat Amami backups: the current format
+  version and legacy flat V2 (`version` absent or anything other than the
+  current format version); Umami V1 (`recoveryPhrases`) and V2.1
   (`{ iv, salt, data }`) are rejected. It strips a UTF-8 BOM, drops `social`
   accounts and `defaultAccount`, filters `hiddenAccounts`, rejects
-  `_persist.version > VERSION`, preserves
-  older versions so pending migrations run on rehydration, and stamps the
-  current `VERSION` on V3 payloads without `_persist`.
+  `_persist.version > VERSION`, preserves older versions so pending migrations
+  run on rehydration, and stamps the current `VERSION` on current-version
+  payloads without `_persist`. Bumping the format means raising
+  `BACKUP_FORMAT_VERSION`, adding the new dispatch/handling in `parseBackupFile`
+  while keeping previous flat versions importable, and updating the tests and
+  this section.
 - Restore is only reachable from onboarding after offboarding (Settings only
   downloads backups). `restoreBackupFile` writes the two `persist:*` keys and
   clears `user_requirements_nonce`, `passwordAttempts` and `failedDecryptTime`
