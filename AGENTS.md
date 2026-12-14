@@ -38,6 +38,11 @@ and TypeScript aliases.
   merging it creates the `v*` tag, which triggers
   `.github/workflows/release.yaml` to run checks, package and publish unsigned
   artifacts.
+- E2E: `npm run test:e2e` (or `test:e2e:ui`) runs Playwright using
+  `playwright.config.ts` against `test/e2e/specs`. It reads `E2E_*` variables
+  from `.env` (never exposed to the app bundle), runs `test/e2e/chain-setup.ts`
+  and serves the production build on `127.0.0.1:3100`. Not part of the CI
+  workflow.
 
 ## Layout / wiring
 
@@ -55,7 +60,7 @@ and TypeScript aliases.
   project if it has tests.
 - Styles: Tailwind 4 is CSS-first via `@tailwindcss/vite`; add tokens to
   `@theme` in `src/index.css`. `--color-*: initial` resets the default palette,
-  so the available colors are the `@theme` tokens (`orange`, `blue`, `green`,
+  so the available colors are the `@theme` tokens (`orange`, `green`, `purple`,
   `gray-*`, etc.). `cn()` concatenates classes; replace the base class when
   overriding instead of relying on conflicting utilities.
 - Motion: `AppPreferences` writes `data-motion="full" | "reduced"` on `<html>`.
@@ -63,17 +68,19 @@ and TypeScript aliases.
   so use those variants for reduced-motion CSS. Never gate entrance
   `animation-name`s with `motion-safe:`: apply the `animate-*` class
   unconditionally and collapse its duration to `0.01ms` in reduced mode (see
-  the NFT page transition in `src/index.css`), otherwise toggling the setting
-  replays every mounted entrance animation. Raw
+  the dialog/drawer/content animations in `src/index.css`), otherwise toggling
+  the setting replays every mounted entrance animation. Raw
   `@media (prefers-reduced-motion)` only applies while the attribute is absent
   (landing/hydration); keep `0.01ms` durations where JS awaits `animationend`.
 - `src/` is the app shell (routes, views, app-specific components/hooks).
   Domain code is in `libs`: `state` (Redux), `tezos` (Taquito), `tzkt` (indexer
-  API), `multisig`, `crypto`, `data-polling`, `utils`, `core`,
-  and `components` (shared UI kit in `libs/components/src/ui`).
+  API), `multisig`, `crypto`, `data-polling`, `baking-bad`, `utils`, `core`,
+  `test-utils` (fixtures and test helpers), and `components` (shared UI kit in
+  `libs/components/src/ui`).
 - Landing: `web/` is a separate Vite entry (root `web/`, config
   `web/vite.config.mts`) that mounts the landing router at `/`, with the
-  app-only legal views at `/tos` and `/privacypolicy`, and writes `web-build/`.
+  app-only legal views at `/tos` and `/privacypolicy`, plus `/derivation-path`
+  and `/batch-csv` guides, and writes `web-build/`.
   It is not part of the wallet Router. Build the landing from the app's
   existing components, tokens, styles and brand assets (`libs/components`,
   `src/components`, `src/assets`, `src/index.css`) by default, so its visual
@@ -108,8 +115,8 @@ and TypeScript aliases.
 ## Re-renders
 
 - Every implementation must consider React re-renders: keep subscriptions
-  narrow, keep references stable, and verify non-trivial UI or state changes
-  with React Scan before finishing.
+  narrow, keep references stable, and verify the render behavior of non-trivial
+  UI or state changes before finishing.
 
 ## Commits
 
@@ -142,10 +149,11 @@ and TypeScript aliases.
   from `persist:root` and stamps
   `_persist: {"version": VERSION, "rehydrated": true}` (as a JSON string, like
   every redux-persist value) on both slices so restoring does not replay old
-  migrations. Import accepts only flat Amami backups (V2 without `version` and
-  V3); Umami V1 (`recoveryPhrases`) and V2.1 (`{ iv, salt, data }`) are
-  rejected. It strips a UTF-8 BOM, drops `social` accounts and `defaultAccount`,
-  filters `hiddenAccounts`, rejects `_persist.version > VERSION`, preserves
+  migrations. Import accepts only flat Amami backups (V2, with `version`
+  different from 3 or absent, and V3); Umami V1 (`recoveryPhrases`) and V2.1
+  (`{ iv, salt, data }`) are rejected. It strips a UTF-8 BOM, drops `social`
+  accounts and `defaultAccount`, filters `hiddenAccounts`, rejects
+  `_persist.version > VERSION`, preserves
   older versions so pending migrations run on rehydration, and stamps the
   current `VERSION` on V3 payloads without `_persist`.
 - Restore is only reachable from onboarding after offboarding (Settings only
@@ -171,8 +179,9 @@ and TypeScript aliases.
   `@amami/state` in tests.
 - Tests are co-located `*.test.ts(x)` and grouped into Vitest projects in
   `vite.config.mts`; `test/` contains the `sanitize-html` mock (Vitest aliases
-  it in; it just strips tags). Desktop setup fixes the clock to 2023-03-27 and
-  stubs browser APIs; stub `window.electronAPI` explicitly when needed.
+  it in; it just strips tags) and the Playwright e2e suite in `test/e2e`.
+  Desktop setup fixes the clock to 2023-03-27 and stubs browser APIs; stub
+  `window.electronAPI` explicitly when needed.
 - ESLint is the style gate. It enforces named React imports (no default
   `React`), inline type imports, sorted import members, and braces.
   React Compiler is enabled via `@rolldown/plugin-babel`, but it silently skips
