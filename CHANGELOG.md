@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.14.0](https://github.com/melon-dog/amami/compare/v0.13.0...v0.14.0) (2026-12-14)
+
+
+### Features
+
+* **backup:** import v1 and v2.1 backups ([1770a83](https://github.com/melon-dog/amami/commit/1770a83459135fd676547aa7b290a315bfaf0eb673a2a294891538e95734fae0))
+* **backup:** version the format and drop cached data ([dc3f74b](https://github.com/melon-dog/amami/commit/dc3f74b3532317b9be8a7765da63c1b4c5cedd81f83cb907440f2acf7ad49665))
+
+
+### Bug Fixes
+
+* **backup:** keep the state version in restored backups ([c54e4c2](https://github.com/melon-dog/amami/commit/c54e4c2e8068148421e6cd8f1ca39b35843bbd5d1cefac7d0fecb97312c352f8))
+
+
+### Refactors
+
+* **backup:** drop Umami legacy formats and harden imports ([96a52a7](https://github.com/melon-dog/amami/commit/96a52a79afc356f847a6f19c4aa3648d22890c022fefbaea963aa9faa385f086))
+* **backup:** remove the unused crypto-js format ([a6c87ae](https://github.com/melon-dog/amami/commit/a6c87aeee8033459ca9e154b69eedcdbab64c6c6d1a607bcd3937f0fb1db4714))
+* **crypto:** make the encryption KDF self-describing ([0c7fd22](https://github.com/melon-dog/amami/commit/0c7fd22cb426f9a06d92bdbe907d64f154b01a4ca9307b02703eee21712fe912))
+
 ## [0.13.0](https://github.com/melon-dog/amami/compare/v0.12.0...v0.13.0) (2026-12-14)
 
 
