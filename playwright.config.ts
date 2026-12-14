@@ -11,7 +11,7 @@ if (existsSync(".env")) {
 const BASE_URL = "http://127.0.0.1:3100";
 
 export default defineConfig({
-  testDir: "e2e/specs",
+  testDir: "test/e2e/specs",
   fullyParallel: true,
   // All chain specs share the same wallet account (and its operation counter).
   workers: 1,
