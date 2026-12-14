@@ -243,9 +243,11 @@ const restoreEncryptedBackup = async (
     return prepareBackup(inner);
   }
 
+  // The root slice is synthesized empty in the current shape, so mark it as
+  // current to skip root migrations on rehydration.
   return prepareBackup({
     "persist:accounts": JSON.stringify(inner),
-    "persist:root": "{}",
+    "persist:root": JSON.stringify({ _persist: stateVersionMarker(VERSION) }),
   });
 };
 

@@ -3,7 +3,7 @@ import { SHADOWNET, mockImplicitAddress } from "@amami/tezos";
 import { NetworkType } from "@tezos-x/octez.connect-wallet";
 import { produce } from "immer";
 
-import { accountsMigrations, mainStoreMigrations } from "./migrations";
+import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
 
 describe("migrations", () => {
   describe("main migrations", () => {
@@ -253,6 +253,22 @@ describe("migrations", () => {
       expect(mainStoreMigrations[5](state)).toEqual(state);
       expect(mainStoreMigrations[7](state)).toEqual(state);
     });
+
+    test("all migrations can run on a sparse root", async () => {
+      let state: any = {};
+      for (let version = 0; version <= VERSION; version++) {
+        state = await mainStoreMigrations[version](state);
+      }
+
+      expect(state.settings.showDollarAmounts).toBe(true);
+    });
+
+    test("both stores define a migration for every version up to VERSION", () => {
+      for (let version = 0; version <= VERSION; version++) {
+        expect(mainStoreMigrations[version]).toBeTypeOf("function");
+        expect(accountsMigrations[version]).toBeTypeOf("function");
+      }
+    });
   });
 
   describe("account migrations", () => {
@@ -325,6 +341,16 @@ describe("migrations", () => {
     const state = { items: [] };
 
     expect(accountsMigrations[19](state)).toEqual(state);
+  });
+
+  test("all migrations can run on a minimal accounts state", async () => {
+    let state: any = { items: [] };
+    for (let version = 0; version <= VERSION; version++) {
+      state = await accountsMigrations[version](state);
+    }
+
+    expect(state.items).toEqual([]);
+    expect(state.hiddenAccounts).toEqual([]);
   });
 
   test("8", () => {

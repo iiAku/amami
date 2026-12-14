@@ -8,12 +8,16 @@ export const VERSION = 19;
 export const mainStoreMigrations = {
   0: (state: any) =>
     produce(state, (draft: any) => {
+      draft.multisigs ??= {};
       draft.multisigs.labelsMap = {};
     }),
   1: identity,
   2: identity,
   3: (state: any) =>
     produce(state, (draft: any) => {
+      if (!draft.networks) {
+        return;
+      }
       if (draft.networks.current.name === "ghostnet") {
         draft.networks.current.buyTezUrl = "https://faucet.ghostnet.teztnets.com/";
       }
@@ -31,21 +35,23 @@ export const mainStoreMigrations = {
       delete draft.assets?.transfers?.["tez"];
     }),
   6: async (state: any) => {
-    const implicitAccounts = Object.values(state.contacts)
+    // `contacts` and `networks` may be missing in sparse/pruned backups.
+    const contacts = state.contacts ?? {};
+    const implicitAccounts = Object.values(contacts)
       .filter((contact: any) => isValidImplicitPkh(contact.pkh))
       .map((contact: any) => [contact.pkh, { ...contact, network: undefined }]);
 
-    const contractPkhs = Object.values(state.contacts)
+    const contractPkhs = Object.values(contacts)
       .filter((contact: any) => isValidContractPkh(contact.pkh))
       .map((contact: any) => contact.pkh);
 
     const contractsWithNetworks = await getNetworksForContracts(
-      state.networks.available,
+      state.networks?.available ?? [],
       contractPkhs
     );
     const contractAccounts = [...contractsWithNetworks.entries()].map(([pkh, network]) => [
       pkh,
-      { ...state.contacts[pkh], network },
+      { ...contacts[pkh], network },
     ]);
 
     return produce(state, (draft: any) => {
@@ -68,6 +74,9 @@ export const mainStoreMigrations = {
   8: identity,
   9: (state: any) =>
     produce(state, (draft: any) => {
+      if (!draft.networks) {
+        return;
+      }
       if (draft.networks.current.name === "mainnet") {
         draft.networks.current.rpcUrl = "https://mainnet.tezos.ecadinfra.com";
       } else if (draft.networks.current.name === "ghostnet") {
@@ -86,6 +95,9 @@ export const mainStoreMigrations = {
   // shadownet and the tzbeta mainnet RPC
   11: (state: any) =>
     produce(state, (draft: any) => {
+      if (!draft.networks) {
+        return;
+      }
       const fixMainnetRpc = (network: any) => {
         if (network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")) {
           network.rpcUrl = "https://rpc.tzbeta.net";
@@ -123,6 +135,7 @@ export const mainStoreMigrations = {
     }),
   18: (state: any) =>
     produce(state, (draft: any) => {
+      draft.settings ??= {};
       draft.settings.showDollarAmounts = true;
     }),
   // EncryptedData gained optional `kdf`/`cipher` fields. Old blobs stay valid
@@ -182,6 +195,7 @@ export const accountsMigrations = {
       delete draft.defaultAccount;
     }),
   17: identity,
+  18: identity,
   // EncryptedData gained optional `kdf`/`cipher` fields; legacy blobs default
   // to PBKDF2-SHA256/SHA-512 parameters, so no transformation is needed.
   19: identity,
