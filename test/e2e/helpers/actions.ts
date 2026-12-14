@@ -26,6 +26,21 @@ export const backToHome = async (page: Page) => {
   await page.goto("/#/home");
 };
 
+/** Derives a new account from the first mnemonic group. */
+export const deriveAccount = async (page: Page, name: string) => {
+  await page.goto("/#/home");
+  const group = page.getByTestId(/^account-group-Seedphrase/).first();
+  await group.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+
+  await page.getByTestId("name").fill(name);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByTestId("password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Submit" }).click();
+
+  await expect(page.getByText(/New account created!/)).toBeVisible();
+};
+
 export const sendTez = async (
   page: Page,
   { recipient, amount }: { recipient: string; amount: string }
