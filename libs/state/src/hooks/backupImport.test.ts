@@ -1,15 +1,8 @@
-import {
-  CURRENT_KDF,
-  type EncryptedData,
-  KDF_UNSUPPORTED_ERROR,
-  decrypt,
-  encrypt,
-} from "@amami/crypto";
-import { amamiBackup, recoveredPhrases, v21Backup, v21BackupPassword, v2Backup } from "@amami/test-utils";
+import { amamiBackup, v2Backup } from "@amami/test-utils";
 
 import {
   BACKUP_FORMAT_VERSION,
-  BACKUP_PASSWORD_REQUIRED_ERROR,
+  BACKUP_FROM_NEWER_VERSION_ERROR,
   type Backup,
   parseBackupFile,
   restoreBackupFile,
@@ -17,13 +10,11 @@ import {
 import { createAsyncMigrate } from "../createAsyncMigrate";
 import { VERSION, accountsMigrations, mainStoreMigrations } from "../migrations";
 
-const PASSWORD = "password";
 const INVALID_BACKUP = "Invalid backup file.";
 const NO_SUPPORTED_ACCOUNTS = "The backup does not contain any supported accounts.";
-const WRONG_PASSWORD = "Error decrypting data: Invalid password";
 
-const parse = (value: unknown, password?: string) =>
-  parseBackupFile(typeof value === "string" ? value : JSON.stringify(value), password);
+const parse = (value: unknown) =>
+  parseBackupFile(typeof value === "string" ? value : JSON.stringify(value));
 
 const parseAccounts = (backup: Backup) => JSON.parse(backup["persist:accounts"]);
 const parseItems = (backup: Backup) => JSON.parse(parseAccounts(backup).items);
@@ -102,236 +93,70 @@ describe("backup import — invalid payloads", () => {
     ["unrelated object", { hello: "world" }],
     ["accounts without root", { "persist:accounts": "{}" }],
     ["root without accounts", { "persist:root": "{}" }],
-  ])("rejects %s", async (_label, value) => {
-    await expect(parse(value)).rejects.toThrow(INVALID_BACKUP);
+  ])("rejects %s", (_label, value) => {
+    expect(() => parse(value)).toThrow(INVALID_BACKUP);
   });
 
-  it("rejects unparseable accounts state", async () => {
+  it("rejects the Umami whole-file encrypted format", () => {
+    expect(() => parse({ iv: "00", salt: "00", data: "00" })).toThrow(INVALID_BACKUP);
+  });
+
+  it("rejects the Umami v1 format", () => {
+    expect(() => parse(amamiBackup)).toThrow(INVALID_BACKUP);
+  });
+
+  it("rejects unparseable accounts state", () => {
     const flat = makeFlatBackup();
 
-    await expect(parse({ ...flat, "persist:accounts": "{" })).rejects.toThrow(INVALID_BACKUP);
+    expect(() => parse({ ...flat, "persist:accounts": "{" })).toThrow(INVALID_BACKUP);
   });
 
-  it("rejects unparseable root state", async () => {
+  it("rejects unparseable root state", () => {
     const flat = makeFlatBackup();
 
-    await expect(parse({ ...flat, "persist:root": "{" })).rejects.toThrow(INVALID_BACKUP);
+    expect(() => parse({ ...flat, "persist:root": "{" })).toThrow(INVALID_BACKUP);
   });
 
-  it("rejects an items value that is not an array", async () => {
+  it("rejects an items value that is not an array", () => {
     const flat = makeFlatBackup({ accounts: { items: "{}" } });
 
-    await expect(parse(flat)).rejects.toThrow(INVALID_BACKUP);
+    expect(() => parse(flat)).toThrow(INVALID_BACKUP);
   });
 
-  it("rejects items that are not objects", async () => {
+  it("rejects items that are not objects", () => {
     const flat = makeFlatBackup({ accounts: { items: JSON.stringify(["not an account"]) } });
 
-    await expect(parse(flat)).rejects.toThrow(INVALID_BACKUP);
+    expect(() => parse(flat)).toThrow(INVALID_BACKUP);
   });
 
-  it("rejects invalid hiddenAccounts", async () => {
+  it("rejects invalid hiddenAccounts", () => {
     const flat = makeFlatBackup({ accounts: { hiddenAccounts: "[1]" } });
 
-    await expect(parse(flat)).rejects.toThrow(INVALID_BACKUP);
+    expect(() => parse(flat)).toThrow(INVALID_BACKUP);
   });
 
-  it("rejects a backup with no accounts", async () => {
+  it("rejects a backup with no accounts", () => {
     const flat = makeFlatBackup({ accounts: { items: "[]" } });
 
-    await expect(parse(flat)).rejects.toThrow(NO_SUPPORTED_ACCOUNTS);
-  });
-});
-
-describe("backup import — V1", () => {
-  it("requires a password", async () => {
-    await expect(parse(amamiBackup)).rejects.toThrow(BACKUP_PASSWORD_REQUIRED_ERROR);
-    await expect(parse(amamiBackup, "")).rejects.toThrow(BACKUP_PASSWORD_REQUIRED_ERROR);
+    expect(() => parse(flat)).toThrow(NO_SUPPORTED_ACCOUNTS);
   });
 
-  it("rejects a wrong password", async () => {
-    await expect(parse(amamiBackup, "wrong")).rejects.toThrow(WRONG_PASSWORD);
-  });
-
-  it("rejects malformed recovery phrases", async () => {
-    const malformed = {
-      ...amamiBackup,
-      recoveryPhrases: [{ iv: "00", salt: "00", data: "00" }],
-    };
-
-    await expect(parse(malformed, PASSWORD)).rejects.toThrow(WRONG_PASSWORD);
-  });
-
-  it("rejects a backup without recovery phrases", async () => {
-    const empty = { ...amamiBackup, recoveryPhrases: [] };
-
-    await expect(parse(empty, PASSWORD)).rejects.toThrow(NO_SUPPORTED_ACCOUNTS);
-  });
-
-  it("restores one account per recovery phrase", async () => {
-    const prepared = await parse(amamiBackup, PASSWORD);
-    const items = parseItems(prepared);
-
-    expect(items).toEqual([
-      expect.objectContaining({
-        type: "mnemonic",
-        curve: "ed25519",
-        derivationPath: "44'/1729'/0'/0'",
-        derivationPathTemplate: "44'/1729'/?'/0'",
-        label: "Restored account 0",
-        isVerified: true,
-        address: { type: "implicit", pkh: "tz1TgP2ytShbnaAAc9DLKfHGLsWTgev7HTaF" },
-      }),
-      expect.objectContaining({
-        type: "mnemonic",
-        curve: "ed25519",
-        derivationPath: "44'/1729'/0'/0'",
-        derivationPathTemplate: "44'/1729'/?'/0'",
-        label: "Restored account 1",
-        isVerified: true,
-        address: { type: "implicit", pkh: "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3" },
-      }),
-    ]);
-    expect(items[0].seedFingerPrint).not.toEqual(items[1].seedFingerPrint);
-  });
-
-  it("re-encrypts the mnemonics with the current KDF and does not keep them in plaintext", async () => {
-    const prepared = await parse(amamiBackup, PASSWORD);
-    const seedPhrases = JSON.parse(parseAccounts(prepared).seedPhrases) as Record<
-      string,
-      EncryptedData
-    >;
-    const stored = Object.values(seedPhrases);
-
-    expect(stored).toHaveLength(2);
-    expect(stored[0].kdf).toEqual(CURRENT_KDF);
-    expect(stored[0].cipher).toBe("AES-256-GCM");
-    await expect(decrypt(stored[0], PASSWORD)).resolves.toEqual(recoveredPhrases[0]);
-    await expect(decrypt(stored[1], PASSWORD)).resolves.toEqual(recoveredPhrases[1]);
-    expect(JSON.stringify(prepared)).not.toContain(recoveredPhrases[0].split(" ").slice(0, 4).join(" "));
-  });
-
-  it("marks the restored state with the current version", async () => {
-    const prepared = await parse(amamiBackup, PASSWORD);
-
-    expect(parseAccounts(prepared)._persist).toEqual(persistMarker());
-    expect(parseRoot(prepared)._persist).toEqual(persistMarker());
-  });
-
-  it("detects a v1 backup without the version field", async () => {
-    const { version: _version, ...withoutVersion } = amamiBackup;
-
-    await expect(parse(withoutVersion, PASSWORD)).resolves.toBeDefined();
-  });
-
-  it("normalizes a template with the m/ prefix and falls back to the first template", async () => {
-    const encrypted = await encrypt(recoveredPhrases[0], PASSWORD);
-    const backup = {
-      version: "1.0",
-      derivationPaths: ["m/44'/1729'/0'/?'"],
-      recoveryPhrases: [encrypted, encrypted],
-    };
-
-    const prepared = await parse(backup, PASSWORD);
-    const items = parseItems(prepared);
-
-    expect(items).toHaveLength(2);
-    expect(items[0]).toMatchObject({
-      derivationPathTemplate: "44'/1729'/0'/?'",
-      derivationPath: "44'/1729'/0'/0'",
-    });
-    expect(items[1].derivationPathTemplate).toEqual("44'/1729'/0'/?'");
-  });
-});
-
-describe("backup import — V2.1", () => {
-  it("requires a password", async () => {
-    await expect(parse(v21Backup)).rejects.toThrow(BACKUP_PASSWORD_REQUIRED_ERROR);
-    await expect(parse(v21Backup, "")).rejects.toThrow(BACKUP_PASSWORD_REQUIRED_ERROR);
-  });
-
-  it("rejects a wrong password", async () => {
-    await expect(parse(v21Backup, "wrong")).rejects.toThrow(WRONG_PASSWORD);
-  });
-
-  it("rejects tampered ciphertext", async () => {
-    const lastChar = v21Backup.data.slice(-1);
-    const tampered = {
-      ...v21Backup,
-      data: `${v21Backup.data.slice(0, -1)}${lastChar === "0" ? "1" : "0"}`,
-    };
-
-    await expect(parse(tampered, v21BackupPassword)).rejects.toThrow(WRONG_PASSWORD);
-  });
-
-  it("restores the legacy whole-file encrypted fixture", async () => {
-    const prepared = await parse(v21Backup, v21BackupPassword);
-    const items = parseItems(prepared);
-
-    expect(items).toEqual([
-      expect.objectContaining({
-        type: "ledger",
-        address: { type: "implicit", pkh: "tz2FMghcbuooCeh2yL6MnK33ywCDksD8x5Q1" },
-      }),
-    ]);
-  });
-
-  it("decrypts legacy blobs without kdf metadata using the V2 defaults", async () => {
-    const flat = makeFlatBackup();
-    const { kdf: _kdf, cipher: _cipher, ...legacy } = await encrypt(
-      JSON.stringify(flat),
-      PASSWORD
-    );
-
-    const prepared = await parse(legacy, PASSWORD);
+  it("accepts a UTF-8 BOM at the start of the file", () => {
+    const prepared = parse(`\uFEFF${JSON.stringify(makeFlatBackup())}`);
 
     expect(parseItems(prepared)).toHaveLength(1);
-  });
-
-  it("rejects an unsupported kdf", async () => {
-    const encrypted = await encrypt(JSON.stringify(makeFlatBackup()), PASSWORD);
-
-    await expect(
-      parse({ ...encrypted, kdf: { alg: "argon2id", m: 65536, t: 3, p: 1 } }, PASSWORD)
-    ).rejects.toThrow(KDF_UNSUPPORTED_ERROR);
-  });
-
-  it("rejects an unsupported cipher", async () => {
-    const encrypted = await encrypt(JSON.stringify(makeFlatBackup()), PASSWORD);
-
-    await expect(
-      parse({ ...encrypted, cipher: "AES-128-CBC" as any }, PASSWORD)
-    ).rejects.toThrow("Unsupported cipher");
-  });
-
-  it("rejects a payload that is not a JSON object", async () => {
-    const notJson = await encrypt("not-json", PASSWORD);
-    const notObject = await encrypt("[]", PASSWORD);
-
-    await expect(parse(notJson, PASSWORD)).rejects.toThrow(INVALID_BACKUP);
-    await expect(parse(notObject, PASSWORD)).rejects.toThrow(INVALID_BACKUP);
-  });
-
-  it("wraps an accounts-only payload with a current empty root", async () => {
-    const accountsState = JSON.parse(v2Backup["persist:accounts"]) as Record<string, unknown>;
-    const encrypted = await encrypt(JSON.stringify(accountsState), PASSWORD);
-
-    const prepared = await parse(encrypted, PASSWORD);
-
-    expect(parseItems(prepared)).toEqual(JSON.parse(accountsState.items as string));
-    expect(parseRoot(prepared)).toEqual({ _persist: persistMarker() });
   });
 });
 
 describe("backup import — V2", () => {
-  it("does not require a password", async () => {
-    const prepared = await parse(v2Backup);
+  it("does not require a password", () => {
+    const prepared = parse(v2Backup);
 
     expect(parseItems(prepared).length).toBeGreaterThan(0);
   });
 
-  it("keeps the state version of a historical backup", async () => {
-    const prepared = await parse(v2Backup);
+  it("keeps the state version of a historical backup", () => {
+    const prepared = parse(v2Backup);
 
     expect(parsePersistMarker(parseRoot(prepared)._persist)).toEqual({
       version: -1,
@@ -343,20 +168,20 @@ describe("backup import — V2", () => {
     });
   });
 
-  it("does not add a state version to old backups without _persist", async () => {
-    const prepared = await parse(makeFlatBackup());
+  it("does not add a state version to old backups without _persist", () => {
+    const prepared = parse(makeFlatBackup());
 
     expect(parseRoot(prepared)._persist).toBeUndefined();
     expect(parseAccounts(prepared)._persist).toBeUndefined();
   });
 
-  it("supports the 2.0.0-beta1 version field", async () => {
-    const prepared = await parse({ version: "2.0.0-beta1", ...makeFlatBackup() });
+  it("supports the 2.0.0-beta1 version field", () => {
+    const prepared = parse({ version: "2.0.0-beta1", ...makeFlatBackup() });
 
     expect(parseItems(prepared)).toHaveLength(1);
   });
 
-  it("drops social accounts and defaultAccount", async () => {
+  it("drops social accounts and defaultAccount", () => {
     const social = {
       type: "social",
       label: "Google",
@@ -370,7 +195,7 @@ describe("backup import — V2", () => {
       },
     });
 
-    const prepared = await parse(flat);
+    const prepared = parse(flat);
     const accounts = parseAccounts(prepared);
 
     expect(parseItems(prepared)).toHaveLength(1);
@@ -380,26 +205,26 @@ describe("backup import — V2", () => {
 });
 
 describe("backup import — V3", () => {
-  it("does not require a password", async () => {
-    const prepared = await parse(makeV3(makeFlatBackup()));
+  it("does not require a password", () => {
+    const prepared = parse(makeV3(makeFlatBackup()));
 
     expect(parseItems(prepared)).toHaveLength(1);
   });
 
-  it("stamps the current version on backups exported without _persist", async () => {
-    const prepared = await parse(makeV3(makeFlatBackup()));
+  it("stamps the current version on backups exported without _persist", () => {
+    const prepared = parse(makeV3(makeFlatBackup()));
 
     expect(parseAccounts(prepared)._persist).toEqual(persistMarker());
     expect(parseRoot(prepared)._persist).toEqual(persistMarker());
   });
 
-  it("preserves an older state version so pending migrations still run", async () => {
+  it("preserves an older state version so pending migrations still run", () => {
     const flat = makeFlatBackup({
       accounts: { _persist: persistMarker(17) },
       root: { _persist: persistMarker(17) },
     });
 
-    const prepared = await parse(makeV3(flat));
+    const prepared = parse(makeV3(flat));
 
     expect(parsePersistMarker(parseAccounts(prepared)._persist)).toEqual({
       version: 17,
@@ -412,24 +237,51 @@ describe("backup import — V3", () => {
   });
 });
 
-describe("backup import — restore and rehydrate", () => {
-  it("restores a V1 backup and rehydrates without running migrations", async () => {
-    restoreBackupFile(await parse(amamiBackup, PASSWORD));
-    const { root, accounts } = await rehydrateStoredState();
+describe("backup import — future state versions", () => {
+  it("rejects a backup whose accounts state comes from a newer version", () => {
+    const flat = makeFlatBackup({ accounts: { _persist: persistMarker(VERSION + 1) } });
 
-    expect((accounts as any).items).toHaveLength(2);
-    expect(parsePersistMarker((root as any)._persist)).toEqual({
-      version: VERSION,
-      rehydrated: true,
-    });
+    expect(() => parse(makeV3(flat))).toThrow(BACKUP_FROM_NEWER_VERSION_ERROR);
   });
 
-  it("restores a V2.1 backup and rehydrates a sparse root safely", async () => {
-    restoreBackupFile(await parse(v21Backup, v21BackupPassword));
-    const { root, accounts } = await rehydrateStoredState();
+  it("rejects a backup whose root state comes from a newer version", () => {
+    const flat = makeFlatBackup({ root: { _persist: persistMarker(VERSION + 1) } });
 
-    expect((accounts as any).items).toHaveLength(1);
-    expect((root as any).settings.showDollarAmounts).toBe(true);
+    expect(() => parse(makeV3(flat))).toThrow(BACKUP_FROM_NEWER_VERSION_ERROR);
+  });
+
+  it("rejects a V2 backup whose state comes from a newer version", () => {
+    const flat = makeFlatBackup({
+      accounts: { _persist: persistMarker(VERSION + 1) },
+      root: { _persist: persistMarker(VERSION + 1) },
+    });
+
+    expect(() => parse(flat)).toThrow(BACKUP_FROM_NEWER_VERSION_ERROR);
+  });
+
+  it("accepts a backup at the current version", () => {
+    const flat = makeFlatBackup({
+      accounts: { _persist: persistMarker(VERSION) },
+      root: { _persist: persistMarker(VERSION) },
+    });
+
+    expect(() => parse(makeV3(flat))).not.toThrow();
+  });
+});
+
+describe("backup import — restore and rehydrate", () => {
+  it("clears stale password-attempt state but keeps the legacy migration flag", () => {
+    localStorage.setItem("passwordAttempts", "3");
+    localStorage.setItem("failedDecryptTime", new Date().toISOString());
+    localStorage.setItem("user_requirements_nonce", "old");
+    localStorage.setItem("migration_to_2_3_5_completed", "true");
+
+    restoreBackupFile(parse(makeFlatBackup()));
+
+    expect(localStorage.getItem("passwordAttempts")).toBeNull();
+    expect(localStorage.getItem("failedDecryptTime")).toBeNull();
+    expect(localStorage.getItem("user_requirements_nonce")).toBeNull();
+    expect(localStorage.getItem("migration_to_2_3_5_completed")).toBe("true");
   });
 
   it("restores a V2 backup and runs only the pending migrations", async () => {
@@ -437,7 +289,7 @@ describe("backup import — restore and rehydrate", () => {
       accounts: { _persist: persistMarker(17) },
       root: { _persist: persistMarker(17), settings: "{}" },
     });
-    restoreBackupFile(await parse({ version: "2.0.0-beta1", ...flat }));
+    restoreBackupFile(parse({ version: "2.0.0-beta1", ...flat }));
     const { root, accounts } = await rehydrateStoredState();
 
     expect((accounts as any).items).toHaveLength(1);
@@ -449,7 +301,7 @@ describe("backup import — restore and rehydrate", () => {
       accounts: { _persist: persistMarker(), hiddenAccounts: "[]" },
       root: { _persist: persistMarker(), assets: "cached", settings: "{}" },
     });
-    restoreBackupFile(await parse(makeV3(flat)));
+    restoreBackupFile(parse(makeV3(flat)));
     const { root, accounts } = await rehydrateStoredState();
 
     expect((accounts as any).items).toHaveLength(1);

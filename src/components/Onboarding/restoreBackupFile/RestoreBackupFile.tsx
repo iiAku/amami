@@ -1,15 +1,13 @@
 import {
-  BACKUP_PASSWORD_REQUIRED_ERROR,
   type Backup,
   parseBackupFile,
   restoreBackupFile,
   useAsyncActionHandler,
   useImplicitAccounts,
 } from "@amami/state";
-import { Button, Dialog, Field, Input } from "@amami/components";
-import { CustomError } from "@amami/utils";
+import { Button, Dialog, Field } from "@amami/components";
 
-import { type SyntheticEvent, useState } from "react";
+import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { RotateIcon } from "../../../assets/icons";
@@ -44,8 +42,6 @@ export const RestoreBackupFile = ({
   const accountsExist = useImplicitAccounts().length > 0;
   const [step, setStep] = useState<RestoreStep>("form");
   const [preparedBackup, setPreparedBackup] = useState<Backup>();
-  const [lockedFileContent, setLockedFileContent] = useState<string>();
-  const [password, setPassword] = useState("");
 
   const applyBackup = async (backup: Backup) => {
     persistor.pause();
@@ -62,39 +58,18 @@ export const RestoreBackupFile = ({
     onRestoreComplete?.();
   };
 
-  const prepareAndApply = async (content: string, filePassword?: string) => {
-    let prepared: Backup;
-    try {
-      prepared = await parseBackupFile(content, filePassword);
-    } catch (error) {
-      if (error instanceof CustomError && error.message === BACKUP_PASSWORD_REQUIRED_ERROR) {
-        setLockedFileContent(content);
-        return;
-      }
-      throw error;
-    }
-    setLockedFileContent(undefined);
-
-    if (accountsExist) {
-      setPreparedBackup(prepared);
-      setStep("confirm");
-      return;
-    }
-
-    await applyBackup(prepared);
-  };
-
   const onSubmit = ({ file }: FormFields) =>
     handleAsyncAction(async () => {
-      await prepareAndApply(await file[0].text());
-    });
+      const prepared = parseBackupFile(await file[0].text());
 
-  const onPasswordSubmit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    void handleAsyncAction(async () => {
-      await prepareAndApply(lockedFileContent ?? "", password);
+      if (accountsExist) {
+        setPreparedBackup(prepared);
+        setStep("confirm");
+        return;
+      }
+
+      await applyBackup(prepared);
     });
-  };
 
   const onConfirm = () => {
     if (!preparedBackup) {
@@ -118,40 +93,6 @@ export const RestoreBackupFile = ({
         }}
         onConfirm={onConfirm}
       />
-    );
-  }
-
-  if (lockedFileContent) {
-    return (
-      <ModalContentWrapper
-        icon={<RotateIcon />}
-        subtitle="This backup is encrypted."
-        title="Enter Backup Password"
-      >
-        <form onSubmit={onPasswordSubmit} style={{ width: "100%" }}>
-          <Dialog.Body>
-            <Field.Root invalid={!password}>
-              <FormLabel>Password</FormLabel>
-              <Input
-                data-testid="backup-password-input"
-                autoComplete="off"
-                onChange={event => setPassword(event.target.value)}
-                type="password"
-                value={password}
-              />
-            </Field.Root>
-            <Button
-              className="mbs-8 inline-full"
-              disabled={!password || isLoading}
-              loading={isLoading}
-              size="lg"
-              type="submit"
-            >
-              Unlock Backup
-            </Button>
-          </Dialog.Body>
-        </form>
-      </ModalContentWrapper>
     );
   }
 

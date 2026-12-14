@@ -3,6 +3,7 @@ import { mockLedgerAccount, mockMnemonicAccount } from "@amami/core";
 import {
   BACKUP_FORMAT_VERSION,
   makeVersionedBackup,
+  parseBackupFile,
   prepareBackup,
   restoreBackupFile,
   useDownloadBackupFile,
@@ -251,3 +252,20 @@ describe("useDownloadBackupFile", () => {
   });
 });
 
+
+describe("backup round-trip", () => {
+  it("imports what the exporter produces", () => {
+    localStorage.setItem("persist:accounts", backup["persist:accounts"]);
+    localStorage.setItem("persist:root", JSON.stringify({ multisigs: "{}", assets: "cached" }));
+
+    const exported = makeVersionedBackup("0.13.0");
+    const prepared = parseBackupFile(JSON.stringify(exported));
+
+    const accounts = JSON.parse(prepared["persist:accounts"]);
+    const root = JSON.parse(prepared["persist:root"]);
+    expect(JSON.parse(accounts.items).length).toBeGreaterThan(0);
+    expect(root.assets).toBeUndefined();
+    expect(root.multisigs).toBe("{}");
+    expect(accounts._persist).toEqual(JSON.stringify({ version: VERSION, rehydrated: true }));
+  });
+});
