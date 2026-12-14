@@ -8,11 +8,13 @@ if (existsSync(".env")) {
   loadEnvFile(".env");
 }
 
-const BASE_URL = "http://127.0.0.1:3000";
+const BASE_URL = "http://127.0.0.1:3100";
 
 export default defineConfig({
   testDir: "e2e/specs",
   fullyParallel: true,
+  // All chain specs share the same wallet account (and its operation counter).
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
@@ -30,8 +32,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx vite --host 127.0.0.1 --port 3000 --strictPort",
+    // Dedicated port and instance so a running `npm run dev` is never reused.
+    // Serves the production build (same artifact users run) via `vite preview`.
+    command:
+      "npm run build && npx vite preview --host 127.0.0.1 --port 3100 --strictPort",
     url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });
