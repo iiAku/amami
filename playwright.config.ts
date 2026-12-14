@@ -12,6 +12,7 @@ const BASE_URL = "http://127.0.0.1:3100";
 
 export default defineConfig({
   testDir: "test/e2e/specs",
+  globalSetup: "./test/e2e/chain-setup.ts",
   fullyParallel: true,
   // All chain specs share the same wallet account (and its operation counter).
   workers: 1,

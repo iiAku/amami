@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { deriveAccount, sendTez, signOperation } from "../../helpers/actions";
 import { selectNetwork, waitForBalance } from "../../helpers/app";
+import { runAndWaitForCounter } from "../../helpers/chain";
 import { importMnemonic } from "../../helpers/onboarding";
 import { getBalance } from "../../helpers/tzkt";
 import { SEED, derivePkh } from "../../helpers/wallet";
@@ -41,7 +42,7 @@ test("creates a multisig and executes an approved transfer", async ({ page, requ
   await page.getByTestId("signer-input-1").getByRole("textbox").fill(secondWallet);
   await page.getByTestId("threshold-input").fill("2");
   await page.getByRole("button", { name: "Review" }).click();
-  await signOperation(page, "Submit Contract");
+  await runAndWaitForCounter(wallet, () => signOperation(page, "Submit Contract"));
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
   // Fund the multisig so it can execute the proposed transfer
@@ -50,7 +51,7 @@ test("creates a multisig and executes an approved transfer", async ({ page, requ
     .filter({ hasText: MULTISIG_NAME })
     .getByTestId("account-address")
     .innerText();
-  await sendTez(page, { recipient: multisigAddress, amount: "1" });
+  await runAndWaitForCounter(wallet, () => sendTez(page, { recipient: multisigAddress, amount: "1" }));
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
   // Propose a transfer from the multisig (counts as the first approval)
