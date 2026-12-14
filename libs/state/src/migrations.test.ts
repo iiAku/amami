@@ -246,6 +246,13 @@ describe("migrations", () => {
 
       expect(mainStoreMigrations[19](state)).toEqual(state);
     });
+
+    test("5 and 7 tolerate a pruned root without assets", () => {
+      const state = { multisigs: {}, networks: {} };
+
+      expect(mainStoreMigrations[5](state)).toEqual(state);
+      expect(mainStoreMigrations[7](state)).toEqual(state);
+    });
   });
 
   describe("account migrations", () => {

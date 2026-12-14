@@ -2,6 +2,7 @@ import { type AmamiV1Backup, type EncryptedData, decrypt, encrypt } from "@amami
 import { derivePublicKeyPair, generateHash, makeDerivationPath } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 
+import { VERSION } from "../migrations";
 import { type AccountsState } from "../slices";
 
 const INVALID_BACKUP_ERROR = "Invalid backup file.";
@@ -30,11 +31,34 @@ export type VersionedBackup = {
 };
 
 const PRUNED_KEYS: Record<"accounts" | "root", readonly string[]> = {
-  accounts: ["_persist", "password"],
-  root: ["assets", "tokens", "errors", "protocolSettings", "session", "_persist"],
+  accounts: ["password"],
+  root: ["assets", "tokens", "errors", "protocolSettings", "session"],
 };
 
-const prunePersistedValue = (raw: string | null, keys: readonly string[]) => {
+// redux-persist stores every slice value as a JSON string, `_persist` included.
+const stateVersionMarker = (version: number) => JSON.stringify({ version, rehydrated: true });
+
+const hasStateVersion = (value: unknown) => {
+  if (isObject(value)) {
+    return typeof value.version === "number";
+  }
+  if (typeof value === "string") {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return isObject(parsed) && typeof parsed.version === "number";
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+};
+
+const prunePersistedValue = (
+  raw: string | null,
+  keys: readonly string[],
+  stateVersion: number
+) => {
   if (raw === null) {
     return null;
   }
@@ -49,12 +73,34 @@ const prunePersistedValue = (raw: string | null, keys: readonly string[]) => {
     for (const key of keys) {
       delete pruned[key];
     }
+    // `_persist.version` tells redux-persist which migrations to run on
+    // rehydration. Without it every migration would run over current data.
+    pruned._persist = stateVersionMarker(stateVersion);
 
     return JSON.stringify(pruned);
   } catch {
     return raw;
   }
 };
+
+const withStateVersion = (raw: string): string => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+  if (!isObject(parsed) || hasStateVersion(parsed._persist)) {
+    return raw;
+  }
+
+  return JSON.stringify({ ...parsed, _persist: stateVersionMarker(VERSION) });
+};
+
+const withCurrentStateVersion = (backup: Backup): Backup => ({
+  "persist:accounts": withStateVersion(backup["persist:accounts"]),
+  "persist:root": withStateVersion(backup["persist:root"]),
+});
 
 export type AccountsBackup = Record<keyof AccountsState, string>;
 
@@ -238,13 +284,17 @@ const restoreV1Backup = async (backup: AmamiV1Backup, password: string): Promise
     throw new CustomError(NO_SUPPORTED_ACCOUNTS_ERROR);
   }
 
-  return prepareBackup({
-    "persist:accounts": JSON.stringify({
-      items: JSON.stringify(items),
-      seedPhrases: JSON.stringify(seedPhrases),
-    }),
-    "persist:root": "{}",
-  });
+  // The accounts are synthesized in the current state shape, so they must be
+  // marked with the current version to skip migrations on rehydration.
+  return withCurrentStateVersion(
+    prepareBackup({
+      "persist:accounts": JSON.stringify({
+        items: JSON.stringify(items),
+        seedPhrases: JSON.stringify(seedPhrases),
+      }),
+      "persist:root": "{}",
+    })
+  );
 };
 
 export const parseBackupFile = async (content: string, password?: string): Promise<Backup> => {
@@ -274,7 +324,15 @@ export const parseBackupFile = async (content: string, password?: string): Promi
     return restoreEncryptedBackup(parsed as unknown as EncryptedData, password);
   }
 
-  return prepareBackup(parsed);
+  const prepared = prepareBackup(parsed);
+  if (parsed.version !== BACKUP_FORMAT_VERSION) {
+    return prepared;
+  }
+
+  // V3 backups are snapshots of the current state shape. Older V3 files may
+  // have been exported without `_persist.version`, so stamp the current one to
+  // avoid re-running every migration on restore.
+  return withCurrentStateVersion(prepared);
 };
 
 export const restorePersistedState = (
@@ -298,9 +356,14 @@ export const makeVersionedBackup = (
   appVersion,
   "persist:accounts": prunePersistedValue(
     localStorage.getItem("persist:accounts"),
-    PRUNED_KEYS.accounts
+    PRUNED_KEYS.accounts,
+    VERSION
   ),
-  "persist:root": prunePersistedValue(localStorage.getItem("persist:root"), PRUNED_KEYS.root),
+  "persist:root": prunePersistedValue(
+    localStorage.getItem("persist:root"),
+    PRUNED_KEYS.root,
+    VERSION
+  ),
 });
 
 export const useDownloadBackupFile =

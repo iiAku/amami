@@ -11,6 +11,8 @@ import {
   restoreBackupFile,
   useDownloadBackupFile,
 } from "./backup";
+import { createAsyncMigrate } from "../createAsyncMigrate";
+import { VERSION, accountsMigrations, mainStoreMigrations } from "../migrations";
 import { type AmamiStore, makeStore } from "../store";
 import { act, addTestAccounts, renderHook } from "../testUtils";
 
@@ -145,8 +147,10 @@ describe("parseBackupFile", () => {
   it("accepts a version 3 backup", async () => {
     const v3 = { version: 3, createdAt: "2026-12-14T00:00:00.000Z", appVersion: "0.13.0", ...backup };
     const prepared = await parseBackupFile(JSON.stringify(v3));
+    const { _persist, ...accounts } = JSON.parse(prepared["persist:accounts"]);
 
-    expect(prepared["persist:accounts"]).toEqual(prepareBackup(backup)["persist:accounts"]);
+    expect(accounts).toEqual(JSON.parse(prepareBackup(backup)["persist:accounts"]));
+    expect(_persist).toEqual(JSON.stringify({ version: VERSION, rehydrated: true }));
   });
 });
 
@@ -281,10 +285,14 @@ describe("useDownloadBackupFile", () => {
       "persist:accounts": expect.any(String),
       "persist:root": expect.any(String),
     });
-    expect(JSON.parse(data["persist:accounts"])).toEqual(
-      JSON.parse(backup["persist:accounts"])
-    );
-    expect(JSON.parse(data["persist:root"])).toEqual(JSON.parse(backup["persist:root"]));
+    const storedAccounts = JSON.parse(data["persist:accounts"]);
+    const storedRoot = JSON.parse(data["persist:root"]);
+    expect(storedAccounts._persist).toEqual(JSON.stringify({ version: VERSION, rehydrated: true }));
+    expect(storedRoot._persist).toEqual(JSON.stringify({ version: VERSION, rehydrated: true }));
+    delete storedAccounts._persist;
+    delete storedRoot._persist;
+    expect(storedAccounts).toEqual(JSON.parse(backup["persist:accounts"]));
+    expect(storedRoot).toEqual(JSON.parse(backup["persist:root"]));
   });
 
   it("flushes persistence before reading the storage", async () => {
@@ -305,10 +313,10 @@ describe("useDownloadBackupFile", () => {
     );
   });
 
-  it("prunes cached slices and persistence metadata from the payload", () => {
+  it("prunes cached slices and stamps the current state version", () => {
     localStorage.setItem(
       "persist:accounts",
-      JSON.stringify({ items: "[]", seedPhrases: "{}", _persist: "{}" })
+      JSON.stringify({ items: "[]", seedPhrases: "{}", _persist: { version: 10 } })
     );
     localStorage.setItem(
       "persist:root",
@@ -318,7 +326,7 @@ describe("useDownloadBackupFile", () => {
         errors: "log",
         protocolSettings: "{}",
         session: "{}",
-        _persist: "{}",
+        _persist: { version: 10 },
         multisigs: "keep",
         networks: "keep",
       })
@@ -329,10 +337,97 @@ describe("useDownloadBackupFile", () => {
     expect(JSON.parse(result["persist:accounts"]!)).toEqual({
       items: "[]",
       seedPhrases: "{}",
+      _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
     });
     expect(JSON.parse(result["persist:root"]!)).toEqual({
       multisigs: "keep",
       networks: "keep",
+      _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
     });
+  });
+});
+
+describe("state version of restored backups", () => {
+  const setStoredState = () => {
+    const items = [
+      {
+        curve: "ed25519",
+        derivationPath: "44'/1729'/?'/0'",
+        derivationPathTemplate: "44'/1729'/?'/0'",
+        type: "ledger",
+        pk: "sppk7ZrrFmeLtGyDchMcGGMv1SDYpNQeexqwem3F3RByWkyWdgAxpy5",
+        address: { type: "implicit", pkh: "tz2FMghcbuooCeh2yL6MnK33ywCDksD8x5Q1" },
+        label: "Ledger",
+      },
+    ];
+    localStorage.setItem(
+      "persist:accounts",
+      JSON.stringify({ items: JSON.stringify(items), seedPhrases: "{}" })
+    );
+    localStorage.setItem(
+      "persist:root",
+      JSON.stringify({
+        assets: "big",
+        multisigs: { labelsMap: {} },
+        networks: { current: { name: "mainnet" }, available: [] },
+      })
+    );
+  };
+
+  it("rehydrates a v3 backup without running any migration", async () => {
+    setStoredState();
+    const prepared = await parseBackupFile(JSON.stringify(makeVersionedBackup("0.13.0")));
+    // Simulate redux-persist deserializing every stored value.
+    const deserialize = (payload: string) =>
+      Object.fromEntries(
+        Object.entries(JSON.parse(payload)).map(([key, value]) => [
+          key,
+          typeof value === "string" ? JSON.parse(value) : value,
+        ])
+      );
+    const root = deserialize(prepared["persist:root"]) as any;
+    const accounts = deserialize(prepared["persist:accounts"]) as any;
+
+    const migrateRoot = createAsyncMigrate(mainStoreMigrations, { debug: false });
+    const migrateAccounts = createAsyncMigrate(accountsMigrations, { debug: false });
+
+    // Versions match → createAsyncMigrate returns the same object untouched.
+    await expect(migrateRoot(root, VERSION)).resolves.toBe(root);
+    await expect(migrateAccounts(accounts, VERSION)).resolves.toBe(accounts);
+  });
+
+  it("stamps the current version on v3 backups exported without _persist", async () => {
+    const v3 = {
+      version: BACKUP_FORMAT_VERSION,
+      createdAt: "2026-12-14T00:00:00.000Z",
+      appVersion: "0.13.0",
+      ...backup,
+    };
+    const prepared = await parseBackupFile(JSON.stringify(v3));
+
+    const expected = JSON.stringify({ version: VERSION, rehydrated: true });
+    expect(JSON.parse(prepared["persist:accounts"])._persist).toEqual(expected);
+    expect(JSON.parse(prepared["persist:root"])._persist).toEqual(expected);
+  });
+
+  it("keeps the state version of older backups", async () => {
+    const prepared = await parseBackupFile(JSON.stringify(v2Backup));
+
+    expect(JSON.parse(JSON.parse(prepared["persist:root"])._persist)).toEqual({
+      version: -1,
+      rehydrated: true,
+    });
+    expect(JSON.parse(JSON.parse(prepared["persist:accounts"])._persist)).toEqual({
+      version: -1,
+      rehydrated: true,
+    });
+  });
+
+  it("marks a restored v1 backup with the current version", async () => {
+    const prepared = await parseBackupFile(JSON.stringify(amamiBackup), "password");
+    const expected = JSON.stringify({ version: VERSION, rehydrated: true });
+
+    expect(JSON.parse(prepared["persist:accounts"])._persist).toEqual(expected);
+    expect(JSON.parse(prepared["persist:root"])._persist).toEqual(expected);
   });
 });

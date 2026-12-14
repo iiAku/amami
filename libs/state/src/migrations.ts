@@ -27,7 +27,8 @@ export const mainStoreMigrations = {
   4: identity,
   5: (state: any) =>
     produce(state, (draft: any) => {
-      delete draft.assets.transfers["tez"];
+      // `assets` may be missing in pruned backups.
+      delete draft.assets?.transfers?.["tez"];
     }),
   6: async (state: any) => {
     const implicitAccounts = Object.values(state.contacts)
@@ -53,6 +54,11 @@ export const mainStoreMigrations = {
   },
   7: (state: any) =>
     produce(state, (draft: any) => {
+      // `assets` may be missing in pruned backups.
+      if (!draft.assets) {
+        return;
+      }
+
       draft.assets.accountStates = {};
       draft.assets.block = { level: draft.assets.blockLevel };
       delete draft.assets["blockLevel"];
