@@ -12,7 +12,7 @@ export const mnemonic2 =
   "tone ahead staff legend common seek dove struggle ancient praise person injury poverty space enrich trick option defense ripple approve garlic favorite omit dose";
 
 export const mnemonic12 =
-  "poverty space enrich trick option defense ripple approve garlic favorite omit dose";
+  "rabbit venture blossom index mansion web sniff plate salad reward vacant enable";
 
 // Shifted-checksum phrase used by Kukai social wallets. It encodes the secp256k1 test key
 // ad02df00ce58f9e3e1ff882661edbfa4e5a31b9ebceaa4e3e1fe810fb2ba38f2.
