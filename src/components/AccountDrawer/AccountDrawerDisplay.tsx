@@ -5,7 +5,7 @@ import {
   type FA2TokenBalance,
   type NFTBalance,
 } from "@amami/core";
-import { useAccountBalance, useShowDollarAmounts, useTezToDollar } from "@amami/state";
+import { useAccountBalance, useIsAssetsInitialized, useShowDollarAmounts, useTezToDollar } from "@amami/state";
 import { mutezToTez } from "@amami/tezos";
 
 import { type ReactElement } from "react";
@@ -76,10 +76,15 @@ export const AccountDrawerDisplay = ({
   const openBuyTez = useOpenBuyTez();
   const pkh = account.address.pkh;
   const balance = useAccountBalance(pkh);
+  const isInitialized = useIsAssetsInitialized();
   const tezToDollar = useTezToDollar();
   const showDollarAmounts = useShowDollarAmounts();
+
+  // Unrevealed or empty accounts have no balance entry: show 0 once the assets
+  // are loaded instead of hiding the balance.
+  const displayBalance = balance ?? (isInitialized ? 0 : undefined);
   const dollarBalance =
-    balance === undefined ? undefined : tezToDollar(mutezToTez(balance).toFixed());
+    displayBalance === undefined ? undefined : tezToDollar(mutezToTez(displayBalance).toFixed());
 
   return (
     <div
@@ -116,10 +121,10 @@ export const AccountDrawerDisplay = ({
               truncateLength={21}
             />
           </div>
-          {balance !== undefined && (
+          {displayBalance !== undefined && (
             <div className="flex items-baseline gap-2 min-inline-0">
               <TezRecapDisplay
-                balance={balance}
+                balance={displayBalance}
                 compact
                 dollarBalance={showDollarAmounts ? dollarBalance : undefined}
               />

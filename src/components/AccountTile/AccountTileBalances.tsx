@@ -1,4 +1,4 @@
-import { useAccountBalance, useAccountDelegate, useGetAccountStakedBalance } from "@amami/state";
+import { useAccountBalance, useAccountDelegate, useGetAccountStakedBalance, useIsAssetsInitialized } from "@amami/state";
 import { type RawPkh, prettyTezAmount } from "@amami/tezos";
 
 import { memo } from "react";
@@ -14,14 +14,18 @@ export const AccountTileBalances = memo(function AccountTileBalances({ pkh }: { 
   const balance = useAccountBalance(pkh);
   const stakedBalance = useGetAccountStakedBalance(pkh);
   const currentDelegate = useAccountDelegate(pkh);
+  const isInitialized = useIsAssetsInitialized();
 
+  // Unrevealed or empty accounts have no balance entry: show 0 once the assets
+  // are loaded instead of nothing.
+  const displayBalance = balance ?? (isInitialized ? 0 : undefined);
   const stakedTez = stakedBalance > 0 ? prettyTezAmount(stakedBalance) : null;
 
   return (
     <div className="flex flex-col">
-      {balance !== undefined && (
+      {displayBalance !== undefined && (
         <h2 className="self-end font-mono text-base font-medium" data-testid="balance">
-          {prettyTezAmount(balance)}
+          {prettyTezAmount(displayBalance)}
         </h2>
       )}
       <p
