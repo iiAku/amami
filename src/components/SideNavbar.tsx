@@ -1,6 +1,7 @@
 import {
   useHiddenSections,
   useIsAssetsInitialized,
+  useSelectedNetwork,
   useShowDollarAmounts,
   useSpendableBalanceOfAllAccounts,
   useStakedBalanceOfAllAccounts,
@@ -8,7 +9,8 @@ import {
 import { Separator, Skeleton, cn } from "@amami/components";
 import { formatUsdAmount, prettyTezAmount } from "@amami/tezos";
 
-import { type ReactElement, memo } from "react";
+import { BigNumber } from "bignumber.js";
+import { type ReactElement, memo, useEffect, useMemo } from "react";
 import { Link } from "react-router";
 
 import { AppHeaderStrip } from "./AppHeaderStrip";
@@ -19,9 +21,11 @@ import { NetworkSelector } from "./NetworkSelector";
 import { TezRecapDisplay } from "./TezRecapDisplay";
 import { UpdateAppButton } from "./UpdateAppButton";
 import { useIsActiveNavItem } from "./useIsActiveNavItem";
+import { readCachedSection, writeCachedAmount } from "../utils/cached-sidebar-balances";
 
 export const SideNavbar = () => {
   const hiddenSections = useHiddenSections();
+  const network = useSelectedNetwork();
   const isVisible = (to: string) => !hiddenSections.includes(to);
 
   return (
@@ -53,8 +57,8 @@ export const SideNavbar = () => {
           <div className="mbs-4 flex">
             <NetworkSelector />
           </div>
-          <TotalBalance />
-          <StakedTotal />
+          <TotalBalance network={network.name} />
+          <StakedTotal network={network.name} />
           <div className="mbs-4">
             {MAIN_NAV_ITEMS.filter(item => isVisible(item.to)).map(item => (
               <MenuItem
@@ -141,15 +145,27 @@ const MenuItem = memo(function MenuItem({
   );
 });
 
-const TotalBalance = () => {
+const TotalBalance = ({ network }: { network: string }) => {
   const balance = useSpendableBalanceOfAllAccounts();
   const showDollarAmounts = useShowDollarAmounts();
   const isInitialized = useIsAssetsInitialized();
+  const cached = useMemo(() => readCachedSection(network).balance, [network]);
 
-  // With no fetched balances the selector returns null: show 0 once the assets
-  // are loaded instead of keeping the skeleton forever.
-  const mutez = balance?.mutez ?? (isInitialized ? "0" : undefined);
-  const usd = showDollarAmounts ? balance?.usd : undefined;
+  // With no fetched balances the selector returns null: show the last known
+  // value (or 0 once the assets are loaded) instead of keeping the skeleton.
+  const mutez = balance?.mutez ?? cached?.mutez ?? (isInitialized ? "0" : undefined);
+  const usd = showDollarAmounts
+    ? balance?.usd ?? (cached?.usd ? BigNumber(cached.usd) : undefined)
+    : undefined;
+
+  useEffect(() => {
+    if (balance) {
+      writeCachedAmount(network, "balance", {
+        mutez: balance.mutez,
+        usd: balance.usd?.toString(),
+      });
+    }
+  }, [balance, network]);
 
   return (
     <div className="mbs-4" data-testid="total-balance">
@@ -178,15 +194,25 @@ const TotalBalance = () => {
   );
 };
 
-const StakedTotal = () => {
+const StakedTotal = ({ network }: { network: string }) => {
   const staked = useStakedBalanceOfAllAccounts();
   const showDollarAmounts = useShowDollarAmounts();
   const isInitialized = useIsAssetsInitialized();
+  const cached = useMemo(() => readCachedSection(network).staked, [network]);
 
-  // With no staked balances the selector returns null: show 0 once the assets
-  // are loaded instead of keeping the skeleton forever.
-  const mutez = staked?.mutez ?? (isInitialized ? "0" : undefined);
-  const usd = showDollarAmounts ? staked?.usd : undefined;
+  // With no staked balances the selector returns null: show the last known
+  // value (or 0 once the assets are loaded) instead of keeping the skeleton.
+  const mutez = staked?.mutez ?? cached?.mutez ?? (isInitialized ? "0" : undefined);
+  const usd = showDollarAmounts ? staked?.usd ?? cached?.usd : undefined;
+
+  useEffect(() => {
+    if (staked) {
+      writeCachedAmount(network, "staked", {
+        mutez: staked.mutez,
+        usd: staked.usd?.toString(),
+      });
+    }
+  }, [staked, network]);
 
   if (mutez !== undefined && Number(mutez) === 0) {
     return null;
