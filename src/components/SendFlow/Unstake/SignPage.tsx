@@ -4,7 +4,7 @@ import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
 
-import { AddressTile } from "../../AddressTile/AddressTile";
+import { AddressField } from "../AddressField";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
 import { SignButton } from "../SignButton";
@@ -33,17 +33,16 @@ export const SignPage = (props: SignPageProps<{ stakedBalance: number }>) => {
               signer={operations.signer}
             />
             <Dialog.Body>
-              <FormLabel className="mbs-6">From</FormLabel>
-              <AddressTile address={operations.sender.address} />
+              <AddressField address={operations.sender.address} label="From" />
 
-              <div className="mbs-3 flex items-center justify-end">
+              <div className="my-3 flex items-center justify-end">
                 <SignPageFee fee={fee} />
               </div>
 
-              <FormLabel className="mbs-6">Stake amount</FormLabel>
+              <FormLabel className="mbs-4">Stake amount</FormLabel>
               <TezTile mutezAmount={stakedBalance} />
 
-              <FormLabel className="mbs-6">Amount to Unstake</FormLabel>
+              <FormLabel className="mbs-4">Amount to Unstake</FormLabel>
               <TezTile mutezAmount={mutezAmount} />
 
               <AdvancedSettingsAccordion />

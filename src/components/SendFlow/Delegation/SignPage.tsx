@@ -1,11 +1,9 @@
-import { FormLabel } from "../../FormLabel";
 import { type Delegation } from "@amami/core";
 import { Dialog } from "@amami/components";
-import { capitalize } from "@amami/utils";
 
 import { FormProvider } from "react-hook-form";
 
-import { AddressTile } from "../../AddressTile/AddressTile";
+import { AddressField } from "../AddressField";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { OperationSignerSelector } from "../OperationSignerSelector";
 import { SignButton } from "../SignButton";
@@ -25,34 +23,24 @@ export const SignPage = (props: SignPageProps) => {
           <form>
             <SignPageHeader
               {...props}
+              network={network}
               operationsType={operations.type}
               signer={operations.signer}
             />
             <Dialog.Body>
-              <FormLabel>From</FormLabel>
-              <AddressTile address={operations.sender.address} />
+              <AddressField address={operations.sender.address} label="From" />
 
               {operations.type === "proposal" && (
-                <>
-                  <FormLabel className="mbs-6">Signer</FormLabel>
-                  <AddressTile address={operations.signer.address} />
-                </>
+                <div className="mbs-4">
+                  <AddressField address={operations.signer.address} label="Signer" />
+                </div>
               )}
 
-              <div className="my-3 flex flex-col gap-2 px-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-450">Network:</p>
-                  <p className="text-sm text-gray-400" data-testid="network">
-                    {capitalize(network.name)}
-                  </p>
-                </div>
-                <div className="flex items-center justify-end">
-                  <SignPageFee fee={fee} />
-                </div>
+              <div className="my-3 flex items-center justify-end">
+                <SignPageFee fee={fee} />
               </div>
 
-              <FormLabel>To</FormLabel>
-              <AddressTile address={baker} />
+              <AddressField address={baker} label="To" />
 
               <OperationSignerSelector
                 isLoading={isLoading}

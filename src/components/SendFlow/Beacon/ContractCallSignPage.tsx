@@ -4,7 +4,7 @@ import { Accordion, Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
 
-import { AddressField } from "./AddressField";
+import { AddressField } from "../AddressField";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";

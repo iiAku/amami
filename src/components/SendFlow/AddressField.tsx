@@ -1,7 +1,7 @@
 import { type Address } from "@amami/tezos";
 
-import { AddressTile } from "../../AddressTile/AddressTile";
-import { FormLabel } from "../../FormLabel";
+import { AddressTile } from "../AddressTile/AddressTile";
+import { FormLabel } from "../FormLabel";
 
 /** Read-only address field that mirrors the look of the send form inputs. */
 export const AddressField = ({
