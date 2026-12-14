@@ -3,7 +3,7 @@ import { SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@amami/tezos"
 import { produce } from "immer";
 import { fromPairs, identity } from "@amami/utils";
 
-export const VERSION = 18;
+export const VERSION = 19;
 
 export const mainStoreMigrations = {
   0: (state: any) =>
@@ -119,6 +119,9 @@ export const mainStoreMigrations = {
     produce(state, (draft: any) => {
       draft.settings.showDollarAmounts = true;
     }),
+  // EncryptedData gained optional `kdf`/`cipher` fields. Old blobs stay valid
+  // without them, so no data transformation is needed.
+  19: identity,
 } as any;
 
 export const accountsMigrations = {
@@ -173,4 +176,7 @@ export const accountsMigrations = {
       delete draft.defaultAccount;
     }),
   17: identity,
+  // EncryptedData gained optional `kdf`/`cipher` fields; legacy blobs default
+  // to PBKDF2-SHA256/SHA-512 parameters, so no transformation is needed.
+  19: identity,
 } as any;
