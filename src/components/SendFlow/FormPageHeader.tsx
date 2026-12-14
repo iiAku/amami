@@ -52,7 +52,7 @@ export const FlowPageHeading = ({
   </>
 );
 
-const NetworkLabel = ({ network }: { network: Network }) => (
+export const NetworkLabel = ({ network }: { network: Network }) => (
   <div className="
     mbs-3 flex items-center justify-between rounded-md bg-gray-800 px-3 py-2
   ">
