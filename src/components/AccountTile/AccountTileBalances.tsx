@@ -19,7 +19,7 @@ export const AccountTileBalances = memo(function AccountTileBalances({ pkh }: { 
 
   return (
     <div className="flex flex-col">
-      {balance && (
+      {balance !== undefined && (
         <h2 className="self-end font-mono text-base font-medium" data-testid="balance">
           {prettyTezAmount(balance)}
         </h2>

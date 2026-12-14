@@ -1,5 +1,6 @@
 import {
   useHiddenSections,
+  useIsAssetsInitialized,
   useShowDollarAmounts,
   useSpendableBalanceOfAllAccounts,
   useStakedBalanceOfAllAccounts,
@@ -54,7 +55,7 @@ export const SideNavbar = () => {
           </div>
           <TotalBalance />
           <StakedTotal />
-          <div>
+          <div className="mbs-4">
             {MAIN_NAV_ITEMS.filter(item => isVisible(item.to)).map(item => (
               <MenuItem
                 className={item.className}
@@ -143,16 +144,19 @@ const MenuItem = memo(function MenuItem({
 const TotalBalance = () => {
   const balance = useSpendableBalanceOfAllAccounts();
   const showDollarAmounts = useShowDollarAmounts();
+  const isInitialized = useIsAssetsInitialized();
+
+  // With no fetched balances the selector returns null: show 0 once the assets
+  // are loaded instead of keeping the skeleton forever.
+  const mutez = balance?.mutez ?? (isInitialized ? "0" : undefined);
+  const usd = showDollarAmounts ? balance?.usd : undefined;
 
   return (
     <div className="mbs-4" data-testid="total-balance">
       <p className="mbe-1 text-xs tracking-wide text-gray-450 uppercase">Balance</p>
       <div className={showDollarAmounts ? "min-block-12.5" : "min-block-6"}>
-        {balance ? (
-          <TezRecapDisplay
-            balance={balance.mutez}
-            dollarBalance={showDollarAmounts ? balance.usd : undefined}
-          />
+        {mutez !== undefined ? (
+          <TezRecapDisplay balance={mutez} dollarBalance={usd} />
         ) : (
           <div
             aria-label="Loading total balance"
@@ -175,19 +179,27 @@ const TotalBalance = () => {
 const StakedTotal = () => {
   const staked = useStakedBalanceOfAllAccounts();
   const showDollarAmounts = useShowDollarAmounts();
+  const isInitialized = useIsAssetsInitialized();
+
+  // With no staked balances the selector returns null: show 0 once the assets
+  // are loaded instead of keeping the skeleton forever.
+  const mutez = staked?.mutez ?? (isInitialized ? "0" : undefined);
+  const usd = showDollarAmounts ? staked?.usd : undefined;
+
+  if (mutez !== undefined && Number(mutez) === 0) {
+    return null;
+  }
 
   return (
     <div className="mbs-4 mbe-9.25" data-testid="total-staked">
       <p className="mbe-1 text-xs tracking-wide text-gray-450 uppercase">Staked</p>
-      <div className={showDollarAmounts ? "min-block-10" : "min-block-5"}>
-        {staked !== null ? (
+      <div className={usd ? "min-block-10" : "min-block-5"}>
+        {mutez !== undefined ? (
           <>
-            <p className="truncate font-mono text-sm text-gray-300">
-              {prettyTezAmount(staked.mutez)}
-            </p>
-            {showDollarAmounts && staked.usd && (
+            <p className="truncate font-mono text-sm text-gray-300">{prettyTezAmount(mutez)}</p>
+            {usd && (
               <p className="mbs-0.5 truncate font-mono text-xs text-gray-450">
-                {formatUsdAmount(staked.usd)}
+                {formatUsdAmount(usd)}
               </p>
             )}
           </>

@@ -20,7 +20,7 @@ export const AccountBalance = ({
 } & ComponentProps<"div">) => {
   const balance = useAccountBalance(address);
 
-  if (!balance) {
+  if (balance === undefined) {
     return null;
   }
 
