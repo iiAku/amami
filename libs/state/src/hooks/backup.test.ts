@@ -1,6 +1,8 @@
 import { mockLedgerAccount, mockMnemonicAccount } from "@amami/core";
 
 import {
+  BACKUP_FORMAT_VERSION,
+  makeVersionedBackup,
   parseBackupFile,
   prepareBackup,
   restoreBackupFile,
@@ -169,7 +171,7 @@ describe("useDownloadBackupFile", () => {
     addTestAccounts(store, mockAccounts);
   });
 
-  it("fetches an encrypted state backup", async () => {
+  it("downloads a versioned state backup", async () => {
     const linkMock: any = { click: vi.fn() };
 
     localStorage.setItem("persist:accounts", backup["persist:accounts"]);
@@ -178,7 +180,7 @@ describe("useDownloadBackupFile", () => {
 
     const {
       result: { current: downloadBackupFile },
-    } = renderHook(() => useDownloadBackupFile(), {
+    } = renderHook(() => useDownloadBackupFile("0.13.0"), {
       store,
     });
 
@@ -194,9 +196,16 @@ describe("useDownloadBackupFile", () => {
     const data = JSON.parse(decodeURIComponent(href.replace("data:text/json;charset=utf-8,", "")));
 
     expect(data).toEqual({
-      "persist:accounts": backup["persist:accounts"],
-      "persist:root": backup["persist:root"],
+      version: BACKUP_FORMAT_VERSION,
+      createdAt: expect.any(String),
+      appVersion: "0.13.0",
+      "persist:accounts": expect.any(String),
+      "persist:root": expect.any(String),
     });
+    expect(JSON.parse(data["persist:accounts"])).toEqual(
+      JSON.parse(backup["persist:accounts"])
+    );
+    expect(JSON.parse(data["persist:root"])).toEqual(JSON.parse(backup["persist:root"]));
   });
 
   it("flushes persistence before reading the storage", async () => {
@@ -205,7 +214,7 @@ describe("useDownloadBackupFile", () => {
 
     const {
       result: { current: downloadBackupFile },
-    } = renderHook(() => useDownloadBackupFile(flush), { store });
+    } = renderHook(() => useDownloadBackupFile("0.13.0", flush), { store });
 
     vi.spyOn(document, "createElement").mockReturnValueOnce(linkMock as any);
 
@@ -215,5 +224,36 @@ describe("useDownloadBackupFile", () => {
     expect(flush.mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(localStorage.getItem).mock.invocationCallOrder[0]
     );
+  });
+
+  it("prunes cached slices and persistence metadata from the payload", () => {
+    localStorage.setItem(
+      "persist:accounts",
+      JSON.stringify({ items: "[]", seedPhrases: "{}", _persist: "{}" })
+    );
+    localStorage.setItem(
+      "persist:root",
+      JSON.stringify({
+        assets: "big",
+        tokens: "big",
+        errors: "log",
+        protocolSettings: "{}",
+        session: "{}",
+        _persist: "{}",
+        multisigs: "keep",
+        networks: "keep",
+      })
+    );
+
+    const result = makeVersionedBackup("0.13.0");
+
+    expect(JSON.parse(result["persist:accounts"]!)).toEqual({
+      items: "[]",
+      seedPhrases: "{}",
+    });
+    expect(JSON.parse(result["persist:root"]!)).toEqual({
+      multisigs: "keep",
+      networks: "keep",
+    });
   });
 });

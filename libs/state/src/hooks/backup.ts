@@ -5,9 +5,46 @@ import { type AccountsState } from "../slices";
 const INVALID_BACKUP_ERROR = "Invalid backup file.";
 const NO_SUPPORTED_ACCOUNTS_ERROR = "The backup does not contain any supported accounts.";
 
+export const BACKUP_FORMAT_VERSION = 3;
+
 export type Backup = {
   "persist:accounts": string;
   "persist:root": string;
+};
+
+export type VersionedBackup = {
+  version: number;
+  createdAt: string;
+  appVersion: string;
+  "persist:accounts": string | null;
+  "persist:root": string | null;
+};
+
+const PRUNED_KEYS: Record<"accounts" | "root", readonly string[]> = {
+  accounts: ["_persist", "password"],
+  root: ["assets", "tokens", "errors", "protocolSettings", "session", "_persist"],
+};
+
+const prunePersistedValue = (raw: string | null, keys: readonly string[]) => {
+  if (raw === null) {
+    return null;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isObject(parsed)) {
+      return raw;
+    }
+
+    const pruned: Record<string, unknown> = { ...parsed };
+    for (const key of keys) {
+      delete pruned[key];
+    }
+
+    return JSON.stringify(pruned);
+  } catch {
+    return raw;
+  }
 };
 
 export type AccountsBackup = Record<keyof AccountsState, string>;
@@ -143,18 +180,27 @@ export const restoreBackupFile = (backup: Backup) => {
   localStorage.removeItem("user_requirements_nonce");
 };
 
+export const makeVersionedBackup = (
+  appVersion: string,
+  createdAt = new Date()
+): VersionedBackup => ({
+  version: BACKUP_FORMAT_VERSION,
+  createdAt: createdAt.toISOString(),
+  appVersion,
+  "persist:accounts": prunePersistedValue(
+    localStorage.getItem("persist:accounts"),
+    PRUNED_KEYS.accounts
+  ),
+  "persist:root": prunePersistedValue(localStorage.getItem("persist:root"), PRUNED_KEYS.root),
+});
+
 export const useDownloadBackupFile =
-  (flush?: () => Promise<void>) => async () => {
+  (appVersion: string, flush?: () => Promise<void>) => async () => {
     // Redux-persist writes with throttling. Flush before reading localStorage so
     // the backup always contains the latest accounts.
     await flush?.();
 
-    const storage = {
-      "persist:accounts": localStorage.getItem("persist:accounts"),
-      "persist:root": localStorage.getItem("persist:root"),
-    };
-
-    const rawBackup = JSON.stringify(storage);
+    const rawBackup = JSON.stringify(makeVersionedBackup(appVersion));
 
     const link = document.createElement("a");
 

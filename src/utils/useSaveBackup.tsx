@@ -1,12 +1,14 @@
 import { useDownloadBackupFile } from "@amami/state";
 import { Dialog, Portal, useDisclosure } from "@amami/components";
 
+import { version as appVersion } from "../../package.json";
+
 import { persistor } from "./persistor";
 import { MasterPassword } from "../components/Onboarding/masterPassword/MasterPassword";
 
 export const useSaveBackup = () => {
   const { open, onClose, onOpen } = useDisclosure();
-  const downloadBackupFile = useDownloadBackupFile(() => persistor.flush());
+  const downloadBackupFile = useDownloadBackupFile(appVersion, () => persistor.flush());
 
   return {
     content: (
