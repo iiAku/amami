@@ -1,16 +1,15 @@
 import { type ApproveOrExecute, type EstimatedAccountOperations, type MultisigAccount, totalFee } from "@amami/core";
 import { Dialog } from "@amami/components";
 import { useSelectedNetwork } from "@amami/state";
+import { prettyTezAmount } from "@amami/tezos";
 import { capitalize } from "@amami/utils";
 
 import { type PropsWithChildren } from "react";
 
 import { MultisigDecodedOperations } from "../../AccountDrawer/AssetsPanel/MultisigPendingOperations/MultisigDecodedOperations";
-import { AddressTile } from "../../AddressTile/AddressTile";
-import { FormLabel } from "../../FormLabel";
-import { FormPageHeader } from "../FormPageHeader";
-import { SignPageFee } from "../SignPageFee";
-import { subTitle } from "../SignPageHeader";
+import { AddressField } from "../AddressField";
+import { DetailRow } from "../../DetailRow";
+import { SignPageHeader } from "../SignPageHeader";
 
 export const MultisigApproveOrExecuteModalBody = ({
   actionType,
@@ -35,46 +34,53 @@ export const MultisigApproveOrExecuteModalBody = ({
 
   return (
     <>
-      <FormPageHeader subTitle={subTitle(operation.signer)} title={title} />
+      <SignPageHeader
+        mode="single"
+        network={network}
+        operationsType={operation.type}
+        signer={operation.signer}
+        title={title}
+      />
       <Dialog.Body className="flex-1 overflow-y-auto min-block-0">
-        <FormLabel>Multisig</FormLabel>
-        <AddressTile address={multisig.address} />
-
-        <div className="my-3 flex flex-col gap-2 px-1">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-450">Action</p>
-            <p className="text-sm text-gray-400" data-testid="action">
-              {capitalize(actionType)}
-            </p>
-          </div>
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-450">Operation ID</p>
-            <p className="text-sm text-gray-400" data-testid="operation-id">
-              {operationId}
-            </p>
-          </div>
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-450">Network</p>
-            <p className="text-sm text-gray-400" data-testid="network">
-              {capitalize(network.name)}
-            </p>
-          </div>
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-450">Transactions</p>
-            <p className="text-sm text-gray-400" data-testid="transaction-length">
-              {transactionCount}
-            </p>
-          </div>
-          <div className="flex justify-end">
-            <SignPageFee fee={totalFee(operation.estimates, operation.revealEstimate)} />
-          </div>
+        <div className="mbs-2">
+          <AddressField address={multisig.address} label="Multisig" />
         </div>
 
-        <FormLabel className="mbs-6">Signer</FormLabel>
-        <AddressTile address={operation.signer.address} />
+        <div className="mbs-5">
+          <DetailRow
+            data-testid="action"
+            label="Action"
+            value={<span className="font-mono">{capitalize(actionType)}</span>}
+          />
+          <DetailRow
+            data-testid="operation-id"
+            label="Operation ID"
+            value={<span className="font-mono">{operationId}</span>}
+          />
+          <DetailRow
+            data-testid="transaction-length"
+            label="Transactions"
+            value={<span className="font-mono">{transactionCount}</span>}
+          />
+          <DetailRow
+            className="border-transparent"
+            label="Fee"
+            value={
+              <span className="font-mono" data-testid="fee">
+                {prettyTezAmount(totalFee(operation.estimates, operation.revealEstimate))}
+              </span>
+            }
+          />
+        </div>
 
-        <FormLabel className="mbs-6">Proposed operations</FormLabel>
-        <MultisigDecodedOperations rawMichelson={rawActions} sender={multisig} />
+        <div className="mbs-5">
+          <AddressField address={operation.signer.address} label="Signer" />
+        </div>
+
+        <div className="mbs-5">
+          <p className="mbe-1 font-mono text-xs text-gray-400">Proposed operations</p>
+          <MultisigDecodedOperations rawMichelson={rawActions} sender={multisig} />
+        </div>
 
         {children}
       </Dialog.Body>

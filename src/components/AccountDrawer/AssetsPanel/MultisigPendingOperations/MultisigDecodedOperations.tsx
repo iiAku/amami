@@ -1,9 +1,9 @@
 import { type MultisigAccount } from "@amami/core";
 import { UnrecognizedMichelsonError, parseRawMichelson } from "@amami/multisig";
-import { Accordion, Separator } from "@amami/components";
+import { Accordion } from "@amami/components";
 
 import { MultisigDecodedOperation } from "./MultisigDecodedOperation";
-import { JsValueWrap } from "../../JsValueWrap";
+import { JsonBlock } from "../../JsonBlock";
 
 type ParsedOperations =
   | { status: "success"; operations: ReturnType<typeof parseRawMichelson> }
@@ -37,7 +37,7 @@ export const MultisigDecodedOperations = ({
 
   if (parsed.status === "error") {
     return (
-      <div className="rounded-lg bg-gray-900 p-2.5 block-12.5">
+      <div className="rounded-md bg-orange/10 p-3 text-sm text-orange-light">
         Invalid michelson code: {parsed.message}
       </div>
     );
@@ -46,16 +46,14 @@ export const MultisigDecodedOperations = ({
   const { operations } = parsed;
 
   return (
-    <div className="rounded-lg bg-gray-900">
+    <div className="flex flex-col">
       {operations.map((operation, i) => (
         // it is safe to use index here because the array is static
         <div
-          className="px-3.75 pbs-2.5 inline-full"
+          className={i < operations.length - 1 ? "border-be border-gray-800 pbe-3" : undefined}
           key={i}
-          style={{ paddingBottom: i < operations.length - 1 ? 0 : "15px" }}
         >
           <MultisigDecodedOperation operation={operation} />
-          {i < operations.length - 1 && <Separator className="mbs-3.75" />}
         </div>
       ))}
     </div>
@@ -63,21 +61,31 @@ export const MultisigDecodedOperations = ({
 };
 
 const UnrecognizedOperation = ({ rawMichelson }: { rawMichelson: string }) => (
-  <Accordion.Root className="
-    mbe-2 rounded-lg border-gray-900 bg-gray-900 inline-full
-  " collapsible>
-    <Accordion.Item value="item-0">
-      <Accordion.ItemTrigger>
+  <Accordion.Root collapsible>
+    <Accordion.Item className="border-be border-gray-700" value="item-0">
+      <Accordion.ItemTrigger className="
+        group px-0 py-3
+        focus-visible:outline-2 focus-visible:outline-green
+      ">
         <h2 className="
-          mbs-1.5 flex-1 text-start text-base font-semibold block-7.5
+          flex-1 text-start text-xs font-semibold tracking-[0.08em] text-gray-400
+          uppercase transition-colors
+          group-hover:text-white
         ">
           Unrecognized operation
         </h2>
         <Accordion.ItemIndicator />
       </Accordion.ItemTrigger>
-      <Accordion.ItemContent className="overflow-y-scroll pbe-3 block-100">
-        <Accordion.ItemBody>
-          <JsValueWrap space={1} value={JSON.parse(rawMichelson)} />
+      <Accordion.ItemContent>
+        <Accordion.ItemBody className="pbe-3">
+          <JsonBlock
+            className="
+              overflow-y-auto border-s-2 border-gray-700 ps-3 text-gray-300
+              max-block-100
+            "
+            space={1}
+            value={JSON.parse(rawMichelson)}
+          />
         </Accordion.ItemBody>
       </Accordion.ItemContent>
     </Accordion.Item>

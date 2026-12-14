@@ -68,7 +68,7 @@ export const MultisigSignerTile = ({
           signer={signer}
           transactionCount={transactionCount}
         />,
-        { size: "xl" }
+        { size: "md" }
       );
     });
 
