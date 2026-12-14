@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.13.0](https://github.com/melon-dog/amami/compare/v0.12.0...v0.13.0) (2026-12-14)
+
+
+### Features
+
+* **accounts:** cache per-account tez and staked amounts ([20db248](https://github.com/melon-dog/amami/commit/20db248e6457920aac3c45ca800be03dfd387a2404731570a99f11f177e1e7b5))
+* **accounts:** cache the nft preview count per account ([80ab9b9](https://github.com/melon-dog/amami/commit/80ab9b985e80a168d6827f0d17834d19d61a92482bee98d889d7a39fc22138bd))
+* **sidebar:** cache the last shown balances per network ([b8f6c59](https://github.com/melon-dog/amami/commit/b8f6c5983435dca03a5d045d5dcb185b84e43225e0189bae24d54b3b8b663b36))
+
+
+### Bug Fixes
+
+* **accounts-filter:** close the menu after selecting in exclusive mode ([52b3260](https://github.com/melon-dog/amami/commit/52b3260b93a42dee468bdb6fc663d98d5a1351cdd314bfcd1fbef50908e47920))
+* **accounts:** show 0 tez for empty or unrevealed accounts ([6d028bf](https://github.com/melon-dog/amami/commit/6d028bf7fa05c43b1b80e4c6a918283cb40b78cf4c98ade1154dee32bef846ed))
+* **sidebar:** animate the staked block and match its skeleton geometry ([824ec11](https://github.com/melon-dog/amami/commit/824ec11d036e8070a5f10efdc3b36e584e51cf06fae9a0819c526638521bd897))
+* **sidebar:** hide the staked total when it is zero and show 0 for empty balances ([0281f9c](https://github.com/melon-dog/amami/commit/0281f9cc06067fa3739a1442f3ad232d68c29cd09ad517b0d355948d4cde9882))
+
+
+### Refactors
+
+* **ui:** align the staking and delegation sign pages with send ([a20e8ba](https://github.com/melon-dog/amami/commit/a20e8ba68e4329433dc698f66789be57a127b8c0381c5c1754257394967979ef))
+* **ui:** flatten the pending unstake requests ([78af6e4](https://github.com/melon-dog/amami/commit/78af6e466c40fba7b96d795c13d42ad07374a72cdd7d6d290e5db7d3fbe2d6a0))
+* **ui:** modernize the delegate and stake notices ([19b1216](https://github.com/melon-dog/amami/commit/19b12166aa1396970a62601ef9ff678d8923215c3dc567e00353b45b2818dbae))
+* **ui:** modernize the delegation and staking form pages ([3fe54a5](https://github.com/melon-dog/amami/commit/3fe54a5c7cbdb30748a7dff3e30dad8c505e799ada1ffcc9094a0c6fb81307c0))
+* **ui:** modernize the multisig approve and execute modal ([93b9e7a](https://github.com/melon-dog/amami/commit/93b9e7a11992dcbfd8ef80fe1746bab21d64630fc1bf5ccbbf2a7244a53551ca))
+
 ## [0.12.0](https://github.com/melon-dog/amami/compare/v0.11.0...v0.12.0) (2026-12-13)
 
 
