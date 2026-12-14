@@ -1,5 +1,6 @@
 import { mockMnemonicAccount } from "@amami/core";
 import {
+  BACKUP_PASSWORD_REQUIRED_ERROR,
   type Backup,
   addTestAccount,
   makeStore,
@@ -75,7 +76,7 @@ describe("<RestoreBackupFile />", () => {
   });
 
   it("applies the backup, shows success and reloads the app", async () => {
-    vi.mocked(parseBackupFile).mockReturnValue(preparedBackup);
+    vi.mocked(parseBackupFile).mockResolvedValue(preparedBackup);
 
     render(<RestoreBackupFile />);
     await submitBackup();
@@ -93,7 +94,7 @@ describe("<RestoreBackupFile />", () => {
   });
 
   it("resumes persistence and shows an error when the backup cannot be applied", async () => {
-    vi.mocked(parseBackupFile).mockReturnValue(preparedBackup);
+    vi.mocked(parseBackupFile).mockResolvedValue(preparedBackup);
     vi.mocked(restoreBackupFile).mockImplementation(() => {
       throw new Error("restore failed");
     });
@@ -108,9 +109,9 @@ describe("<RestoreBackupFile />", () => {
   });
 
   it("does not pause persistence when the backup is invalid", async () => {
-    vi.mocked(parseBackupFile).mockImplementation(() => {
-      throw new CustomError("This backup was created by an older version and is no longer supported.");
-    });
+    vi.mocked(parseBackupFile).mockRejectedValue(
+      new CustomError("This backup was created by an older version and is no longer supported.")
+    );
 
     render(<RestoreBackupFile />);
     await submitBackup();
@@ -120,10 +121,36 @@ describe("<RestoreBackupFile />", () => {
     expect(reloadApp).not.toHaveBeenCalled();
   });
 
+  it("asks for the backup password when the file is encrypted", async () => {
+    vi.mocked(parseBackupFile)
+      .mockRejectedValueOnce(new CustomError(BACKUP_PASSWORD_REQUIRED_ERROR))
+      .mockResolvedValueOnce(preparedBackup);
+
+    render(<RestoreBackupFile />);
+    await submitBackup();
+
+    const passwordInput = await screen.findByTestId("backup-password-input");
+    const user = userEvent.setup();
+    await act(async () => {
+      await user.type(passwordInput, "secret");
+    });
+
+    const form = passwordInput.closest("form");
+    if (!form) {
+      throw new Error("Form not found");
+    }
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => expect(restoreBackupFile).toHaveBeenCalledWith(preparedBackup));
+    expect(parseBackupFile).toHaveBeenLastCalledWith(expect.any(String), "secret");
+  });
+
   it("asks for confirmation before replacing an existing wallet", async () => {
     const store = makeStore();
     addTestAccount(store, mockMnemonicAccount(0));
-    vi.mocked(parseBackupFile).mockReturnValue(preparedBackup);
+    vi.mocked(parseBackupFile).mockResolvedValue(preparedBackup);
 
     render(<RestoreBackupFile />, { store });
     await submitBackup();

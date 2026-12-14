@@ -1,7 +1,10 @@
+import { CURRENT_KDF, type EncryptedData, decrypt, encrypt } from "@amami/crypto";
 import { mockLedgerAccount, mockMnemonicAccount } from "@amami/core";
+import { amamiBackup, recoveredPhrases } from "@amami/test-utils";
 
 import {
   BACKUP_FORMAT_VERSION,
+  BACKUP_PASSWORD_REQUIRED_ERROR,
   makeVersionedBackup,
   parseBackupFile,
   prepareBackup,
@@ -121,16 +124,84 @@ describe("prepareBackup", () => {
 });
 
 describe("parseBackupFile", () => {
-  it("rejects invalid JSON", () => {
-    expect(() => parseBackupFile("not-json")).toThrow("Invalid backup file.");
+  it("rejects invalid JSON", async () => {
+    await expect(parseBackupFile("not-json")).rejects.toThrow("Invalid backup file.");
   });
 
-  it("parses and prepares a valid backup", () => {
-    const prepared = parseBackupFile(JSON.stringify(backup));
+  it("parses and prepares a valid backup", async () => {
+    const prepared = await parseBackupFile(JSON.stringify(backup));
 
-    expect(prepared["persist:accounts"]).toEqual(
-      prepareBackup(backup)["persist:accounts"]
+    expect(prepared["persist:accounts"]).toEqual(prepareBackup(backup)["persist:accounts"]);
+  });
+
+  it("accepts a version 3 backup", async () => {
+    const v3 = { version: 3, createdAt: "2026-12-14T00:00:00.000Z", appVersion: "0.13.0", ...backup };
+    const prepared = await parseBackupFile(JSON.stringify(v3));
+
+    expect(prepared["persist:accounts"]).toEqual(prepareBackup(backup)["persist:accounts"]);
+  });
+});
+
+describe("parseBackupFile legacy encrypted formats", () => {
+  it("asks for a password on an encrypted whole-file backup", async () => {
+    const encrypted = await encrypt(JSON.stringify(backup), "password");
+
+    await expect(parseBackupFile(JSON.stringify(encrypted))).rejects.toThrow(
+      BACKUP_PASSWORD_REQUIRED_ERROR
     );
+  });
+
+  it("restores an encrypted whole-file backup", async () => {
+    const encrypted = await encrypt(JSON.stringify(backup), "password");
+    const prepared = await parseBackupFile(JSON.stringify(encrypted), "password");
+
+    expect(prepared["persist:accounts"]).toEqual(prepareBackup(backup)["persist:accounts"]);
+  });
+
+  it("rejects an encrypted whole-file backup with a wrong password", async () => {
+    const encrypted = await encrypt(JSON.stringify(backup), "password");
+
+    await expect(parseBackupFile(JSON.stringify(encrypted), "wrong")).rejects.toThrow(
+      "Invalid password"
+    );
+  });
+
+  it("accepts a payload that only contains the accounts state", async () => {
+    const accountsState = JSON.parse(backup["persist:accounts"]);
+    const encrypted = await encrypt(JSON.stringify(accountsState), "password");
+    const prepared = await parseBackupFile(JSON.stringify(encrypted), "password");
+
+    expect(JSON.parse(prepared["persist:accounts"]).items).toEqual(accountsState.items);
+  });
+
+  it("asks for a password on a v1 backup", async () => {
+    await expect(parseBackupFile(JSON.stringify(amamiBackup))).rejects.toThrow(
+      BACKUP_PASSWORD_REQUIRED_ERROR
+    );
+  });
+
+  it("restores v1 recovery phrases as mnemonic accounts", async () => {
+    const prepared = await parseBackupFile(JSON.stringify(amamiBackup), "password");
+    const accounts = JSON.parse(prepared["persist:accounts"]);
+    const items = JSON.parse(accounts.items);
+    const seedPhrases = JSON.parse(accounts.seedPhrases) as Record<string, EncryptedData>;
+
+    expect(items).toHaveLength(2);
+    expect(items.map((item: any) => item.address.pkh)).toEqual([
+      "tz1TgP2ytShbnaAAc9DLKfHGLsWTgev7HTaF",
+      "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3",
+    ]);
+    expect(items.map((item: any) => item.derivationPathTemplate)).toEqual([
+      "44'/1729'/?'/0'",
+      "44'/1729'/?'/0'",
+    ]);
+    expect(items.every((item: any) => item.type === "mnemonic" && item.isVerified)).toBe(true);
+    expect(items.every((item: any) => seedPhrases[item.seedFingerPrint])).toBe(true);
+
+    const stored = Object.values(seedPhrases);
+    expect(stored[0].kdf).toEqual(CURRENT_KDF);
+    await expect(decrypt(stored[0], "password")).resolves.toEqual(recoveredPhrases[0]);
+    await expect(decrypt(stored[1], "password")).resolves.toEqual(recoveredPhrases[1]);
   });
 });
 

@@ -1,9 +1,18 @@
+import { type AmamiV1Backup, type EncryptedData, decrypt, encrypt } from "@amami/crypto";
+import { derivePublicKeyPair, generateHash, makeDerivationPath } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 
 import { type AccountsState } from "../slices";
 
 const INVALID_BACKUP_ERROR = "Invalid backup file.";
 const NO_SUPPORTED_ACCOUNTS_ERROR = "The backup does not contain any supported accounts.";
+export const BACKUP_PASSWORD_REQUIRED_ERROR =
+  "This backup is encrypted. Enter its password to restore it.";
+
+const V1_DEFAULT_TEMPLATE = "44'/1729'/?'/0'";
+
+const normalizeV1Template = (template?: string) =>
+  (template ?? V1_DEFAULT_TEMPLATE).replace(/^m\//, "");
 
 export const BACKUP_FORMAT_VERSION = 3;
 
@@ -157,12 +166,112 @@ export const prepareBackup = (backup: unknown): Backup => {
   };
 };
 
-export const parseBackupFile = (content: string): Backup => {
+const isEncryptedBackup = (value: Record<string, unknown>) =>
+  typeof value.iv === "string" && typeof value.salt === "string" && typeof value.data === "string";
+
+const isV1Backup = (value: Record<string, unknown>) =>
+  Array.isArray(value.recoveryPhrases) && Array.isArray(value.derivationPaths);
+
+/**
+ * Restores the old whole-file encrypted format (`{ iv, salt, data }`).
+ * The decrypted payload is usually a flat backup; some versions stored only
+ * the accounts state, which is wrapped as a backup without a root slice.
+ */
+const restoreEncryptedBackup = async (
+  encrypted: EncryptedData,
+  password: string
+): Promise<Backup> => {
+  const decrypted = await decrypt(encrypted, password);
+
+  let inner: unknown;
+  try {
+    inner = JSON.parse(decrypted);
+  } catch {
+    return invalidBackup();
+  }
+  if (!isObject(inner)) {
+    return invalidBackup();
+  }
+
+  if ("persist:accounts" in inner || "persist:root" in inner) {
+    return prepareBackup(inner);
+  }
+
+  return prepareBackup({
+    "persist:accounts": JSON.stringify(inner),
+    "persist:root": "{}",
+  });
+};
+
+/**
+ * Restores a V1 backup (`{ version: "1.0", derivationPaths, recoveryPhrases }`):
+ * every recovery phrase becomes the account 0 of its derivation template.
+ */
+const restoreV1Backup = async (backup: AmamiV1Backup, password: string): Promise<Backup> => {
+  const items: Record<string, unknown>[] = [];
+  const seedPhrases: Record<string, EncryptedData> = {};
+
+  for (const [index, encrypted] of backup.recoveryPhrases.entries()) {
+    const mnemonic = await decrypt(encrypted, password, "V1");
+    const derivationPathTemplate = normalizeV1Template(
+      backup.derivationPaths[index] ?? backup.derivationPaths[0]
+    );
+    const derivationPath = makeDerivationPath(derivationPathTemplate, 0);
+    const { pk, pkh } = await derivePublicKeyPair(mnemonic, derivationPath, "ed25519");
+    const seedFingerPrint = generateHash();
+
+    seedPhrases[seedFingerPrint] = await encrypt(mnemonic, password);
+    items.push({
+      type: "mnemonic",
+      curve: "ed25519",
+      pk,
+      address: { type: "implicit", pkh },
+      derivationPath,
+      derivationPathTemplate,
+      seedFingerPrint,
+      label: `Restored account ${index}`,
+      isVerified: true,
+    });
+  }
+
+  if (items.length === 0) {
+    throw new CustomError(NO_SUPPORTED_ACCOUNTS_ERROR);
+  }
+
+  return prepareBackup({
+    "persist:accounts": JSON.stringify({
+      items: JSON.stringify(items),
+      seedPhrases: JSON.stringify(seedPhrases),
+    }),
+    "persist:root": "{}",
+  });
+};
+
+export const parseBackupFile = async (content: string, password?: string): Promise<Backup> => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
   } catch {
     return invalidBackup();
+  }
+  if (!isObject(parsed)) {
+    return invalidBackup();
+  }
+
+  if (isV1Backup(parsed)) {
+    if (!password) {
+      throw new CustomError(BACKUP_PASSWORD_REQUIRED_ERROR);
+    }
+
+    return restoreV1Backup(parsed as unknown as AmamiV1Backup, password);
+  }
+
+  if (isEncryptedBackup(parsed)) {
+    if (!password) {
+      throw new CustomError(BACKUP_PASSWORD_REQUIRED_ERROR);
+    }
+
+    return restoreEncryptedBackup(parsed as unknown as EncryptedData, password);
   }
 
   return prepareBackup(parsed);
