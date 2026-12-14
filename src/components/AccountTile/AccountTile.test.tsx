@@ -20,6 +20,8 @@ import { act, fireEvent, render, screen, userEvent } from "../../mocks/testUtils
 
 const THUMBNAIL_CID = "QmYmJEVEeMF32gGWhcYhZtQv6oYkFherg55DttuVh2y379";
 
+beforeEach(() => localStorage.clear());
+
 const withThumbnail = (balance: RawTzktTokenBalance) => {
   balance.token.metadata.thumbnailUri = `ipfs://${THUMBNAIL_CID}`;
   return balance;

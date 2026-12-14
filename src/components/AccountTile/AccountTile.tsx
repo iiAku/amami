@@ -1,9 +1,9 @@
-import { Separator, useAddressKind } from "@amami/components";
+import { Separator, Skeleton, useAddressKind } from "@amami/components";
 import { type Account, type NFTBalance, fullId, sortedByLastUpdate } from "@amami/core";
-import { useAccountNfts } from "@amami/state";
+import { useAccountNfts, useIsAssetsInitialized, useSelectedNetwork } from "@amami/state";
 import { formatPkh } from "@amami/tezos";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { AccountTileBalances } from "./AccountTileBalances";
@@ -16,6 +16,10 @@ import { AccountTileIcon } from "./AccountTileIcon";
 import { AccountTileNFT } from "./AccountTileNFT";
 import { hasNFTPreviewMedia } from "./nftThumbnail";
 import { color as identiconColor } from "../Identicon";
+import {
+  readCachedNftPreviewCount,
+  writeCachedNftPreviewCount,
+} from "../../utils/cached-nft-preview-counts";
 
 export { AccountTileBase, type IconGradientOptions, gradientFromColor };
 
@@ -66,6 +70,8 @@ export const AccountTile = memo(function AccountTile({
   const pkh = account.address.pkh;
   const addressKind = useAddressKind(account.address);
   const nfts = sortedByLastUpdate(useAccountNfts(pkh));
+  const network = useSelectedNetwork();
+  const isInitialized = useIsAssetsInitialized();
   const [hiddenNFTs, setHiddenNFTs] = useState<string[]>([]);
 
   const previewableNFTs = nfts.filter(hasNFTPreviewMedia);
@@ -73,6 +79,20 @@ export const AccountTile = memo(function AccountTile({
     .slice(0, MAX_PREVIEW_NFTS)
     .filter(nft => !hiddenNFTs.includes(fullId(nft)));
   const hasMoreNFTs = nfts.length > MAX_PREVIEW_NFTS;
+
+  // While the NFTs load, keep the row height with the last known count.
+  const cachedPreviewCount = useMemo(
+    () => readCachedNftPreviewCount(network.name, pkh),
+    [network.name, pkh]
+  );
+  const previewCount =
+    previewNFTs.length > 0 ? previewNFTs.length : isInitialized ? 0 : cachedPreviewCount;
+
+  useEffect(() => {
+    if (isInitialized) {
+      writeCachedNftPreviewCount(network.name, pkh, previewNFTs.length);
+    }
+  }, [isInitialized, network.name, pkh, previewNFTs.length]);
 
   const hideNFT = (nft: NFTBalance) => {
     const nftId = fullId(nft);
@@ -119,18 +139,22 @@ export const AccountTile = memo(function AccountTile({
           <AccountTileBalances pkh={pkh} />
         </div>
       </div>
-      {previewNFTs.length > 0 && (
+      {previewCount > 0 && (
         <div className="flex flex-col" data-testid="nfts-list">
           <Separator className="mbs-4" />
           <div className="mbs-4 flex gap-1">
-            {previewNFTs.map(nft => (
-              <AccountTileNFT
-                key={fullId(nft)}
-                nft={nft}
-                owner={pkh}
-                onUnavailable={() => hideNFT(nft)}
-              />
-            ))}
+            {previewNFTs.length > 0
+              ? previewNFTs.map(nft => (
+                  <AccountTileNFT
+                    key={fullId(nft)}
+                    nft={nft}
+                    owner={pkh}
+                    onUnavailable={() => hideNFT(nft)}
+                  />
+                ))
+              : Array.from({ length: previewCount }, (_, index) => (
+                  <Skeleton className="rounded-sm block-8 inline-8" key={index} />
+                ))}
             {hasMoreNFTs && (
               <Link
                 data-testid="show-more-nfts-link"
