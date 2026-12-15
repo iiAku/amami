@@ -17,11 +17,12 @@ export const SignPage = ({
   const { operations, network, estimationFailed, isLoading, signer, form, reEstimate, onSign } =
     useSignPageHelpers(initialOperations, "batch");
   const title = headerText(operations.type, "batch");
+
   return (
     <FormProvider {...form}>
       <Dialog.Positioner>
-        <Dialog.Content>
-          <form>
+        <Dialog.Content className="flex flex-col max-block-[calc(100dvh-2rem)]">
+          <form className="flex flex-1 flex-col min-block-0">
             <BatchModalBody
               operation={operations}
               title={title}
@@ -36,7 +37,7 @@ export const SignPage = ({
               sender={operations.sender}
             />
 
-            <Dialog.Footer>
+            <Dialog.Footer className="shrink-0">
               <SignButton
                 isDisabled={estimationFailed}
                 isLoading={isLoading}

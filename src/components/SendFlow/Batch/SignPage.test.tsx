@@ -7,7 +7,7 @@ import {
 } from "@amami/core";
 import { type AmamiStore, addTestAccount, makeStore } from "@amami/state";
 import { executeParams } from "@amami/test-utils";
-import { TEZ, formatPkh } from "@amami/tezos";
+import { TEZ } from "@amami/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor, within } from "../../../mocks/testUtils";
@@ -73,7 +73,7 @@ describe("<SignPage />", () => {
       const addressTiles = screen.getAllByTestId("address-tile");
       expect(addressTiles.length).toBeGreaterThanOrEqual(2);
       expect(addressTiles[0]).toHaveTextContent(multisig.address.pkh);
-      expect(addressTiles[1]).toHaveTextContent(formatPkh(signer.address.pkh));
+      expect(addressTiles[1]).toHaveTextContent(signer.address.pkh);
       expect(screen.getByText("Signer")).toBeInTheDocument();
       expect(within(addressTiles[1]).getByText(signer.label)).toBeInTheDocument();
     });
