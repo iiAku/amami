@@ -17,7 +17,12 @@ import { MAINNET, getIPFSurl } from "@amami/tezos";
 import { multisigOperationFixture } from "@amami/multisig";
 import { type RawTzktTokenBalance } from "@amami/tzkt";
 
-import { AccountTile, accountIconGradient, contactIconGradient } from "./AccountTile";
+import {
+  AccountTile,
+  accountIconGradient,
+  contactIconGradient,
+  gradientFromColor,
+} from "./AccountTile";
 import { act, fireEvent, render, screen, userEvent } from "../../mocks/testUtils";
 
 const THUMBNAIL_CID = "QmYmJEVEeMF32gGWhcYhZtQv6oYkFherg55DttuVh2y379";
@@ -321,12 +326,20 @@ describe("pending multisig operations", () => {
 });
 
 describe("accountIconGradient", () => {
-  it("builds a valid alpha color for CSS variable based accounts", () => {
-    const gradient = accountIconGradient({ account: mockLedgerAccount(0), radius: "120px" });
+  it("builds a valid alpha color for CSS variable based colors", () => {
+    const gradient = gradientFromColor("var(--color-gray-450)", { radius: "120px" });
 
     expect(gradient).toContain("color-mix(in srgb, var(--color-gray-450) 37.65%, transparent)");
     expect(gradient).not.toContain("var(--color-gray-450)60");
     expect(gradient).toContain("var(--color-gray-900)");
+  });
+
+  it("colors every account type with its identicon color", () => {
+    const ledger = accountIconGradient({ account: mockLedgerAccount(0), radius: "120px" });
+    const multisig = accountIconGradient({ account: mockMultisigAccount(0), radius: "120px" });
+
+    expect(ledger).toMatch(/#[0-9a-f]{6}60/);
+    expect(multisig).toMatch(/#[0-9a-f]{6}60/);
   });
 
   it("keeps the hex alpha format for identicon colors", () => {

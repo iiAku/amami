@@ -24,16 +24,7 @@ export { AccountTileBase, type IconGradientOptions, gradientFromColor };
 
 const MAX_PREVIEW_NFTS = 6;
 
-const accountIconGradientColor = (account: Account) => {
-  switch (account.type) {
-    case "mnemonic":
-    case "secret_key":
-      return identiconColor(account.address.pkh);
-    case "ledger":
-    case "multisig":
-      return "var(--color-gray-450)";
-  }
-};
+const accountIconGradientColor = (account: Account) => identiconColor(account.address.pkh);
 
 export const accountIconGradient = ({
   account,
