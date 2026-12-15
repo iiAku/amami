@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.15.0](https://github.com/melon-dog/amami/compare/v0.14.1...v0.15.0) (2026-12-15)
+
+
+### Features
+
+* **accounts:** show a pending badge on multisig tiles ([ec1bbf9](https://github.com/melon-dog/amami/commit/ec1bbf9b2ddb52cb8fce210eacca029cc52a7e40443fe1877e1330abd930c374))
+
+
+### Bug Fixes
+
+* **data-polling:** avoid empty operation pages and redundant multisig scans ([7e33561](https://github.com/melon-dog/amami/commit/7e33561c439474940426e6b22c961f866fb2c38738130c692c2eb855647b25c7))
+* **earn:** disable staking actions for contract multisigs ([58eaa59](https://github.com/melon-dog/amami/commit/58eaa59380893eff47b73c81f952eabb90e935149386c0cd5aad7a18df3f8e91))
+* **earn:** show unsupported staking notice for contract multisigs ([1eff865](https://github.com/melon-dog/amami/commit/1eff8657a0ec0630a1afe29247f565fe8f8b281d8ebc9270d40f06a08f000916))
+* **home:** match the seedphrase row to the shared filter row ([e849dea](https://github.com/melon-dog/amami/commit/e849dea5995484d9426837248ad311f32574954e8e81eace76088aad91a08264))
+* **staking:** fall back to default protocol settings on custom networks ([a825df6](https://github.com/melon-dog/amami/commit/a825df6c95ea43fa15291b3385c2a67567b5c02d1e724c129c3cf0c865306c71))
+* **state:** align default protocol settings with current Tezos constants ([25c0e86](https://github.com/melon-dog/amami/commit/25c0e861fadc1403962cd92f32da2118f23b14e1400071cbb30686e582b05d56))
+* **tokens:** format token amounts without precision loss ([8d75695](https://github.com/melon-dog/amami/commit/8d75695a9e14fefec01fa9f48d98f853eb781be0fa9cdd49ed6f51363124da19))
+* **ui:** keep the delegate recipient inline and clear the execute scrollbar ([078816a](https://github.com/melon-dog/amami/commit/078816a7a2c21cb52b2bf39e0b9805001ae3e22d6b12ae54ea037fdff001c42a))
+* **ui:** keep the delegate recipient inline and clear the execute scrollbar ([0703a1a](https://github.com/melon-dog/amami/commit/0703a1a8731d392f907b1f77e9f6acb09f23e428e0d14c8412a3b57cf38c71f2))
+* **ui:** keep the delegate recipient inline and clear the execute scrollbar ([2107de7](https://github.com/melon-dog/amami/commit/2107de7c97cb465d83aec9f2bea104acd6f21ab2b0d75badabd415d142b1949f))
+
+
+### Refactors
+
+* **accounts:** overlay the ledger and multisig badges on the identicon ([bcb3516](https://github.com/melon-dog/amami/commit/bcb3516870b303321ac01bc8d6913f1e3605df9755746ce7916a64ca6452b50c))
+* **accounts:** show a pending badge on multisig tiles ([9db8612](https://github.com/melon-dog/amami/commit/9db8612f91b7d345c5d878c756ac2a01424749050a313eb6ca2483de2319cf0b))
+* **accounts:** tint every account tile with its identicon color ([eebd946](https://github.com/melon-dog/amami/commit/eebd9468ab44ecc4e862a6428060437a615dced0b85f42888f36a4c86d68ae94))
+* **ui:** flatten the multisig pending list ([8fba745](https://github.com/melon-dog/amami/commit/8fba7451cc42331bdce041aa0b36c49e4b880cd4e20a3976af7fb45d86e34602))
+
 ## [0.14.1](https://github.com/melon-dog/amami/compare/v0.14.0...v0.14.1) (2026-12-15)
 
 
