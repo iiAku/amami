@@ -30,6 +30,25 @@ export const getStakedBalance = async (
   pkh: string
 ): Promise<number> => (await getAccount(request, pkh)).stakedBalance ?? 0;
 
+export type StakingAction = {
+  action: "stake" | "unstake";
+  requestedAmount: number;
+  status: string;
+};
+
+/** Staking operations sent by the account, newest first. */
+export const getStakingActions = async (
+  request: APIRequestContext,
+  pkh: string
+): Promise<StakingAction[]> => {
+  const response = await request.get(
+    `${TZKT_API}/v1/operations/staking?sender=${pkh}&sort.desc=id&limit=50` +
+      `&select=action,requestedAmount,status`
+  );
+
+  return response.ok() ? response.json().catch(() => []) : [];
+};
+
 // The chain rejects delegating to the current delegate (`delegate.unchanged`).
 export const getBaker = async (
   request: APIRequestContext,
