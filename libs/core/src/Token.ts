@@ -141,19 +141,26 @@ export const isTokenAmountWithinBalance = (
   return amount.isFinite() && amount.isLessThanOrEqualTo(new BigNumber(token.balance));
 };
 
+// Intl.NumberFormat supports up to 100 fraction digits.
+const MAX_FORMATTER_DECIMALS = 100;
+
 export const formatTokenAmount = (amount: string, decimals = DEFAULT_TOKEN_DECIMALS): string => {
-  const realAmount = BigNumber(amount).dividedBy(BigNumber(10).pow(decimals));
-  try {
-    const formatter = new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: Number(decimals),
-    });
-    return formatter.format(realAmount.toNumber());
-  } catch (_) {
+  const rawAmount = BigNumber(amount);
+  const decimalPlaces = Number(decimals);
+
+  if (
+    !Number.isInteger(decimalPlaces) ||
+    decimalPlaces < 0 ||
+    decimalPlaces > MAX_FORMATTER_DECIMALS
+  ) {
     console.warn(`Can't format token amount with decimals = ${decimals}`);
     // there are tokens with decimals > 1000 which is not supported by Intl.NumberFormat
     return formatTokenAmount(amount, "0");
   }
+
+  return rawAmount
+    .shiftedBy(-decimalPlaces)
+    .toFormat([0, decimalPlaces], { groupSeparator: ",", decimalSeparator: "." });
 };
 
 // TODO: rebuild, unusable (especially with NFTs)

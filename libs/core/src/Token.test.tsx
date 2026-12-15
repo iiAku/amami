@@ -453,6 +453,30 @@ describe("formatTokenAmount", () => {
   it("does not show trailing zeros when amount is integer", () => {
     expect(formatTokenAmount("100000", "3")).toEqual("100");
   });
+
+  it("preserves precision for tokens with many decimals", () => {
+    expect(formatTokenAmount("1234567890123456789", "18")).toEqual("1.234567890123456789");
+  });
+
+  it("preserves precision for large integer amounts without decimals", () => {
+    expect(formatTokenAmount("123456789012345678901")).toEqual("123,456,789,012,345,678,901");
+  });
+
+  it("preserves precision for large amounts with decimals", () => {
+    expect(formatTokenAmount("123456789012345678901234567890", "6")).toEqual(
+      "123,456,789,012,345,678,901,234.56789"
+    );
+  });
+
+  it("preserves very small amounts beyond 20 decimals", () => {
+    expect(formatTokenAmount("123", "30")).toEqual("0.000000000000000000000000000123");
+  });
+
+  it("falls back to no decimals when decimals are unsupported", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(formatTokenAmount("123", "1000")).toEqual("123");
+    warnSpy.mockRestore();
+  });
 });
 
 describe("isTokenAmountWithinBalance", () => {
