@@ -1,5 +1,5 @@
 import { Tabs } from "@amami/components";
-import { mockMnemonicAccount, rawAccountFixture } from "@amami/core";
+import { mockMnemonicAccount, mockMultisigAccount, rawAccountFixture } from "@amami/core";
 import { useAccountRewards } from "@amami/data-polling";
 import { type AmamiStore, addTestAccount, assetsSlice, makeStore } from "@amami/state";
 import { mockImplicitAddress } from "@amami/tezos";
@@ -12,7 +12,7 @@ vi.mock("@amami/data-polling", async () => ({
   useAccountRewards: vi.fn(),
 }));
 
-const { updateAccountStates, updateBakers } = assetsSlice.actions;
+const { updateAccountStates, updateBakers, updateUnstakeRequests } = assetsSlice.actions;
 const account = mockMnemonicAccount(0);
 
 let store: AmamiStore;
@@ -177,6 +177,49 @@ describe("<EarnTab />", () => {
         await openSection("staking");
 
         expect(screen.getByRole("button", { name: "Unstake" })).toBeDisabled();
+      });
+    });
+
+    describe("contract multisig account", () => {
+      const multisig = mockMultisigAccount(0);
+      const baker = {
+        address: mockImplicitAddress(2).pkh,
+        name: "Baker name",
+        stakingBalance: 234798273,
+      };
+
+      beforeEach(() => {
+        store.dispatch(
+          updateAccountStates([
+            rawAccountFixture({
+              address: multisig.address.pkh,
+              delegate: baker,
+              stakedBalance: 1234,
+            }),
+          ])
+        );
+        store.dispatch(updateBakers([baker]));
+        store.dispatch(
+          updateUnstakeRequests([
+            {
+              amount: 123,
+              cycle: 1,
+              status: "finalizable",
+              staker: { address: multisig.address.pkh },
+            },
+          ])
+        );
+      });
+
+      it("disables staking actions and hides pending unstake requests", async () => {
+        render(<EarnTab account={multisig} />, { store });
+
+        await openSection("staking");
+
+        expect(screen.getByRole("button", { name: "Stake" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Unstake" })).toBeDisabled();
+        expect(screen.queryByText("Pending Unstake")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Finalize" })).not.toBeInTheDocument();
       });
     });
   });
