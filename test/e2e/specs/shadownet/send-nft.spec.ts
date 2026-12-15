@@ -48,25 +48,21 @@ test("sends an NFT", async ({ page, request }) => {
   await page.goto("/#/nfts");
   const nftCard = page.getByRole("button", { name: `Open ${fixtures!.nftName}` });
   await expect(nftCard).toBeVisible({ timeout: 60_000 });
-  await nftCard.click();
 
+  const recipientInput = page.getByPlaceholder("Enter address or contact name");
   const sendButton = page.getByRole("dialog").getByRole("button", { name: "Send" });
-  // The drawer re-renders while polling, so the button never stabilizes for a
-  // regular click. Dispatch it in the DOM and retry if it was detached.
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const clicked = await sendButton
-      .evaluate((element: HTMLElement) => {
-        element.click();
-
-        return true;
-      })
-      .catch(() => false);
-    if (clicked) {
-      break;
+  // The gallery and drawer re-render while polling, so a click can be swallowed
+  // and the button never stabilizes. Retry the whole interaction until the send
+  // form shows up, dispatching the drawer button directly in the DOM.
+  await expect(async () => {
+    if (!(await sendButton.isVisible())) {
+      await nftCard.click();
     }
-    await page.waitForTimeout(250);
-  }
-  await page.getByPlaceholder("Enter address or contact name").fill(recipient);
+    await sendButton.evaluate((element: HTMLElement) => element.click());
+    await expect(recipientInput).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+
+  await recipientInput.fill(recipient);
   await page.getByRole("button", { name: "Preview" }).click();
   await signOperation(page);
 

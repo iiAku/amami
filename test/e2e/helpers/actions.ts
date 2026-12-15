@@ -17,7 +17,10 @@ export const signOperation = async (
   await page.getByTestId("password").fill(PASSWORD);
   await page.getByRole("dialog").getByRole("button", { name: buttonName }).click();
 
-  await expect(page.getByRole("heading", { name: "Operation Submitted" })).toBeVisible();
+  // Estimation + injection can take >10s against a slow public RPC.
+  await expect(page.getByRole("heading", { name: "Operation Submitted" })).toBeVisible({
+    timeout: 30_000,
+  });
 };
 
 /** Closes the success dialog and returns to the home page. */
