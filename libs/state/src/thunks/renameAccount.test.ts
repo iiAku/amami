@@ -1,10 +1,8 @@
 import { type MultisigAccount, mockContractContact, mockMnemonicAccount } from "@amami/core";
 import { multisigsFixture } from "@amami/multisig";
-import { MAINNET } from "@amami/tezos";
 
 import { renameAccount } from "./renameAccount";
-import { contactsActions } from "../slices/contacts";
-import { networksActions } from "../slices/networks";
+import { contactsActions, multisigsActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccount } from "../testUtils";
 
@@ -35,9 +33,7 @@ describe("renameAccount", () => {
     });
 
     it("does nothing for existing contact name", () => {
-      store.dispatch(
-        contactsActions.upsert({ name: "contact name", pkh: "pkh", network: "undefined" })
-      );
+      store.dispatch(contactsActions.upsert({ name: "contact name", pkh: "pkh" }));
 
       store.dispatch(renameAccount(mockMnemonicAccount(0), "contact name"));
 
@@ -54,9 +50,24 @@ describe("renameAccount", () => {
       );
     });
 
-    it("check contact names across all networks", () => {
-      store.dispatch(networksActions.setCurrent(MAINNET));
-      store.dispatch(contactsActions.upsert(mockContractContact(0, "ghostnet", "contact name")));
+    it("does nothing for a multisig label stored only in labelsMap", () => {
+      store.dispatch(
+        multisigsActions.addMultisigLabel({
+          pkh: multisigsFixture[0].address.pkh,
+          label: "pending name",
+        })
+      );
+
+      store.dispatch(renameAccount(mockMnemonicAccount(0), "pending name"));
+
+      expect(store.getState().accounts.items).toEqual([
+        mockMnemonicAccount(0),
+        mockMnemonicAccount(1),
+      ]);
+    });
+
+    it("checks contact names", () => {
+      store.dispatch(contactsActions.upsert(mockContractContact(0, "contact name")));
 
       store.dispatch(renameAccount(mockMnemonicAccount(0), "contact name"));
 
@@ -99,6 +110,9 @@ describe("renameAccount", () => {
           label: i === 0 ? "new name" : `Multisig Account ${i}`,
           type: "multisig",
         }))
+      );
+      expect(store.getState().multisigs.labelsMap[multisigAccount.address.pkh]).toEqual(
+        "new name"
       );
     });
   });

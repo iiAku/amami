@@ -1,5 +1,5 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@amami/core";
-import { SHADOWNET, mockImplicitAddress } from "@amami/tezos";
+import { SHADOWNET, mockContractAddress, mockImplicitAddress } from "@amami/tezos";
 import { NetworkType } from "@tezos-x/octez.connect-wallet";
 import { produce } from "immer";
 
@@ -245,6 +245,27 @@ describe("migrations", () => {
       const state = { settings: {} };
 
       expect(mainStoreMigrations[19](state)).toEqual(state);
+    });
+
+    test("20 drops the network field from contacts", () => {
+      const implicitPkh = mockImplicitAddress(0).pkh;
+      const contractPkh = mockContractAddress(0).pkh;
+
+      expect(
+        mainStoreMigrations[20]({
+          contacts: {
+            [implicitPkh]: { name: "Implicit", pkh: implicitPkh },
+            [contractPkh]: { name: "Contract", pkh: contractPkh, network: "mainnet" },
+          },
+        })
+      ).toEqual({
+        contacts: {
+          [implicitPkh]: { name: "Implicit", pkh: implicitPkh },
+          [contractPkh]: { name: "Contract", pkh: contractPkh },
+        },
+      });
+
+      expect(mainStoreMigrations[20]({})).toEqual({});
     });
 
     test("5 and 7 tolerate a pruned root without assets", () => {

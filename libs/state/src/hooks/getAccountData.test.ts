@@ -118,7 +118,9 @@ describe("getAccountDataHooks", () => {
       const multisig = { ...mockMultisigAccount(0), signers: signers.map(s => s.address) };
 
       addTestAccounts(store, signers);
-      store.dispatch(multisigsActions.setMultisigs([multisig]));
+      store.dispatch(
+        multisigsActions.setMultisigs({ multisigs: [multisig], reservedLabels: [] })
+      );
 
       store.dispatch(
         assetsActions.updateAccountStates([

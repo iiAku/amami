@@ -12,10 +12,10 @@ type State = {
   items: MultisigAccount[];
   pendingOperations: MultisigPendingOperations;
   /**
-   * it's used for defining the label of a newly created multisig account
-   * since we fetch multisigs from TZKT we need to know the label in advance
-   * if we try to manually push the new account to the `items` array
-   * then it'll be overwritten by the fetched data
+   * Persisted labels of known multisigs, keyed by contract address, across
+   * networks. It keeps the name chosen at origination and any rename, and lets
+   * uniqueness checks see multisigs that are not in the current network's
+   * `items` yet.
    */
   labelsMap: Record<RawPkh, string>;
 };
@@ -35,19 +35,36 @@ export const multisigsSlice = createSlice({
         ...payload,
       });
     },
-    setMultisigs: (state, { payload }: { payload: Multisig[] }) => {
+    setMultisigs: (
+      state,
+      { payload }: { payload: { multisigs: Multisig[]; reservedLabels: string[] } }
+    ) => {
+      const { multisigs, reservedLabels } = payload;
       const labelsByAddress = fromPairs(
         state.items.map(multisig => [multisig.address.pkh, multisig.label])
       );
+      const usedLabels = new Set([
+        ...reservedLabels,
+        ...Object.values(state.labelsMap),
+        ...state.items.map(multisig => multisig.label),
+      ]);
 
-      state.items = payload.map((multisig, i) => ({
-        ...multisig,
-        label:
-          labelsByAddress[multisig.address.pkh] ||
-          state.labelsMap[multisig.address.pkh] ||
-          `Multisig Account ${i}`,
-        type: "multisig",
-      }));
+      state.items = multisigs.map((multisig, i) => {
+        const pkh = multisig.address.pkh;
+        let label = labelsByAddress[pkh] || state.labelsMap[pkh];
+
+        if (!label) {
+          let index = i;
+          do {
+            label = `Multisig Account ${index}`;
+            index++;
+          } while (usedLabels.has(label));
+        }
+
+        usedLabels.add(label);
+        state.labelsMap[pkh] = label;
+        return { ...multisig, label, type: "multisig" };
+      });
     },
     addMultisigLabel: (
       state,
@@ -71,6 +88,7 @@ export const multisigsSlice = createSlice({
 
       if (account) {
         account.label = newName;
+        state.labelsMap[pkh] = newName;
       }
     },
     // Does not remove multisigs itself, they will be overwritten on the next data refetch.

@@ -117,7 +117,10 @@ describe("<NameAccount />", () => {
       it("among multisig accounts sets group label", async () => {
         const user = userEvent.setup();
         store.dispatch(
-          multisigsActions.setMultisigs([mockMultisigAccount(0), mockMultisigAccount(1)])
+          multisigsActions.setMultisigs({
+            multisigs: [mockMultisigAccount(0), mockMultisigAccount(1)],
+            reservedLabels: [],
+          })
         );
         store.dispatch(renameAccount(mockMultisigAccount(0), labelBase));
         store.dispatch(renameAccount(mockMultisigAccount(1), `${labelBase} 3`));
@@ -138,10 +141,8 @@ describe("<NameAccount />", () => {
         const user = userEvent.setup();
         store.dispatch(networksActions.setCurrent(MAINNET));
         store.dispatch(contactsActions.upsert(mockImplicitContact(1, labelBase)));
-        store.dispatch(
-          contactsActions.upsert(mockContractContact(0, "ghostnet", `${labelBase} 3`))
-        );
-        store.dispatch(contactsActions.upsert(mockContractContact(2, "mainnet", `${labelBase} 7`)));
+        store.dispatch(contactsActions.upsert(mockContractContact(0, `${labelBase} 3`)));
+        store.dispatch(contactsActions.upsert(mockContractContact(2, `${labelBase} 7`)));
         render(fixture(account), { store });
 
         if (label.withNameProvided) {
@@ -179,7 +180,10 @@ describe("<NameAccount />", () => {
       it("among multisig accounts sets unique default label", async () => {
         const user = userEvent.setup();
         store.dispatch(
-          multisigsActions.setMultisigs([mockMultisigAccount(0), mockMultisigAccount(1)])
+          multisigsActions.setMultisigs({
+            multisigs: [mockMultisigAccount(0), mockMultisigAccount(1)],
+            reservedLabels: [],
+          })
         );
         store.dispatch(renameAccount(mockMultisigAccount(0), labelBase));
         store.dispatch(renameAccount(mockMultisigAccount(1), `${labelBase} 3`));
@@ -200,10 +204,8 @@ describe("<NameAccount />", () => {
         const user = userEvent.setup();
         store.dispatch(networksActions.setCurrent(MAINNET));
         store.dispatch(contactsActions.upsert(mockImplicitContact(1, labelBase)));
-        store.dispatch(
-          contactsActions.upsert(mockContractContact(0, "ghostnet", `${labelBase} 2`))
-        );
-        store.dispatch(contactsActions.upsert(mockContractContact(2, "mainnet", `${labelBase} 4`)));
+        store.dispatch(contactsActions.upsert(mockContractContact(0, `${labelBase} 2`)));
+        store.dispatch(contactsActions.upsert(mockContractContact(2, `${labelBase} 4`)));
         render(fixture(account), { store });
 
         if (label.withNameProvided) {

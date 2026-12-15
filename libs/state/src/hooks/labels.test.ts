@@ -6,10 +6,9 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
 } from "@amami/core";
-import { MAINNET } from "@amami/tezos";
 
 import { PROHIBITED_CHARACTERS, useGetNextAvailableAccountLabels, useValidateName } from "./labels";
-import { contactsActions, multisigsActions, networksActions } from "../slices";
+import { contactsActions, multisigsActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { renameAccount } from "../thunks";
@@ -74,35 +73,68 @@ describe("labelsHooks", () => {
         "Multisig Account Label",
         "Implicit Contact Label",
         "Contract Contact Label",
+        "Pending Multisig Label",
       ])("fails on reusing %s", takenName => {
         addTestAccounts(store, [
           mockLedgerAccount(0, "Ledger Account Label"),
           mockSecretKeyAccount(2, "Secret Key Account Label"),
           mockMnemonicAccount(3, { label: "Mnemonic Account Label" }),
         ]);
-        store.dispatch(multisigsActions.setMultisigs([mockMultisigAccount(4)]));
-        store.dispatch(renameAccount(mockMultisigAccount(5), "Multisig Account Label"));
+        store.dispatch(
+          multisigsActions.setMultisigs({
+            multisigs: [mockMultisigAccount(0)],
+            reservedLabels: [],
+          })
+        );
+        store.dispatch(renameAccount(mockMultisigAccount(0), "Multisig Account Label"));
         store.dispatch(
           contactsActions.upsert({
             name: "Implicit Contact Label",
             pkh: "pkh1",
-            network: "undefined",
           })
         );
         store.dispatch(
           contactsActions.upsert({
             name: "Contract Contact Label",
             pkh: "pkh2",
-            network: "ghostnet",
           })
         );
-        store.dispatch(networksActions.setCurrent(MAINNET));
+        store.dispatch(
+          multisigsActions.addMultisigLabel({
+            pkh: mockMultisigAccount(1).address.pkh,
+            label: "Pending Multisig Label",
+          })
+        );
 
         const {
           result: { current: validateName },
         } = renderHook(() => useValidateName(), { store });
 
         expect(validateName(untrimName(takenName))).toEqual(
+          "Name must be unique across all accounts and contacts"
+        );
+      });
+
+      it("fails on reusing a multisig label from another network", () => {
+        store.dispatch(
+          multisigsActions.setMultisigs({
+            multisigs: [mockMultisigAccount(0)],
+            reservedLabels: [],
+          })
+        );
+        // Simulate switching networks: the previous network's multisigs disappear from items
+        store.dispatch(
+          multisigsActions.setMultisigs({
+            multisigs: [mockMultisigAccount(1)],
+            reservedLabels: [],
+          })
+        );
+
+        const {
+          result: { current: validateName },
+        } = renderHook(() => useValidateName(), { store });
+
+        expect(validateName("Multisig Account 0")).toEqual(
           "Name must be unique across all accounts and contacts"
         );
       });
@@ -147,7 +179,10 @@ describe("labelsHooks", () => {
 
     it("among multisig accounts returns unique labels", () => {
       store.dispatch(
-        multisigsActions.setMultisigs([mockMultisigAccount(0), mockMultisigAccount(1)])
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0), mockMultisigAccount(1)],
+          reservedLabels: [],
+        })
       );
       store.dispatch(renameAccount(mockMultisigAccount(0), "Test acc 2"));
       store.dispatch(renameAccount(mockMultisigAccount(1), "Test acc 4"));
@@ -165,8 +200,8 @@ describe("labelsHooks", () => {
     });
 
     it("among all contacts returns unique labels", () => {
-      store.dispatch(contactsActions.upsert(mockContractContact(0, "mainnet", "Test acc 2")));
-      store.dispatch(contactsActions.upsert(mockContractContact(1, "ghostnet", "Test acc 4")));
+      store.dispatch(contactsActions.upsert(mockContractContact(0, "Test acc 2")));
+      store.dispatch(contactsActions.upsert(mockContractContact(1, "Test acc 4")));
       store.dispatch(contactsActions.upsert(mockImplicitContact(2, "Test acc 5")));
 
       const {
@@ -179,6 +214,21 @@ describe("labelsHooks", () => {
         "Test acc 6",
         "Test acc 7",
       ]);
+    });
+
+    it("skips labels pending in labelsMap", () => {
+      store.dispatch(
+        multisigsActions.addMultisigLabel({
+          pkh: mockMultisigAccount(0).address.pkh,
+          label: "Test acc",
+        })
+      );
+
+      const {
+        result: { current: getNextAvailableLabels },
+      } = renderHook(() => useGetNextAvailableAccountLabels(), { store });
+
+      expect(getNextAvailableLabels("Test acc", 2)).toEqual(["Test acc 2", "Test acc 3"]);
     });
   });
 });

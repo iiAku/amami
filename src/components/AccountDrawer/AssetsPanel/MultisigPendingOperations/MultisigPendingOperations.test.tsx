@@ -33,7 +33,9 @@ describe("<MultisigPendingOperations />", () => {
       ...mockMultisigAccount(0),
       pendingOperationsBigmapId: 3,
     };
-    store.dispatch(multisigsActions.setMultisigs([multisig]));
+    store.dispatch(
+      multisigsActions.setMultisigs({ multisigs: [multisig], reservedLabels: [] })
+    );
     store.dispatch(multisigsActions.setPendingOperations(multisigPendingOpsFixtures));
 
     const mockAccount: MnemonicAccount = mockMnemonicAccount(0, {

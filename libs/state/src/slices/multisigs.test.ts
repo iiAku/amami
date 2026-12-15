@@ -23,8 +23,10 @@ describe("Multisig reducer", () => {
   });
 
   describe("setMultisigs", () => {
-    it("should set new multisigs", () => {
-      store.dispatch(multisigsActions.setMultisigs(multisigsFixture));
+    it("should set new multisigs and store their labels", () => {
+      store.dispatch(
+        multisigsActions.setMultisigs({ multisigs: multisigsFixture, reservedLabels: [] })
+      );
       expect(store.getState().multisigs.items).toEqual(
         multisigsFixture.map((multisig, i) => ({
           ...multisig,
@@ -32,13 +34,22 @@ describe("Multisig reducer", () => {
           type: "multisig",
         }))
       );
+      expect(store.getState().multisigs.labelsMap).toEqual(
+        Object.fromEntries(
+          multisigsFixture.map((multisig, i) => [multisig.address.pkh, `Multisig Account ${i}`])
+        )
+      );
     });
 
     it("should set default label for new multisigs", () => {
       const oldMultisigs = [multisigsFixture[0], multisigsFixture[1]];
       const newMultisigs = multisigsFixture;
-      store.dispatch(multisigsActions.setMultisigs(oldMultisigs));
-      store.dispatch(multisigsActions.setMultisigs(newMultisigs));
+      store.dispatch(
+        multisigsActions.setMultisigs({ multisigs: oldMultisigs, reservedLabels: [] })
+      );
+      store.dispatch(
+        multisigsActions.setMultisigs({ multisigs: newMultisigs, reservedLabels: [] })
+      );
       expect(store.getState().multisigs.items).toEqual(
         newMultisigs.map((multisig, i) => ({
           ...multisig,
@@ -55,7 +66,9 @@ describe("Multisig reducer", () => {
         multisigsActions.addMultisigLabel({ pkh: multisig.address.pkh, label: "test label" })
       );
 
-      store.dispatch(multisigsActions.setMultisigs([multisig]));
+      store.dispatch(
+        multisigsActions.setMultisigs({ multisigs: [multisig], reservedLabels: [] })
+      );
 
       expect(store.getState().multisigs.items).toEqual([
         {
@@ -64,6 +77,77 @@ describe("Multisig reducer", () => {
           type: "multisig",
         },
       ]);
+    });
+
+    it("skips default labels reserved by accounts, contacts or other multisigs", () => {
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0)],
+          reservedLabels: ["Multisig Account 0"],
+        })
+      );
+
+      expect(store.getState().multisigs.items).toEqual([
+        { ...mockMultisigAccount(0), label: "Multisig Account 1", type: "multisig" },
+      ]);
+    });
+
+    it("skips default labels taken by an existing renamed multisig", () => {
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0), mockMultisigAccount(1)],
+          reservedLabels: [],
+        })
+      );
+      store.dispatch(
+        multisigsActions.setName({
+          newName: "Multisig Account 2",
+          account: mockMultisigAccount(0),
+        })
+      );
+
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0), mockMultisigAccount(1), mockMultisigAccount(2)],
+          reservedLabels: [],
+        })
+      );
+
+      expect(store.getState().multisigs.items.map(multisig => multisig.label)).toEqual([
+        "Multisig Account 2",
+        "Multisig Account 1",
+        "Multisig Account 3",
+      ]);
+    });
+
+    it("keeps renamed labels after switching networks", () => {
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0)],
+          reservedLabels: [],
+        })
+      );
+      store.dispatch(
+        multisigsActions.setName({
+          newName: "Treasury",
+          account: mockMultisigAccount(0),
+        })
+      );
+
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(1)],
+          reservedLabels: [],
+        })
+      );
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0)],
+          reservedLabels: [],
+        })
+      );
+
+      expect(store.getState().multisigs.items[0].label).toEqual("Treasury");
     });
   });
 
@@ -92,6 +176,7 @@ describe("Multisig reducer", () => {
       );
 
       expect(store.getState().multisigs.items).toEqual([{ ...account, label: "new name" }]);
+      expect(store.getState().multisigs.labelsMap[account.address.pkh]).toEqual("new name");
     });
   });
 
@@ -158,11 +243,10 @@ describe("Multisig reducer", () => {
   describe("removeMultisigsData", () => {
     beforeEach(() => {
       store.dispatch(
-        multisigsActions.setMultisigs([
-          mockMultisigAccount(0),
-          mockMultisigAccount(1),
-          mockMultisigAccount(2),
-        ])
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(0), mockMultisigAccount(1), mockMultisigAccount(2)],
+          reservedLabels: [],
+        })
       );
     });
 

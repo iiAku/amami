@@ -15,7 +15,7 @@ beforeEach(() => {
 describe("<AddressPillText />", () => {
   it("shows contact name if match is found in any network", () => {
     store.dispatch(networksActions.setCurrent(GHOSTNET));
-    store.dispatch(upsert({ name: "FA2Name", pkh: mockFA2AddressKind().pkh, network: "mainnet" }));
+    store.dispatch(upsert({ name: "FA2Name", pkh: mockFA2AddressKind().pkh }));
 
     render(<AddressPillText addressKind={mockFA2AddressKind()} showPkh={false} />, { store });
 
@@ -23,7 +23,7 @@ describe("<AddressPillText />", () => {
   });
 
   it("shows the formatted pkh with showPkh=true", () => {
-    store.dispatch(upsert({ name: "FA2Name", pkh: mockFA2AddressKind().pkh, network: "mainnet" }));
+    store.dispatch(upsert({ name: "FA2Name", pkh: mockFA2AddressKind().pkh }));
 
     render(<AddressPillText addressKind={mockFA2AddressKind()} showPkh={true} />, { store });
 

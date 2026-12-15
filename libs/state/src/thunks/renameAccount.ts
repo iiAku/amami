@@ -1,6 +1,7 @@
 import { type Account } from "@amami/core";
 import { type Action, type ThunkAction } from "@reduxjs/toolkit";
 
+import { getUsedLabels } from "../hooks/labels";
 import { accountsActions, multisigsActions } from "../slices";
 import { type RootState } from "../store";
 
@@ -11,11 +12,16 @@ export const renameAccount =
 
       const isMultisig = account.type === "multisig";
 
-      const accountNames = accounts.items.map(account => account.label);
-      const multisigNames = multisigs.items.map(multisig => multisig.label);
-      const contactNames = Object.values(contacts).map(contact => contact.name);
+      const usedLabels = getUsedLabels({
+        accountLabels: accounts.items.map(account => account.label),
+        multisigLabels: [
+          ...multisigs.items.map(multisig => multisig.label),
+          ...Object.values(multisigs.labelsMap),
+        ],
+        contactNames: Object.values(contacts).map(contact => contact.name),
+      });
 
-      if ([accountNames, multisigNames, contactNames].flat().includes(newName)) {
+      if (usedLabels.includes(newName)) {
         return;
       }
 

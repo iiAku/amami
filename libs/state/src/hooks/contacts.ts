@@ -1,27 +1,18 @@
-import { type Contact } from "@amami/core";
-import { isAddressValid, isValidImplicitPkh } from "@amami/tezos";
+import { isAddressValid } from "@amami/tezos";
+import { useMemo } from "react";
 
 import { useGetOwnedAccountSafe } from "./getAccountData";
-import { useSelectedNetwork } from "./network";
 import { useAppSelector } from "./useAppSelector";
 
 export const useAllContacts = () => useAppSelector(s => s.contacts);
 
-export const useContactsForSelectedNetwork = () => {
-  const network = useSelectedNetwork();
+export const useSortedContacts = () => {
   const allContacts = useAllContacts();
 
-  return Object.values(allContacts)
-    .filter(contact => isValidImplicitPkh(contact.pkh) || contact.network === network.name)
-    .map(contact => contact as Contact);
-};
-
-export const useSortedContacts = () => {
-  const contactsForSelectedNetwork = useContactsForSelectedNetwork();
-
-  return contactsForSelectedNetwork
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(contact => contact as Contact);
+  return useMemo(
+    () => Object.values(allContacts).sort((a, b) => a.name.localeCompare(b.name)),
+    [allContacts]
+  );
 };
 
 export const useAddressExistsInContacts = () => {

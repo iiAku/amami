@@ -1,4 +1,4 @@
-import { type StoredContactInfo, mockImplicitContact } from "@amami/core";
+import { type Contact, mockImplicitContact } from "@amami/core";
 import { type AmamiStore, contactsActions, makeStore, networksActions } from "@amami/state";
 import { GHOSTNET, mockContractAddress, mockImplicitAddress } from "@amami/tezos";
 
@@ -10,7 +10,7 @@ const contact1 = mockImplicitContact(1);
 const contact2 = mockImplicitContact(2);
 const contact3 = mockImplicitContact(3);
 
-const contacts: Record<string, StoredContactInfo> = {
+const contacts: Record<string, Contact> = {
   [contact3["pkh"]]: contact3,
   [contact2["pkh"]]: contact2,
   [contact1["pkh"]]: contact1,
@@ -101,33 +101,29 @@ describe("AddressBookView", () => {
       expect(within(row).getByTestId("identicon")).toHaveAttribute("src", logo);
     });
 
-    it("displays sorted contract contacts for current network only", () => {
+    it("displays sorted contract contacts for every network", () => {
       const contractPkh1 = mockContractAddress(0).pkh;
       const contractPkh2 = mockContractAddress(1).pkh;
       const contractPkh3 = mockContractAddress(2).pkh;
 
       store.dispatch(networksActions.setCurrent(GHOSTNET));
       store.dispatch(contactsActions.reset());
-      store.dispatch(
-        contactsActions.upsert({ name: "Label 2", pkh: contractPkh1, network: "ghostnet" })
-      );
-      store.dispatch(
-        contactsActions.upsert({ name: "Label 1", pkh: contractPkh2, network: "mainnet" })
-      );
-      store.dispatch(
-        contactsActions.upsert({ name: "Label 0", pkh: contractPkh3, network: "ghostnet" })
-      );
+      store.dispatch(contactsActions.upsert({ name: "Label 2", pkh: contractPkh1 }));
+      store.dispatch(contactsActions.upsert({ name: "Label 1", pkh: contractPkh2 }));
+      store.dispatch(contactsActions.upsert({ name: "Label 0", pkh: contractPkh3 }));
 
       render(<AddressBookView />, { store });
 
-      expect(screen.getAllByTestId("contact-row")).toHaveLength(2);
+      expect(screen.getAllByTestId("contact-row")).toHaveLength(3);
       const names = screen.getAllByTestId("contact-row-name");
       const pkhs = screen.getAllByTestId("contact-row-pkh");
 
       expect(names[0]).toHaveTextContent("Label 0");
       expect(pkhs[0]).toHaveTextContent(contractPkh3);
-      expect(names[1]).toHaveTextContent("Label 2");
-      expect(pkhs[1]).toHaveTextContent(contractPkh1);
+      expect(names[1]).toHaveTextContent("Label 1");
+      expect(pkhs[1]).toHaveTextContent(contractPkh2);
+      expect(names[2]).toHaveTextContent("Label 2");
+      expect(pkhs[2]).toHaveTextContent(contractPkh1);
     });
   });
 });

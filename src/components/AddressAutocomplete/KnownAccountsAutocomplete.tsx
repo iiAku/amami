@@ -1,4 +1,4 @@
-import { useContactsForSelectedNetwork, useVisibleAccounts } from "@amami/state";
+import { useSortedContacts, useVisibleAccounts } from "@amami/state";
 import { type FieldValues, type Path } from "react-hook-form";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";
@@ -7,7 +7,7 @@ import { type BaseProps } from "./BaseProps";
 export const KnownAccountsAutocomplete = <T extends FieldValues, U extends Path<T>>(
   props: BaseProps<T, U>
 ) => {
-  const contacts = useContactsForSelectedNetwork();
+  const contacts = useSortedContacts();
 
   const accounts = useVisibleAccounts().map(account => ({
     name: account.label,

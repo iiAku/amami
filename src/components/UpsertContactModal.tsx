@@ -1,17 +1,12 @@
 import { FormLabel } from "./FormLabel";
 import { Button, Dialog, Field, Input, useDynamicModalContext } from "@amami/components";
 import { type Contact } from "@amami/core";
-import { getNetworksForContracts } from "@amami/multisig";
 import {
   contactsActions,
   useAppDispatch,
-  useAsyncActionHandler,
-  useAvailableNetworks,
   useValidateName,
   useValidateNewContactPkh,
 } from "@amami/state";
-import { isValidContractPkh } from "@amami/tezos";
-import { CustomError } from "@amami/utils";
 
 import { type FC } from "react";
 import { useForm } from "react-hook-form";
@@ -28,33 +23,14 @@ import { FormErrorMessage } from "./FormErrorMessage";
 export const UpsertContactModal: FC<{
   contact?: Contact;
 }> = ({ contact }) => {
-  const { handleAsyncAction } = useAsyncActionHandler();
   const dispatch = useAppDispatch();
   const { onClose } = useDynamicModalContext();
-  const availableNetworks = useAvailableNetworks();
 
   // When editing existing contact, its name & pkh are known and provided to the modal.
   const isEdit = !!(contact?.pkh && contact.name);
 
-  const onSubmitContact = async (newContact: Contact) => {
-    if (isValidContractPkh(newContact.pkh)) {
-      await handleAsyncAction(async () => {
-        const contractsWithNetworks = await getNetworksForContracts(availableNetworks, [
-          newContact.pkh,
-        ]);
-        if (!contractsWithNetworks.has(newContact.pkh)) {
-          throw new CustomError(`Network not found for contract ${newContact.pkh}`);
-        }
-        dispatch(
-          contactsActions.upsert({
-            ...newContact,
-            network: contractsWithNetworks.get(newContact.pkh),
-          })
-        );
-      });
-    } else {
-      dispatch(contactsActions.upsert({ ...newContact, network: undefined }));
-    }
+  const onSubmitContact = (newContact: Contact) => {
+    dispatch(contactsActions.upsert(newContact));
     onClose();
     reset();
   };
@@ -70,7 +46,7 @@ export const UpsertContactModal: FC<{
   });
 
   const onSubmit = ({ name, pkh }: Contact) => {
-    void onSubmitContact({ name: name.trim(), pkh });
+    onSubmitContact({ name: name.trim(), pkh });
   };
 
   const validatePkh = useValidateNewContactPkh();

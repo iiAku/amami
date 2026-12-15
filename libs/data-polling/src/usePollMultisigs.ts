@@ -1,6 +1,6 @@
 import { getRelevantMultisigContracts } from "@amami/multisig";
 import {
-  multisigsActions,
+  syncMultisigs,
   useAppDispatch,
   useImplicitAccounts,
   useSelectedNetwork,
@@ -31,7 +31,7 @@ export const usePollMultisigs = () => {
   const multisigs = query.data;
 
   useEffect(() => {
-    multisigs && dispatch(multisigsActions.setMultisigs(multisigs));
+    multisigs && dispatch(syncMultisigs(multisigs));
   }, [multisigs, dispatch]);
 
   handleError(query.error);

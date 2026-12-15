@@ -1,5 +1,6 @@
+import { mockMnemonicAccount } from "@amami/core";
 import { getRelevantMultisigContracts, multisigsFixture } from "@amami/multisig";
-import { makeStore } from "@amami/state";
+import { addTestAccount, makeStore } from "@amami/state";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
@@ -23,5 +24,26 @@ describe("usePollMultisigs", () => {
     ];
 
     await waitFor(() => expect(store.getState().multisigs.items).toEqual(expected));
+    expect(store.getState().multisigs.labelsMap).toEqual(
+      Object.fromEntries(
+        multisigsFixture.map((multisig, i) => [multisig.address.pkh, expected[i].label])
+      )
+    );
+  });
+
+  it("avoids default labels used by accounts", async () => {
+    const store = makeStore();
+    addTestAccount(store, mockMnemonicAccount(0, { label: "Multisig Account 0" }));
+    vi.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
+
+    renderHook(() => usePollMultisigs(), { store });
+
+    await waitFor(() =>
+      expect(store.getState().multisigs.items.map(multisig => multisig.label)).toEqual([
+        "Multisig Account 1",
+        "Multisig Account 2",
+        "Multisig Account 3",
+      ])
+    );
   });
 });

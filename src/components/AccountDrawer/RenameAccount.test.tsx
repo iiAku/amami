@@ -67,9 +67,7 @@ describe("<RenameAccountModal />", () => {
 
     it("does not allow contact name existing in any networks", async () => {
       store.dispatch(networksActions.setCurrent(MAINNET));
-      store.dispatch(
-        contactsActions.upsert(mockContractContact(0, "ghostnet", "Existing Contact Name"))
-      );
+      store.dispatch(contactsActions.upsert(mockContractContact(0, "Existing Contact Name")));
       const account = mockMnemonicAccount(0);
       render(<RenameAccountModal account={account} />, { store });
 

@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { useAllContacts } from "./contacts";
 import { useAllAccounts } from "./getAccountData";
+import { useAppSelector } from "./useAppSelector";
 
 export const PROHIBITED_CHARACTERS = "/\\\"'<>:{}$#|`\t\r\n".split("");
 
@@ -56,9 +58,30 @@ export const useGetNextAvailableAccountLabels = () => {
   };
 };
 
-const useIsUniqueLabel = () => {
-  const accountLabels = useAllAccounts().map(account => account.label);
-  const contactNames = Object.values(useAllContacts()).map(contact => contact.name);
+export const getUsedLabels = ({
+  accountLabels,
+  multisigLabels,
+  contactNames,
+}: {
+  accountLabels: string[];
+  multisigLabels: string[];
+  contactNames: string[];
+}) => [...accountLabels, ...multisigLabels, ...contactNames];
 
-  return (label: string) => ![...accountLabels, ...contactNames].includes(label);
+const useIsUniqueLabel = () => {
+  const accounts = useAllAccounts();
+  const contacts = useAllContacts();
+  const labelsMap = useAppSelector(s => s.multisigs.labelsMap);
+
+  const labels = useMemo(
+    () =>
+      getUsedLabels({
+        accountLabels: accounts.map(account => account.label),
+        multisigLabels: Object.values(labelsMap),
+        contactNames: Object.values(contacts).map(contact => contact.name),
+      }),
+    [accounts, contacts, labelsMap]
+  );
+
+  return (label: string) => !labels.includes(label);
 };

@@ -6,12 +6,16 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
 } from "@amami/core";
-import { GHOSTNET, MAINNET, mockImplicitAddress } from "@amami/tezos";
+import {
+  GHOSTNET,
+  MAINNET,
+  mockImplicitAddress,
+  mockSmartRollupAddress,
+} from "@amami/tezos";
 
 import {
   useAddressExistsInContacts,
   useAllContacts,
-  useContactsForSelectedNetwork,
   useGetContactName,
   useSortedContacts,
   useValidateNewContactPkh,
@@ -20,8 +24,8 @@ import { contactsActions, multisigsActions, networksActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccount, renderHook } from "../testUtils";
 
-const ghostnetContact = mockContractContact(1, "ghostnet", "Ghostnet Contact");
-const mainnetContact = mockContractContact(2, "mainnet", "Mainnet Contact");
+const ghostnetContact = mockContractContact(1, "Ghostnet Contact");
+const mainnetContact = mockContractContact(2, "Mainnet Contact");
 
 const contact1 = mockImplicitContact(1);
 const contact2 = mockImplicitContact(2);
@@ -57,22 +61,9 @@ describe("contactsHooks", () => {
     });
   });
 
-  describe("useContactsForSelectedNetwork", () => {
-    it("returns contacts for current network", () => {
-      store.dispatch(networksActions.setCurrent(GHOSTNET));
-
-      const {
-        result: { current: contacts },
-      } = renderHook(() => useContactsForSelectedNetwork(), { store });
-
-      // All implicit contacts + contract contacts for current network are expected.
-      expect(contacts).toEqual([contact3, contact2, contact1, ghostnetContact]);
-    });
-  });
-
-  describe("useAllSortedContacts", () => {
-    it("returns stored contacts sorted by name for current network", () => {
-      const alphabeticallyFirstContact = mockContractContact(3, "mainnet", "AAA");
+  describe("useSortedContacts", () => {
+    it("returns all stored contacts sorted by name", () => {
+      const alphabeticallyFirstContact = mockContractContact(3, "AAA");
       store.dispatch(contactsActions.upsert(alphabeticallyFirstContact));
       store.dispatch(networksActions.setCurrent(MAINNET));
 
@@ -85,8 +76,23 @@ describe("contactsHooks", () => {
         contact1,
         contact2,
         contact3,
+        ghostnetContact,
         mainnetContact,
       ]);
+    });
+
+    it("returns the same contacts independently of the selected network", () => {
+      const {
+        result: { current: mainnetContacts },
+      } = renderHook(() => useSortedContacts(), { store });
+
+      store.dispatch(networksActions.setCurrent(GHOSTNET));
+
+      const {
+        result: { current: ghostnetContacts },
+      } = renderHook(() => useSortedContacts(), { store });
+
+      expect(ghostnetContacts).toEqual(mainnetContacts);
     });
   });
 
@@ -155,6 +161,14 @@ describe("contactsHooks", () => {
       expect(validatePkh(mockImplicitAddress(5).pkh)).toEqual(true);
     });
 
+    it("returns true for a valid smart rollup address", () => {
+      const {
+        result: { current: validatePkh },
+      } = renderHook(() => useValidateNewContactPkh(), { store });
+
+      expect(validatePkh(mockSmartRollupAddress(0).pkh)).toEqual(true);
+    });
+
     it("fails for invalid address", () => {
       const {
         result: { current: validatePkh },
@@ -184,7 +198,9 @@ describe("contactsHooks", () => {
       if (account.type !== "multisig") {
         addTestAccount(store, account);
       } else {
-        store.dispatch(multisigsActions.setMultisigs([account]));
+        store.dispatch(
+          multisigsActions.setMultisigs({ multisigs: [account], reservedLabels: [] })
+        );
       }
 
       const {

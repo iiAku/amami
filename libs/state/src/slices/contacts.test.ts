@@ -4,7 +4,7 @@ import { contactsActions } from "./contacts";
 import { type AmamiStore, makeStore } from "../store";
 const { remove } = contactsActions;
 
-const contact1 = mockContractContact(2, "mainnet", "Mainnet Contact");
+const contact1 = mockContractContact(2, "Mainnet Contact");
 const contact2 = mockImplicitContact(3, "Mainnet Contact 2");
 
 let store: AmamiStore;
@@ -25,19 +25,17 @@ describe("Contacts reducer", () => {
       [contact1["pkh"]]: {
         name: contact1["name"],
         pkh: contact1["pkh"],
-        network: "mainnet",
       },
       [contact2["pkh"]]: {
         name: contact2["name"],
         pkh: contact2["pkh"],
-        network: undefined,
       },
     });
   });
 
   it("adds new contract contacts", () => {
-    const contact1 = mockContractContact(1, "ghostnet");
-    const contact2 = mockContractContact(2, "mainnet");
+    const contact1 = mockContractContact(1);
+    const contact2 = mockContractContact(2);
 
     store.dispatch(contactsActions.upsert(contact1));
     store.dispatch(contactsActions.upsert(contact2));
@@ -46,12 +44,10 @@ describe("Contacts reducer", () => {
       [contact1["pkh"]]: {
         name: contact1["name"],
         pkh: contact1["pkh"],
-        network: "ghostnet",
       },
       [contact2["pkh"]]: {
         name: contact2["name"],
         pkh: contact2["pkh"],
-        network: "mainnet",
       },
     });
   });
@@ -79,7 +75,6 @@ describe("Contacts reducer", () => {
       contactsActions.upsert({
         name: contact2["name"],
         pkh: contact1["pkh"],
-        network: undefined,
       })
     );
 

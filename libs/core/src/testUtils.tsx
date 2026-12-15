@@ -31,7 +31,7 @@ import {
   type MultisigAccount,
   type SecretKeyAccount,
 } from "./Account";
-import { type StoredContactInfo } from "./Contact";
+import { type Contact } from "./Contact";
 import { type Delegate } from "./Delegate";
 import {
   type ContractCall,
@@ -411,20 +411,14 @@ export const mockFinalizeUnstakeOperation = (index: number): FinalizeUnstake => 
   sender: mockImplicitAddress(index),
 });
 
-export const mockImplicitContact = (index: number, label?: string): StoredContactInfo => ({
+export const mockImplicitContact = (index: number, label?: string): Contact => ({
   name: label || `Contact ${index}`,
   pkh: mockImplicitAddress(index).pkh,
-  network: undefined,
 });
 
-export const mockContractContact = (
-  index: number,
-  network: string,
-  label?: string
-): StoredContactInfo => ({
+export const mockContractContact = (index: number, label?: string): Contact => ({
   name: label || `Contact ${index}`,
   pkh: mockContractAddress(index).pkh,
-  network,
 });
 
 export const rawAccountFixture = (props?: Partial<RawTzktAccount>): RawTzktAccount => ({

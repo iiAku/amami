@@ -3,7 +3,7 @@ import { SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@amami/tezos"
 import { produce } from "immer";
 import { fromPairs, identity } from "@amami/utils";
 
-export const VERSION = 19;
+export const VERSION = 20;
 
 export const mainStoreMigrations = {
   0: (state: any) =>
@@ -141,6 +141,18 @@ export const mainStoreMigrations = {
   // EncryptedData gained optional `kdf`/`cipher` fields. Old blobs stay valid
   // without them, so no data transformation is needed.
   19: identity,
+  // Contacts are global now: drop the per-network scope saved for KT1 contacts.
+  20: (state: any) =>
+    produce(state, (draft: any) => {
+      if (!draft.contacts) {
+        return;
+      }
+
+      Object.keys(draft.contacts).forEach(pkh => {
+        const contact = draft.contacts[pkh];
+        draft.contacts[pkh] = { name: contact.name, pkh: contact.pkh ?? pkh };
+      });
+    }),
 } as any;
 
 export const accountsMigrations = {
@@ -199,4 +211,5 @@ export const accountsMigrations = {
   // EncryptedData gained optional `kdf`/`cipher` fields; legacy blobs default
   // to PBKDF2-SHA256/SHA-512 parameters, so no transformation is needed.
   19: identity,
+  20: identity,
 } as any;

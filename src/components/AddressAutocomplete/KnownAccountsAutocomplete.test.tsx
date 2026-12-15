@@ -40,11 +40,11 @@ describe("<KnownAccountsAutocomplete />", () => {
     expect(suggestions[1]).toHaveTextContent(contact2.name);
   });
 
-  it("returns contract contacts for selected network only", () => {
+  it("returns contract contacts regardless of the selected network", () => {
     store.dispatch(networksActions.setCurrent(GHOSTNET));
-    const contact1 = mockContractContact(0, "ghostnet");
-    const contact2 = mockContractContact(1, "mainnet");
-    const contact3 = mockContractContact(2, "ghostnet");
+    const contact1 = mockContractContact(0);
+    const contact2 = mockContractContact(1);
+    const contact3 = mockContractContact(2);
     store.dispatch(contactsActions.upsert(contact1));
     store.dispatch(contactsActions.upsert(contact2));
     store.dispatch(contactsActions.upsert(contact3));
@@ -61,10 +61,12 @@ describe("<KnownAccountsAutocomplete />", () => {
 
     fireEvent.focus(screen.getByLabelText("destination"));
     const suggestions = within(screen.getByTestId("suggestions-list")).queryAllByRole("heading");
-    expect(suggestions).toHaveLength(2);
+    expect(suggestions).toHaveLength(3);
     expect(suggestions[0]).toHaveAttribute("title", contact1.name);
     expect(suggestions[0]).toHaveTextContent(contact1.name);
-    expect(suggestions[1]).toHaveAttribute("title", contact3.name);
-    expect(suggestions[1]).toHaveTextContent(contact3.name);
+    expect(suggestions[1]).toHaveAttribute("title", contact2.name);
+    expect(suggestions[1]).toHaveTextContent(contact2.name);
+    expect(suggestions[2]).toHaveAttribute("title", contact3.name);
+    expect(suggestions[2]).toHaveTextContent(contact3.name);
   });
 });

@@ -44,7 +44,9 @@ describe("OperationSignerSelector", () => {
           mockImplicitAccount(2).address,
         ],
       };
-      store.dispatch(multisigsActions.setMultisigs([multisigAccount]));
+      store.dispatch(
+        multisigsActions.setMultisigs({ multisigs: [multisigAccount], reservedLabels: [] })
+      );
 
       const { result } = renderHook(
         () =>

@@ -1,7 +1,7 @@
-import { type StoredContactInfo } from "@amami/core";
+import { type Contact } from "@amami/core";
 import { createSlice } from "@reduxjs/toolkit";
 
-type State = Record<string, StoredContactInfo>;
+type State = Record<string, Contact>;
 
 export const contactsInitialState: State = {};
 
@@ -13,7 +13,7 @@ export const contactsSlice = createSlice({
     // Make sure to check that
     // - pkh is not used in accounts and other contacts
     // - the name is unique across all accounts and contacts
-    upsert: (state, { payload }: { payload: StoredContactInfo }) => {
+    upsert: (state, { payload }: { payload: Contact }) => {
       state[payload.pkh] = payload;
     },
     remove: (state, { payload }: { payload: string }) => {

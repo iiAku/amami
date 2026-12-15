@@ -189,12 +189,8 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
       );
       store.dispatch(networksActions.setCurrent(MAINNET));
       store.dispatch(contactsActions.upsert(mockImplicitContact(1, CUSTOM_LABEL)));
-      store.dispatch(
-        contactsActions.upsert(mockContractContact(0, "ghostnet", `${CUSTOM_LABEL} 4`))
-      );
-      store.dispatch(
-        contactsActions.upsert(mockContractContact(2, "mainnet", `${CUSTOM_LABEL} 5`))
-      );
+      store.dispatch(contactsActions.upsert(mockContractContact(0, `${CUSTOM_LABEL} 4`)));
+      store.dispatch(contactsActions.upsert(mockContractContact(2, `${CUSTOM_LABEL} 5`)));
       addTestAccount(store, mockSecretKeyAccount(1, `${CUSTOM_LABEL} 3`));
 
       const {

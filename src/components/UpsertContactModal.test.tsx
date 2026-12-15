@@ -1,15 +1,9 @@
 import { mockImplicitContact } from "@amami/core";
-import { getNetworksForContracts } from "@amami/multisig";
-import { type AmamiStore, contactsActions, makeStore, mockToast } from "@amami/state";
-import { mockContractAddress, mockImplicitAddress } from "@amami/tezos";
+import { type AmamiStore, contactsActions, makeStore } from "@amami/state";
+import { mockContractAddress, mockImplicitAddress, mockSmartRollupAddress } from "@amami/tezos";
 
 import { UpsertContactModal } from "./UpsertContactModal";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
-
-vi.mock("@amami/multisig", async () => ({
-  ...(await vi.importActual("@amami/multisig")),
-  getNetworksForContracts: vi.fn(),
-}));
 
 const contact1 = mockImplicitContact(1);
 const contact2 = mockImplicitContact(2);
@@ -113,8 +107,7 @@ describe("<UpsertContactModal />", () => {
         );
       });
 
-      it("fetches network for contract addresses", async () => {
-        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+      it("adds contract contact to address book", async () => {
         const user = userEvent.setup();
         render(modalComponent, { store });
 
@@ -136,38 +129,37 @@ describe("<UpsertContactModal />", () => {
             [contractPkh]: {
               name: "Test Contact",
               pkh: contractPkh,
-              network: "ghostnet",
             },
           })
         );
       });
 
-      it("shows error toast on unknown network for contract addresses", async () => {
-        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
+      it("adds smart rollup contact to address book", async () => {
         const user = userEvent.setup();
+        const rollupPkh = mockSmartRollupAddress(0).pkh;
         render(modalComponent, { store });
 
         // Set name
         const nameInput = screen.getByLabelText("Name");
         await act(() => user.clear(nameInput));
-        await act(() => user.type(nameInput, "Test Contact"));
+        await act(() => user.type(nameInput, "Test Rollup"));
         // Set address
         const addressInput = screen.getByLabelText("Address");
         await act(() => user.clear(addressInput));
-        await act(() => user.type(addressInput, contractPkh));
+        await act(() => user.type(addressInput, rollupPkh));
         // Submit
         await act(() => user.tab());
         await waitFor(() => expect(screen.getByTestId("confirmation-button")).toBeEnabled());
         await act(() => user.click(screen.getByTestId("confirmation-button")));
 
         await waitFor(() =>
-          expect(mockToast).toHaveBeenCalledWith({
-            description: `Network not found for contract ${contractPkh}`,
-            status: "error",
-            isClosable: true,
+          expect(store.getState().contacts).toEqual({
+            [rollupPkh]: {
+              name: "Test Rollup",
+              pkh: rollupPkh,
+            },
           })
         );
-        expect(store.getState().contacts).toEqual({});
       });
     });
 
@@ -240,8 +232,7 @@ describe("<UpsertContactModal />", () => {
         );
       });
 
-      it("fetches network for contract addresses", async () => {
-        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+      it("adds pre-filled contract contact to address book", async () => {
         const user = userEvent.setup();
         render(
           <UpsertContactModal
@@ -267,42 +258,9 @@ describe("<UpsertContactModal />", () => {
             [contractPkh]: {
               name: "Test Contact",
               pkh: contractPkh,
-              network: "ghostnet",
             },
           })
         );
-      });
-
-      it("shows error toast on unknown network for contract addresses", async () => {
-        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
-        const user = userEvent.setup();
-        render(
-          <UpsertContactModal
-            contact={{
-              name: "",
-              pkh: contractPkh,
-            }}
-          />,
-          { store }
-        );
-
-        // Set name
-        const nameInput = screen.getByLabelText("Name");
-        await act(() => user.clear(nameInput));
-        await act(() => user.type(nameInput, "Test Contact"));
-        // Submit
-        await act(() => user.tab());
-        await waitFor(() => expect(screen.getByTestId("confirmation-button")).toBeEnabled());
-        await act(() => user.click(screen.getByTestId("confirmation-button")));
-
-        await waitFor(() =>
-          expect(mockToast).toHaveBeenCalledWith({
-            description: `Network not found for contract ${contractPkh}`,
-            status: "error",
-            isClosable: true,
-          })
-        );
-        expect(store.getState().contacts).toEqual({});
       });
     });
   });

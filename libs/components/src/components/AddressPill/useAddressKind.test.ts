@@ -54,7 +54,7 @@ describe("useAddressKind", () => {
   });
 
   it("returns owned multisig account", () => {
-    store.dispatch(multisigsActions.setMultisigs(multisigsFixture));
+    store.dispatch(multisigsActions.setMultisigs({ multisigs: multisigsFixture, reservedLabels: [] }));
 
     const { result: addressKindRef } = renderHook(
       () => useAddressKind(multisigsFixture[0].address),
@@ -133,7 +133,7 @@ describe("useAddressKind", () => {
 
   describe("for contacts", () => {
     it("returns implicit contact if it exists", () => {
-      const contact1 = { name: "name1", pkh: mockImplicitAddress(3).pkh, network: undefined };
+      const contact1 = { name: "name1", pkh: mockImplicitAddress(3).pkh };
       store.dispatch(contactsActions.upsert(contact1));
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(parsePkh(contact1.pkh)), {
@@ -147,9 +147,9 @@ describe("useAddressKind", () => {
       });
     });
 
-    it("returns contract contact if found in any network", () => {
+    it("returns contract contact", () => {
       store.dispatch(networksActions.setCurrent(MAINNET));
-      const contact1 = { name: "name1", pkh: mockContractAddress(0).pkh, network: "ghostnet" };
+      const contact1 = { name: "name1", pkh: mockContractAddress(0).pkh };
       store.dispatch(contactsActions.upsert(contact1));
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(parsePkh(contact1.pkh)), {
@@ -178,7 +178,7 @@ describe("useAddressKind", () => {
       addTestAccount(store, mockMnemonicAccount(0));
       addTestAccount(store, mockLedgerAccount(2));
       addTestAccount(store, mockSecretKeyAccount(3));
-      store.dispatch(multisigsActions.setMultisigs(multisigsFixture));
+      store.dispatch(multisigsActions.setMultisigs({ multisigs: multisigsFixture, reservedLabels: [] }));
       store.dispatch(
         tokensActions.addTokens({
           network: MAINNET,
@@ -190,7 +190,6 @@ describe("useAddressKind", () => {
         contactsActions.upsert({
           name: "name1",
           pkh: address,
-          network: undefined,
         })
       );
 
