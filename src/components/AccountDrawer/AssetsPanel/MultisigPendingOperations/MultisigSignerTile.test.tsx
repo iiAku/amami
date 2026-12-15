@@ -29,7 +29,7 @@ describe("<MultisigSignerTile />", () => {
     expect(screen.getByTestId("multisig-signer-button")).toBeVisible();
   });
 
-  it("displays the account tile", () => {
+  it("displays the signer identity", () => {
     render(
       <MultisigSignerTile
         operation={multisigPendingOpsFixtures[0]}
@@ -39,7 +39,7 @@ describe("<MultisigSignerTile />", () => {
       />,
       { store }
     );
-    expect(screen.getByTestId("account-tile-base")).toBeVisible();
+    expect(screen.getByText(signer.label)).toBeVisible();
   });
 
   it("should display a button for non-pending operation with signer included in the account", () => {
