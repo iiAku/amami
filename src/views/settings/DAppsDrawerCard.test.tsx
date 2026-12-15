@@ -28,9 +28,7 @@ describe("<DAppsDrawerCard />", () => {
 
     await act(() => user.click(screen.getByText("dApps")));
 
-    expect(
-      screen.getByText("Connect a dApp using an octez.connect (Beacon) pairing request.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Connect a dApp using a pairing request.")).toBeInTheDocument();
     expect(screen.getByText("Copy the pairing request shown by the dApp.")).toBeInTheDocument();
     expect(
       screen.getByText("Press the button below. Amami will read it from your clipboard.")
