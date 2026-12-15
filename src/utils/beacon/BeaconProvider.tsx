@@ -12,7 +12,7 @@ export const BeaconProvider = ({ children }: PropsWithChildren) => {
   const onBeaconError = useEffectEvent((error: any) => {
     toast({
       status: "error",
-      description: `Failed to connect to Beacon: ${error.message}`,
+      description: `Failed to connect to octez.connect: ${error.message}`,
     });
   });
 

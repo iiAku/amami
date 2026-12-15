@@ -44,7 +44,8 @@ export const ConnectDAppSection = () => {
       } catch (error) {
         if (error instanceof InvalidPairingRequestError) {
           toast({
-            description: "In the dApp, choose Beacon and copy the pairing request again.",
+            description:
+              "In the dApp, choose octez.connect (or Beacon) and copy the pairing request again.",
             status: "error",
             title: "Invalid pairing request",
           });
@@ -64,13 +65,14 @@ export const ConnectDAppSection = () => {
   return (
     <div>
       <p className="mbs-2 text-sm text-gray-400">
-        Connect a dApp using a Beacon pairing request.
+        Connect a dApp using an octez.connect (Beacon) pairing request.
       </p>
       <ol className="
         mbs-3 mbe-5 list-decimal space-y-1 ps-5 text-sm text-gray-400
       ">
         <li>
-          Open the dApp and choose <span className="text-white">Beacon</span> as the connection
+          Open the dApp and choose <span className="text-white">octez.connect</span> (or{" "}
+          <span className="text-white">Beacon</span>, depending on the dApp) as the connection
           method.
         </li>
         <li>Copy the pairing request shown by the dApp.</li>

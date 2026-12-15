@@ -44,7 +44,7 @@ export const SignPayloadRequestModal = ({
     await WalletClient.respond(response);
 
     toast({
-      description: "Successfully submitted Beacon operation",
+      description: "Successfully submitted octez.connect operation",
       status: "success",
     });
     goBack();

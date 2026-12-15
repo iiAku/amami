@@ -18,7 +18,8 @@ export const useDeeplinkHandler = () => {
     } catch (error) {
       if (error instanceof InvalidPairingRequestError) {
         toast({
-          description: "Open the dApp and choose Beacon to get a new pairing request.",
+          description:
+            "Open the dApp and choose octez.connect (or Beacon) to get a new pairing request.",
           status: "error",
           title: "Invalid pairing request",
         });
