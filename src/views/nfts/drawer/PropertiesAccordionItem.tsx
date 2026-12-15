@@ -1,6 +1,6 @@
 import { type NFTBalance, metadataUri, mimeType, royalties } from "@amami/core";
 import { useSelectedNetwork } from "@amami/state";
-import { parsePkh } from "@amami/tezos";
+import { isAddressValid, parsePkh } from "@amami/tezos";
 import { Accordion } from "@amami/components";
 
 import { AddressPill } from "../../../components/AddressPill/AddressPill";
@@ -14,11 +14,13 @@ const royaltiesFormatter = new Intl.NumberFormat("en-US", {
 });
 
 const CreatorElement = ({ nft }: { nft: NFTBalance }) => {
-  if (!nft.metadata.creators || nft.metadata.creators.length === 0) {
+  const firstCreator = Array.isArray(nft.metadata.creators)
+    ? nft.metadata.creators[0]
+    : undefined;
+  if (typeof firstCreator !== "string") {
     return <>-</>;
   }
-  const firstCreator = nft.metadata.creators[0];
-  if (firstCreator.startsWith("tz")) {
+  if (isAddressValid(firstCreator)) {
     return <AddressPill className="me-1" address={parsePkh(firstCreator)} />;
   }
   return <TruncatedTextWithTooltip maxLength={15} text={firstCreator} />;

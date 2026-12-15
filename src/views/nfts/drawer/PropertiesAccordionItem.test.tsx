@@ -2,6 +2,8 @@ import { type NFTBalance, mockNFTBalance } from "@amami/core";
 import { formatPkh, mockImplicitAddress } from "@amami/tezos";
 import { Accordion } from "@amami/components";
 
+import { within } from "@testing-library/react";
+
 import { PropertiesAccordionItem } from "./PropertiesAccordionItem";
 import { render, screen } from "../../../mocks/testUtils";
 
@@ -113,6 +115,24 @@ describe("PropertiesAccordionItem", () => {
       expect(screen.queryByTestId("nft-creator-value")).toHaveTextContent(
         formatPkh(mockImplicitAddress(0).pkh)
       );
+    });
+
+    it("shows text if the creator starts with tz but is not a valid address", () => {
+      const nft = mockNFTBalance(0);
+      nft.metadata.creators = ["tzcreator"];
+
+      render(fixture(nft));
+      const creatorValue = screen.getByTestId("nft-creator-value");
+      expect(creatorValue).toHaveTextContent("tzcreator");
+      expect(within(creatorValue).queryByTestId("address-pill")).not.toBeInTheDocument();
+    });
+
+    it("shows nothing if the creator is not a string", () => {
+      const nft = mockNFTBalance(0);
+      nft.metadata.creators = [null] as unknown as string[];
+
+      render(fixture(nft));
+      expect(screen.getByTestId("nft-creator-value")).toHaveTextContent("-");
     });
   });
 
