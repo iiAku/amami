@@ -25,7 +25,7 @@ export const OperationsList = ({ accounts }: { accounts: Account[] }) => {
   if (isFirstLoad) {
     return (
       <div className="flex-1 overflow-y-scroll pe-6 min-block-0">
-        <div className="mbe-5 rounded-lg bg-gray-900 px-5">
+        <div className="mbe-5 rounded-lg bg-gray-900 px-5 py-5">
           <OperationListSkeleton count={8} />
         </div>
       </div>
@@ -72,7 +72,7 @@ const OperationsListContent = ({
       className="flex-1 animate-content-in overflow-y-scroll pe-6 min-block-0"
       data-testid="operations-list"
     >
-      <div className="mbe-5 rounded-lg bg-gray-900 px-5">
+      <div className="mbe-5 rounded-lg bg-gray-900 px-5 py-5">
         <OperationTileContext.Provider value={PAGE_OPERATION_CONTEXT}>
           <OperationRows mode="page" operations={operations.slice(0, visibleCount)} />
         </OperationTileContext.Provider>
