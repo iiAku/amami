@@ -1,18 +1,24 @@
 import { mockMnemonicAccount } from "@amami/core";
-import { getRelevantMultisigContracts, multisigsFixture } from "@amami/multisig";
+import {
+  getMultisigContractsCount,
+  getRelevantMultisigContracts,
+  multisigsFixture,
+} from "@amami/multisig";
 import { addTestAccount, makeStore } from "@amami/state";
 
-import { renderHook, waitFor } from "./testUtils";
+import { act, renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
 
 vi.mock("@amami/multisig", async () => ({
   ...(await vi.importActual("@amami/multisig")),
+  getMultisigContractsCount: vi.fn(),
   getRelevantMultisigContracts: vi.fn(),
 }));
 
 describe("usePollMultisigs", () => {
   it("fetches multisigs and updates the state", async () => {
     const store = makeStore();
+    vi.mocked(getMultisigContractsCount).mockResolvedValue(multisigsFixture.length);
     vi.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
 
     renderHook(() => usePollMultisigs(), { store });
@@ -34,6 +40,7 @@ describe("usePollMultisigs", () => {
   it("avoids default labels used by accounts", async () => {
     const store = makeStore();
     addTestAccount(store, mockMnemonicAccount(0, { label: "Multisig Account 0" }));
+    vi.mocked(getMultisigContractsCount).mockResolvedValue(multisigsFixture.length);
     vi.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
 
     renderHook(() => usePollMultisigs(), { store });
@@ -45,5 +52,44 @@ describe("usePollMultisigs", () => {
         "Multisig Account 3",
       ])
     );
+  });
+
+  it("skips the full scan when the multisig count is unchanged", async () => {
+    const store = makeStore();
+    addTestAccount(store, mockMnemonicAccount(0));
+    vi.mocked(getMultisigContractsCount).mockResolvedValue(multisigsFixture.length);
+    vi.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
+
+    const { result } = renderHook(() => usePollMultisigs(), { store });
+
+    await waitFor(() => expect(store.getState().multisigs.items).toHaveLength(3));
+    expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    expect(getMultisigContractsCount).toHaveBeenCalledTimes(2);
+    expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(1);
+  });
+
+  it("rescans when the multisig count changes", async () => {
+    const store = makeStore();
+    addTestAccount(store, mockMnemonicAccount(0));
+    vi.mocked(getMultisigContractsCount).mockResolvedValueOnce(3).mockResolvedValueOnce(4);
+    vi.mocked(getRelevantMultisigContracts)
+      .mockResolvedValueOnce(multisigsFixture)
+      .mockResolvedValueOnce(multisigsFixture.slice(0, 1));
+
+    const { result } = renderHook(() => usePollMultisigs(), { store });
+
+    await waitFor(() => expect(store.getState().multisigs.items).toHaveLength(3));
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(store.getState().multisigs.items).toHaveLength(1));
   });
 });

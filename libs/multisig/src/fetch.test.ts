@@ -231,6 +231,15 @@ describe("multisig fetch", () => {
         );
       });
     });
+
+    it("skips the count request when a count is provided", async () => {
+      mockedContractsGet.mockResolvedValue(multisigContracts);
+
+      await getAllMultisigContracts(GHOSTNET, multisigContracts.length);
+
+      expect(mockedContractsGetCount).not.toHaveBeenCalled();
+      expect(mockedContractsGet).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("getExistingContracts", () => {

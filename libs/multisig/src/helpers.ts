@@ -28,9 +28,10 @@ export const parseMultisig = (raw: RawTzktMultisigContract): Multisig => ({
 
 export const getRelevantMultisigContracts = async (
   accountPkhs: Set<string>,
-  network: Network
+  network: Network,
+  count?: number
 ): Promise<Multisig[]> => {
-  const multisigs = await getAllMultisigContracts(network);
+  const multisigs = await getAllMultisigContracts(network, count);
   return multisigs
     .filter(({ storage: { signers } }) => {
       // For now, we assume the signer is always an implicit account

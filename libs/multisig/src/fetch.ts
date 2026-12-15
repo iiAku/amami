@@ -14,13 +14,16 @@ const MULTISIG_QUERY = {
 };
 const LIMIT = 10000;
 
-export const getAllMultisigContracts = async (network: Network) => {
-  const count = await withRateLimit(() =>
+export const getMultisigContractsCount = (network: Network) =>
+  withRateLimit(() =>
     contractsGetCount(MULTISIG_QUERY as any, { baseUrl: network.tzktApiUrl })
   );
 
+export const getAllMultisigContracts = async (network: Network, count?: number) => {
+  const total = count ?? (await getMultisigContractsCount(network));
+
   const batches = await Promise.all(
-    range(Math.ceil(count / LIMIT)).map(index =>
+    range(Math.ceil(total / LIMIT)).map(index =>
       withRateLimit(() =>
         contractsGet(
           {

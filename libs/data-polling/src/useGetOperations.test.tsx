@@ -1,12 +1,26 @@
 import {
   delegationFixture,
+  mockMnemonicAccount,
   originationFixture,
   tokenTransferFixture,
   transactionFixture,
 } from "@amami/core";
-import { type TzktCombinedOperation } from "@amami/tzkt";
+import { assetsActions } from "@amami/state";
+import {
+  type TzktCombinedOperation,
+  getCombinedOperations,
+  getRelatedTokenTransfers,
+} from "@amami/tzkt";
+import { type InfiniteData, QueryClient } from "@tanstack/react-query";
 
-import { filterDuplicatedTokenTransfers } from "./useGetOperations";
+import { act, renderHook, waitFor } from "./testUtils";
+import { filterDuplicatedTokenTransfers, useGetOperations } from "./useGetOperations";
+
+vi.mock("@amami/tzkt", async () => ({
+  ...(await vi.importActual("@amami/tzkt")),
+  getCombinedOperations: vi.fn(),
+  getRelatedTokenTransfers: vi.fn(),
+}));
 
 test("filterDuplicatedTokenTransfers", () => {
   const operations: TzktCombinedOperation[] = [
@@ -43,4 +57,52 @@ test("filterDuplicatedTokenTransfers keeps one transaction row for multiple tran
   ];
 
   expect(filterDuplicatedTokenTransfers(operations)).toEqual([transactionFixture({ id: 10 })]);
+});
+
+describe("useGetOperations", () => {
+  it("merges refreshed operations into the newest page without adding pages", async () => {
+    const account = mockMnemonicAccount(0);
+    const queryClient = new QueryClient();
+    vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+    vi.mocked(getCombinedOperations)
+      .mockResolvedValueOnce([transactionFixture({ id: 10 })])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([transactionFixture({ id: 12 })]);
+
+    const { result, store } = renderHook(() => useGetOperations([account]), { queryClient });
+
+    const getPages = () =>
+      queryClient.getQueriesData<InfiniteData<TzktCombinedOperation[], unknown>>({
+        queryKey: ["operations"],
+      })[0][1]!.pages;
+
+    await waitFor(() => expect(result.current.operations.map(op => op.id)).toEqual([10]));
+    expect(getPages()).toHaveLength(1);
+
+    await act(async () => {
+      store.dispatch(assetsActions.refetch());
+    });
+    await waitFor(() => expect(getCombinedOperations).toHaveBeenCalledTimes(2));
+    expect(getCombinedOperations).toHaveBeenNthCalledWith(
+      2,
+      [account.address.pkh],
+      expect.anything(),
+      { lastId: 10, sort: "asc" }
+    );
+    expect(getPages()).toEqual([[transactionFixture({ id: 10 })]]);
+
+    await act(async () => {
+      store.dispatch(assetsActions.refetch());
+    });
+    await waitFor(() => expect(result.current.operations.map(op => op.id)).toEqual([12, 10]));
+    expect(getCombinedOperations).toHaveBeenNthCalledWith(
+      3,
+      [account.address.pkh],
+      expect.anything(),
+      { lastId: 10, sort: "asc" }
+    );
+    expect(getPages()).toEqual([
+      [transactionFixture({ id: 12 }), transactionFixture({ id: 10 })],
+    ]);
+  });
 });

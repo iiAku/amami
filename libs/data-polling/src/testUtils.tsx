@@ -14,9 +14,10 @@ const customRenderHook = <
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
     store?: AmamiStore;
+    queryClient?: QueryClient;
   }
-): testLib.RenderHookResult<Result, Props> & { store: AmamiStore } => {
-  const queryClient = new QueryClient();
+): testLib.RenderHookResult<Result, Props> & { store: AmamiStore; queryClient: QueryClient } => {
+  const queryClient = options?.queryClient ?? new QueryClient();
   const store = options?.store ?? makeStore();
 
   const Wrapper = ({ children }: PropsWithChildren) => (
@@ -27,6 +28,7 @@ const customRenderHook = <
 
   return {
     store,
+    queryClient,
     ...testLib.renderHook(render, { wrapper: Wrapper, ...options }),
   };
 };

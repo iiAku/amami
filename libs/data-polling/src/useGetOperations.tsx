@@ -14,10 +14,16 @@ import {
   getCombinedOperations,
   getRelatedTokenTransfers,
 } from "@amami/tzkt";
-import { type InfiniteQueryObserverBaseResult, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  type InfiniteQueryObserverBaseResult,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { maxBy } from "@amami/utils";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
+import { mergeNewOperations } from "./mergeNewOperations";
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 import { useRefetchTrigger } from "./useRefetchTrigger";
 
@@ -43,8 +49,8 @@ type UseGetOperationsResult = {
  * It fetches the latest operations on the first load and allows
  * to load more (older) operations as needed.
  *
- * Every {@link BLOCK_TIME} it fetches the latest operations
- * and prepends it to the already fetched operations list.
+ * Every {@link BLOCK_TIME} it fetches the operations newer than the newest loaded
+ * one and merges them into the newest page, without adding new pages.
  *
  * If the refresh button is clicked then it will trigger this behaviour immediately.
  *
@@ -64,11 +70,14 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
   const network = useSelectedNetwork();
   const dispatch = useAppDispatch();
   const refetchTrigger = useRefetchTrigger();
+  const queryClient = useQueryClient();
   const handleError = useReactQueryErrorHandler();
 
   // sorted so the cache key doesn't depend on the order accounts were selected in
   const addresses = accounts.map(account => account.address.pkh).sort();
+  const addressesKey = addresses.join(",");
   const canFetch = isEnabled && addresses.length > 0;
+  const queryKey = useMemo(() => ["operations", network, addressesKey], [network, addressesKey]);
 
   const {
     isFetchingNextPage,
@@ -77,12 +86,11 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     hasNextPage,
     isLoading,
     fetchNextPage,
-    fetchPreviousPage,
     error,
   } = useInfiniteQuery({
     queryFn: ({ pageParam }: { pageParam: QueryParams }) =>
       fetchOperationsAndUpdateTokensInfo(dispatch, network, addresses, pageParam),
-    queryKey: ["operations", network, addresses],
+    queryKey,
     initialPageParam: {} as QueryParams,
     enabled: canFetch,
     retry: 3,
@@ -95,9 +103,6 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     refetchOnWindowFocus: false,
     notifyOnChangeProps: ["data", "error", "isLoading", "isFetchingNextPage"],
     // next page here means the older operations
-    // whilst previous page means the newer operations
-    // that's done that way because react-query prepends
-    // previous pages to the beginning of the pages list
     getNextPageParam: lastPage => {
       if (lastPage.length === 0) {
         return null;
@@ -105,13 +110,6 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
 
       const lastId = lastPage[lastPage.length - 1].id;
       return { lastId };
-    },
-    getPreviousPageParam: (_, pages) => {
-      const lastId = maxBy(pages.flat(), "id")?.id;
-
-      // if lastId is not defined it means that there are no operations yet for the accounts
-      // but we still need to keep updating the operations list to get ones once they appear
-      return lastId ? { lastId, sort: "asc" as const } : {};
     },
     select: ({ pages }) =>
       filterDuplicatedTokenTransfers(
@@ -122,10 +120,55 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
   handleError(error);
 
   const dataUpdatedAtRef = useRef(0);
+  const isRefreshingRef = useRef(false);
 
   useEffect(() => {
     dataUpdatedAtRef.current = dataUpdatedAt;
   }, [dataUpdatedAt]);
+
+  const refreshLatestOperations = useCallback(async () => {
+    if (isRefreshingRef.current || !canFetch) {
+      return;
+    }
+
+    const currentData = queryClient.getQueryData<InfiniteData<TzktCombinedOperation[], QueryParams>>(
+      queryKey
+    );
+
+    if (!currentData) {
+      return;
+    }
+
+    isRefreshingRef.current = true;
+
+    try {
+      const lastId = maxBy(currentData.pages.flat(), "id")?.id;
+      const latestOperations = await fetchOperationsAndUpdateTokensInfo(
+        dispatch,
+        network,
+        addressesKey.split(","),
+        lastId ? { lastId, sort: "asc" as const } : {}
+      );
+
+      if (latestOperations.length === 0) {
+        return;
+      }
+
+      queryClient.setQueryData<InfiniteData<TzktCombinedOperation[], QueryParams>>(
+        queryKey,
+        data => {
+          if (!data) {
+            return data;
+          }
+
+          const pages = mergeNewOperations(data.pages, latestOperations);
+          return pages === data.pages ? data : { ...data, pages };
+        }
+      );
+    } finally {
+      isRefreshingRef.current = false;
+    }
+  }, [addressesKey, canFetch, dispatch, network, queryClient, queryKey]);
 
   useEffect(() => {
     if (!canFetch) {
@@ -133,36 +176,36 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     }
 
     const interval = setInterval(() => {
-      void fetchPreviousPage();
+      void refreshLatestOperations();
     }, BLOCK_TIME);
 
     return () => clearInterval(interval);
-  }, [canFetch, fetchPreviousPage]);
+  }, [canFetch, refreshLatestOperations]);
 
   // On mount show the cached operations right away and, if they are older than
-  // a block, refresh only the newest page instead of refetching every loaded page.
+  // a block, refresh the newest operations instead of refetching every loaded page.
   useEffect(() => {
     if (!canFetch || !dataUpdatedAtRef.current) {
       return;
     }
 
     if (Date.now() - dataUpdatedAtRef.current >= BLOCK_TIME) {
-      void fetchPreviousPage();
+      void refreshLatestOperations();
     }
-  }, [canFetch, fetchPreviousPage]);
+  }, [canFetch, refreshLatestOperations]);
 
   const lastRefetchTrigger = useRef(refetchTrigger);
 
-  // The refresh button increments the store trigger: fetch the newest page so
-  // the operations already on screen are not cleared.
+  // The refresh button increments the store trigger: fetch the newest operations
+  // so the operations already on screen are not cleared.
   useEffect(() => {
     if (!canFetch || lastRefetchTrigger.current === refetchTrigger) {
       return;
     }
 
     lastRefetchTrigger.current = refetchTrigger;
-    void fetchPreviousPage();
-  }, [canFetch, refetchTrigger, fetchPreviousPage]);
+    void refreshLatestOperations();
+  }, [canFetch, refetchTrigger, refreshLatestOperations]);
 
   return {
     hasMore: canFetch ? hasNextPage : false,
