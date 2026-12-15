@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.1](https://github.com/melon-dog/amami/compare/v0.14.0...v0.14.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **batch:** modernize the submit batch sign page ([007f202](https://github.com/melon-dog/amami/commit/007f2027a8bc61b7c61f3dc956e00e90e75d1807f48176a892581ba978db03e8))
+* **beacon:** preserve the pairing request protocol version ([2365d93](https://github.com/melon-dog/amami/commit/2365d93360467dc5b5c262f001a46ea97f7f7e7c3a1135b8039448921b0f2488))
+* **beacon:** remove Beacon mentions from user-facing copy ([0a5f0d9](https://github.com/melon-dog/amami/commit/0a5f0d97841cde557a33fa8ce1d065ca0e15b736523d066b8a053ca2ba230f87))
+* **contacts:** update contact address placeholder ([06b81c7](https://github.com/melon-dog/amami/commit/06b81c73dad2885e0daa945d6ff5206b327b227ec7fa1eb98b877ee796bb3bb4))
+* enforce unique multisig labels and global contacts ([9dad881](https://github.com/melon-dog/amami/commit/9dad8814d0b58c1c13b3590d55cecad2b6b07e0835476c1da336da7b88f56cd3))
+* **nfts:** handle invalid creator metadata in properties ([6009010](https://github.com/melon-dog/amami/commit/6009010b88b542bce42301355f4c8e09819833ea6c6ac54fce7a1668dcf20a61))
+* **operations:** balance the vertical spacing between operation rows ([3587e96](https://github.com/melon-dog/amami/commit/3587e967432179d378bd6cb2665738a30a27000ec87c627af396479859cc945c))
+* **operations:** keep multiple token transfers per transaction ([cb36af0](https://github.com/melon-dog/amami/commit/cb36af0289124007a371aa5dcf1f020487746257566b453651c7bd08de0cc5ab))
+
 ## [0.14.0](https://github.com/melon-dog/amami/compare/v0.13.0...v0.14.0) (2026-12-14)
 
 
