@@ -10,7 +10,6 @@ import { safeExternalHref } from "../../../../utils/safe-external-href";
  * @param account - account to display the pending unstake request for
  * @param request - the unstake request to display (it should not be finalizable yet)
  */
-// TODO: test
 export const PendingUnstakeRequest = ({
   request,
   ...props

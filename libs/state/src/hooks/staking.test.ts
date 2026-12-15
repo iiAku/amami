@@ -1,5 +1,5 @@
 import { rawAccountFixture } from "@amami/core";
-import { MAINNET, mockImplicitAddress } from "@amami/tezos";
+import { MAINNET, SHADOWNET, mockImplicitAddress } from "@amami/tezos";
 import { BigNumber } from "bignumber.js";
 
 import {
@@ -9,7 +9,7 @@ import {
   useGetAccountUnstakeRequests,
   useGetFirstFinalizableCycle,
 } from "./staking";
-import { assetsActions, protocolSettingsActions } from "../slices";
+import { assetsActions, networksActions, protocolSettingsActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { renderHook } from "../testUtils";
 
@@ -102,6 +102,18 @@ describe("stakingHooks", () => {
     } = renderHook(() => useGetFirstFinalizableCycle(), { store });
 
     expect(getFirstFinalizableCycle(10)).toEqual(26);
+  });
+
+  test("useGetFirstFinalizableCycle falls back for custom networks without settings", () => {
+    const customNetwork = { ...SHADOWNET, name: "custom" };
+    store.dispatch(networksActions.upsertNetwork(customNetwork));
+    store.dispatch(networksActions.setCurrent(customNetwork));
+
+    const {
+      result: { current: getFirstFinalizableCycle },
+    } = renderHook(() => useGetFirstFinalizableCycle(), { store });
+
+    expect(getFirstFinalizableCycle(10)).toEqual(14);
   });
 
   test("useAccountPendingUnstakeRequests", () => {

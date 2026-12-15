@@ -9,13 +9,15 @@ type ProtocolSettings = {
   consensusRightsDelay: number;
 };
 
-type State = Record<NetworkName, ProtocolSettings>;
+type State = Record<NetworkName, ProtocolSettings | undefined>;
+
+export const defaultProtocolSettings: ProtocolSettings = {
+  unstakeFinalizationDelay: 4,
+  consensusRightsDelay: 2,
+};
 
 export const protocolSettingsInitialState: State = fromPairs(
-  DefaultNetworks.map(network => [
-    network.name,
-    { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 },
-  ])
+  DefaultNetworks.map(network => [network.name, { ...defaultProtocolSettings }])
 );
 
 export const protocolSettingsSlice = createSlice({
