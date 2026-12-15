@@ -54,7 +54,7 @@ export const AccountsList = ({
       <div className="me-0 block-full">
         <NestedScroll>
           {compact(accountTiles)}
-          <div className="mbs-6 flex flex-col gap-2">
+          <div className="mbs-4 flex flex-col gap-2">
             <Button
               className="
                 border border-dashed border-gray-500 bg-black block-22.5

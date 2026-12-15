@@ -80,11 +80,11 @@ export const AccountGroup = ({
 
   return (
     <div data-testid={`account-group-${groupLabel}`}>
-      <div className="mbs-6 mbe-4 flex items-center justify-between">
+      <div className="my-4 flex items-center justify-between max-block-6.5">
         <div className="flex items-center gap-2">
           <h2
             aria-label={label}
-            className="text-base font-medium"
+            className="text-sm font-medium"
             data-testid="group-title"
           >
             {displayLabel}
