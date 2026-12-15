@@ -6,6 +6,8 @@ export const parsePeerInfo = z.object({
   name: z.string(),
   publicKey: z.string(),
   version: z.string(),
+  protocolVersion: z.number().optional(),
   icon: z.string().optional(),
+  appUrl: z.string().optional(),
   relayServer: z.string().optional(),
 }).parse;
