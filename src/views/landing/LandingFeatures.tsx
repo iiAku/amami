@@ -45,7 +45,7 @@ const FEATURES: Array<{
     },
     {
       description:
-        "Connect to Tezos dApps via Beacon and WalletConnect. Secrets stay AES-encrypted on your machine with custom RPC and TzKT endpoints.",
+        "Connect to Tezos dApps.",
       icon: <LockIcon className="block-6 inline-6" />,
       title: "DApps & Local Security",
     },

@@ -65,7 +65,7 @@ export const TermsView = () => (
     <LegalSection title="Third-party services">
       <p>
         The App can connect to third-party RPC nodes, indexers, IPFS gateways, dApps,
-        WalletConnect/Beacon relays, and external links. We do not control those services and are
+        octez.connect relays, and external links. We do not control those services and are
         not responsible for their content, security, availability, or data practices. Their terms
         and privacy policies apply.
       </p>

@@ -208,7 +208,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp is not allowed to use the selected account.",
+            "Error while processing request: This dApp is not allowed to use the selected account.",
           status: "error",
           isClosable: true,
         })
@@ -244,7 +244,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
-          description: `Error while processing Beacon request: Unknown account: ${notOwnedPkh}`,
+          description: `Error while processing request: Unknown account: ${notOwnedPkh}`,
           status: "error",
           isClosable: true,
         })
@@ -280,7 +280,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp does not have permission to request this operation.",
+            "Error while processing request: This dApp does not have permission to request this operation.",
           status: "error",
           isClosable: true,
         })
@@ -311,7 +311,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp needs to reconnect to update its permissions.",
+            "Error while processing request: This dApp needs to reconnect to update its permissions.",
           status: "error",
           isClosable: true,
         })
@@ -340,7 +340,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp is not connected to the wallet. Reconnect it and try again.",
+            "Error while processing request: This dApp is not connected to the wallet. Reconnect it and try again.",
           status: "error",
           isClosable: true,
         })
@@ -363,7 +363,7 @@ describe("<useHandleBeaconMessage />", () => {
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith({
         description:
-          "Error while processing Beacon request: Unknown Beacon message type: blockchain_request",
+          "Error while processing request: Unknown message type: blockchain_request",
         status: "error",
         isClosable: true,
       })
@@ -390,7 +390,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
-          description: "Error while processing Beacon request: Empty operation details!",
+          description: "Error while processing request: Empty operation details!",
           status: "error",
           isClosable: true,
         })
@@ -417,7 +417,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: Unsupported operation kind: activate_account",
+            "Error while processing request: Unsupported operation kind: activate_account",
           status: "error",
           isClosable: true,
         })
@@ -454,7 +454,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
-          description: `Error while processing Beacon request: Unknown account: ${notOwnedPkh}`,
+          description: `Error while processing request: Unknown account: ${notOwnedPkh}`,
           status: "error",
           isClosable: true,
         })
@@ -493,7 +493,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp is not allowed to use the selected account.",
+            "Error while processing request: This dApp is not allowed to use the selected account.",
           status: "error",
           isClosable: true,
         })
@@ -534,7 +534,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp does not have permission to request this operation.",
+            "Error while processing request: This dApp does not have permission to request this operation.",
           status: "error",
           isClosable: true,
         })
@@ -570,7 +570,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            "Error while processing Beacon request: This dApp is not allowed to use the selected network.",
+            "Error while processing request: This dApp is not allowed to use the selected network.",
           status: "error",
           isClosable: true,
         })
@@ -606,7 +606,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
-          description: "Error while processing Beacon request: Something went very wrong!",
+          description: "Error while processing request: Something went very wrong!",
           status: "error",
           isClosable: true,
         })
@@ -634,7 +634,7 @@ describe("<useHandleBeaconMessage />", () => {
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith({
           description:
-            'Error while processing Beacon request: Got Beacon request from an unknown network: {"type":"Whatever"}. Please add it to the networks list and retry.',
+            'Error while processing request: Got request from an unknown network: {"type":"Whatever"}. Please add it to the networks list and retry.',
           status: "error",
           isClosable: true,
         });

@@ -54,7 +54,7 @@ export const useSignWithBeacon = (
         );
       },
       (error: { message: any }) => ({
-        description: `Failed to submit Beacon operation: ${error.message}`,
+        description: `Failed to submit operation: ${error.message}`,
       })
     );
 

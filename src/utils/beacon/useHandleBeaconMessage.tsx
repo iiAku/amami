@@ -111,7 +111,7 @@ export const useHandleBeaconMessage = () => {
         errorType: BeaconErrorType.NETWORK_NOT_SUPPORTED,
       });
       throw new CustomError(
-        `Got Beacon request from an unknown network: ${JSON.stringify(
+        `Got request from an unknown network: ${JSON.stringify(
           beaconNetwork
         )}. Please add it to the networks list and retry.`
       );
@@ -228,14 +228,14 @@ export const useHandleBeaconMessage = () => {
               errorType: BeaconErrorType.UNKNOWN_ERROR,
             });
 
-            throw new CustomError(`Unknown Beacon message type: ${message.type}`);
+            throw new CustomError(`Unknown message type: ${message.type}`);
           }
         }
 
         return openWith(modal, { onClose, size: modalSize });
       },
       (error: { message: any }) => ({
-        description: `Error while processing Beacon request: ${error.message}`,
+        description: `Error while processing request: ${error.message}`,
       })
     );
   };

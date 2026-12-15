@@ -21,7 +21,7 @@ Electron application with a Vite renderer.
 - Ledger support
 - NFT gallery
 - FA2 and FA1.2 token support
-- DApp interaction (Beacon and WalletConnect)
+- DApp interaction (octez.connect)
 - Batch operations (Tez, FA2 and FA1.2 transfers)
 - Delegation to bakers
 - Address book
