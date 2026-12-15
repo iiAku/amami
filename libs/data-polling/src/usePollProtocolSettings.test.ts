@@ -24,7 +24,7 @@ describe("usePollProtocolSettings", () => {
           consensusRightsDelay: 123,
         },
         shadownet: {
-          unstakeFinalizationDelay: 4,
+          unstakeFinalizationDelay: 3,
           consensusRightsDelay: 2,
         },
       })
@@ -49,7 +49,7 @@ describe("usePollProtocolSettings", () => {
           consensusRightsDelay: 2,
         },
         shadownet: {
-          unstakeFinalizationDelay: 4,
+          unstakeFinalizationDelay: 3,
           consensusRightsDelay: 2,
         },
       })

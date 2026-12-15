@@ -11,8 +11,10 @@ type ProtocolSettings = {
 
 type State = Record<NetworkName, ProtocolSettings | undefined>;
 
+// Fallback for networks whose RPC constants have not loaded yet; keep in sync
+// with the current Tezos protocol defaults.
 export const defaultProtocolSettings: ProtocolSettings = {
-  unstakeFinalizationDelay: 4,
+  unstakeFinalizationDelay: 3,
   consensusRightsDelay: 2,
 };
 

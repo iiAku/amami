@@ -39,7 +39,7 @@ describe("useGetProtocolSettings", () => {
     } = renderHook(() => useGetProtocolSettings(), { store });
 
     expect(protocolSettings).toEqual({
-      unstakeFinalizationDelay: 4,
+      unstakeFinalizationDelay: 3,
       consensusRightsDelay: 2,
     });
   });

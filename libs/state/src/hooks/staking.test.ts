@@ -113,7 +113,7 @@ describe("stakingHooks", () => {
       result: { current: getFirstFinalizableCycle },
     } = renderHook(() => useGetFirstFinalizableCycle(), { store });
 
-    expect(getFirstFinalizableCycle(10)).toEqual(14);
+    expect(getFirstFinalizableCycle(10)).toEqual(13);
   });
 
   test("useAccountPendingUnstakeRequests", () => {

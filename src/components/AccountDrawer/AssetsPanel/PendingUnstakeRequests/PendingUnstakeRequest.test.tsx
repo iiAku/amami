@@ -22,6 +22,6 @@ describe("<PendingUnstakeRequest />", () => {
       { store }
     );
 
-    expect(screen.getByRole("link", { name: "14" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "13" })).toBeInTheDocument();
   });
 });
