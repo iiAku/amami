@@ -62,15 +62,15 @@ describe("<AccountTileIcon />", () => {
   it.each([
     ["ledger", mockLedgerAccount(0), "ledger-icon"],
     ["multisig", mockMultisigAccount(0), "key-icon"],
-  ] as const)("renders the %s icon in a square tile", (_, account, testId) => {
+  ] as const)("overlays the %s icon on the wallet identicon", (_, account, testId) => {
     addTestAccount(store, account);
 
     render(<AccountTileIcon account={account} size="sm" />, { store });
 
+    expect(screen.getByTestId("identicon")).toBeVisible();
     expect(screen.getByTestId(testId).parentElement).toHaveClass(
-      "size-7.5",
-      "shrink-0",
-      "bg-gray-500"
+      "rounded-br-xs",
+      "bg-gray-900"
     );
   });
 });

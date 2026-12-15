@@ -24,7 +24,13 @@ const TILE_SIZES = {
   },
 } as const;
 
-const TILE_CLASSES = "grid shrink-0 place-items-center rounded-sm bg-gray-500";
+const IDENTICON_SIZES = { sm: 30, lg: 48, xl: 72 } as const;
+
+const BADGE_SIZES = {
+  sm: { badge: "block-3.5 inline-3.5", glyph: "block-2 inline-2" },
+  lg: { badge: "block-4.5 inline-4.5", glyph: "block-2.5 inline-2.5" },
+  xl: { badge: "block-6 inline-6", glyph: "block-3.5 inline-3.5" },
+} as const;
 
 const SIZES = {
   xl: {
@@ -90,27 +96,36 @@ export const AccountTileIcon = memo(
           />
         );
       case "ledger":
+      case "multisig": {
+        const badgeSize = BADGE_SIZES[size];
+        const Icon = account.type === "ledger" ? LedgerIcon : KeyIcon;
+
         return (
           <div
             className={cn(
-              stretch ? "absolute inset-0 block-full inline-full" : tileSize.tile,
-              TILE_CLASSES
+              "relative shrink-0 rounded-sm",
+              stretch ? "absolute inset-0 block-full inline-full" : tileSize.tile
             )}
           >
-            <LedgerIcon className={tileSize.glyph} />
+            <Identicon
+              address={account.address}
+              identiconSize={IDENTICON_SIZES[size]}
+              stretch={stretch}
+            />
+            <div
+              className={cn(
+                `
+                  absolute inset-e-0 inset-be-0 z-4 grid place-items-center
+                  rounded-br-xs rounded-tl-xs bg-gray-900
+                `,
+                badgeSize.badge
+              )}
+            >
+              <Icon className={cn("stroke-gray-300", badgeSize.glyph)} />
+            </div>
           </div>
         );
-      case "multisig":
-        return (
-          <div
-            className={cn(
-              stretch ? "absolute inset-0 block-full inline-full" : tileSize.tile,
-              TILE_CLASSES
-            )}
-          >
-            <KeyIcon className={cn(tileSize.glyph, "stroke-gray-400")} />
-          </div>
-        );
+      }
 
     }
   }
