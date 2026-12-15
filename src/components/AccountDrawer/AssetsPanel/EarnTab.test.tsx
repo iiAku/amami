@@ -211,15 +211,27 @@ describe("<EarnTab />", () => {
         );
       });
 
-      it("disables staking actions and hides pending unstake requests", async () => {
+      it("explains that contract multisigs cannot stake", async () => {
         render(<EarnTab account={multisig} />, { store });
 
         await openSection("staking");
 
-        expect(screen.getByRole("button", { name: "Stake" })).toBeDisabled();
-        expect(screen.getByRole("button", { name: "Unstake" })).toBeDisabled();
+        expect(screen.getByTestId("contract-multisig-staking-message")).toHaveTextContent(
+          "Contract-based multisig accounts are originated accounts (KT1) and cannot stake tez."
+        );
+        expect(screen.queryByRole("button", { name: "Stake" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Unstake" })).not.toBeInTheDocument();
         expect(screen.queryByText("Pending Unstake")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Finalize" })).not.toBeInTheDocument();
+        expect(screen.queryByTestId("rewards-history")).not.toBeInTheDocument();
+      });
+
+      it("still allows delegating and shows delegation rewards", async () => {
+        render(<EarnTab account={multisig} />, { store });
+
+        expect(screen.getByTestId("delegation-status")).toHaveTextContent("Active");
+        expect(screen.getByTestId("end-delegation-button")).toBeVisible();
+        expect(screen.getByTestId("rewards-history")).toBeVisible();
       });
     });
   });
