@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://amami.jtez.xyz/sitemap.xml
