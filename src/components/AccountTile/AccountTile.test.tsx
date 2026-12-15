@@ -10,9 +10,11 @@ import {
   addTestAccount,
   assetsActions,
   makeStore,
+  multisigsActions,
   tokensActions,
 } from "@amami/state";
 import { MAINNET, getIPFSurl } from "@amami/tezos";
+import { multisigOperationFixture } from "@amami/multisig";
 import { type RawTzktTokenBalance } from "@amami/tzkt";
 
 import { AccountTile, accountIconGradient, contactIconGradient } from "./AccountTile";
@@ -294,6 +296,27 @@ describe("<AccountTile />", () => {
       expect(screen.queryByTestId("staked-balance")).not.toBeInTheDocument();
       expect(screen.getByTestId("is-delegated")).not.toHaveTextContent("Delegated");
     });
+  });
+});
+
+describe("pending multisig operations", () => {
+  it("shows the pending badge on a multisig tile", () => {
+    const account = mockMultisigAccount(0);
+    addTestAccount(store, account);
+    store.dispatch(multisigsActions.setPendingOperations([multisigOperationFixture]));
+
+    render(<AccountTile account={account} />, { store });
+
+    expect(screen.getByTestId("pending-multisig-badge")).toHaveTextContent("1 pending");
+  });
+
+  it("does not show the badge for other account types", () => {
+    const account = mockMnemonicAccount(0);
+    addTestAccount(store, account);
+
+    render(<AccountTile account={account} />, { store });
+
+    expect(screen.queryByTestId("pending-multisig-badge")).not.toBeInTheDocument();
   });
 });
 
