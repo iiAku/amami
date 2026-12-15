@@ -8,11 +8,10 @@ import {
 } from "@amami/core";
 import { type MultisigOperation, parseRawMichelson } from "@amami/multisig";
 import { useAsyncActionHandler, useGetImplicitAccountSafe, useSelectedNetwork } from "@amami/state";
-import { type ImplicitAddress } from "@amami/tezos";
+import { type ImplicitAddress, formatPkh } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 
 import { MultisigActionButton, type MultisigSignerState } from "./MultisigActionButton";
-import { AccountTileBase, LabelAndAddress } from "../../../AccountTile/AccountTile";
 import { AddressTileIcon } from "../../../AddressTile/AddressTileIcon";
 import { SignPage } from "../../../SendFlow/Multisig/SignPage";
 
@@ -80,19 +79,26 @@ export const MultisigSignerTile = ({
   });
 
   return (
-    <AccountTileBase
-      className="mbs-2.5 mbe-0 rounded-lg bg-gray-700 p-3.75 block-20"
-      icon={<AddressTileIcon addressKind={addressKind} size="lg" />}
-      leftElement={<LabelAndAddress label={addressKind.label} pkh={addressKind.pkh} />}
-      rightElement={
-        <MultisigActionButton
-          approveOrExecute={approveOrExecute}
-          data-testid="multisig-signer-button"
-          isLoading={isLoading}
-          signerState={signerState}
-        />
-      }
-    />
+    <div className="
+      flex items-center justify-between gap-3 border-bs border-gray-800 py-2.5
+      first:border-transparent
+    ">
+      <div className="flex items-center min-inline-0">
+        <AddressTileIcon addressKind={addressKind} size="sm" />
+        <div className="ms-2.5 min-inline-0">
+          {addressKind.label && (
+            <h2 className="truncate text-sm font-semibold">{addressKind.label}</h2>
+          )}
+          <p className="font-mono text-xs text-gray-450">{formatPkh(addressKind.pkh)}</p>
+        </div>
+      </div>
+      <MultisigActionButton
+        approveOrExecute={approveOrExecute}
+        data-testid="multisig-signer-button"
+        isLoading={isLoading}
+        signerState={signerState}
+      />
+    </div>
   );
 };
 

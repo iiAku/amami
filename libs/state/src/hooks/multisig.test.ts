@@ -1,6 +1,10 @@
+import { mockImplicitAccount } from "@amami/core";
 import { multisigOperationFixture, multisigsFixture } from "@amami/multisig";
 
-import { useGetPendingMultisigOperations } from "./multisig";
+import {
+  useGetPendingMultisigOperations,
+  usePendingMultisigOperationCount,
+} from "./multisig";
 import { multisigsActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
@@ -47,5 +51,33 @@ describe("useGetPendingMultisigOperations", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("usePendingMultisigOperationCount", () => {
+  it("counts the pending operations of a multisig", () => {
+    addTestAccounts(store, multisigsFixture);
+    store.dispatch(
+      multisigsActions.setPendingOperations([
+        multisigOperationFixture,
+        { ...multisigOperationFixture, id: "2" },
+      ])
+    );
+
+    const { result } = renderHook(
+      () => usePendingMultisigOperationCount(multisigsFixture[0]),
+      { store }
+    );
+
+    expect(result.current).toBe(2);
+  });
+
+  it("is 0 for accounts that are not multisig", () => {
+    const { result } = renderHook(
+      () => usePendingMultisigOperationCount(mockImplicitAccount(0)),
+      { store }
+    );
+
+    expect(result.current).toBe(0);
   });
 });
