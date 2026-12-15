@@ -84,7 +84,7 @@ export const UpsertContactModal: FC<{
                   validate: isEdit ? () => true : validatePkh,
                 })}
                 disabled={isEdit}
-                placeholder="Enter contact's tz address"
+                placeholder="Enter contact's address"
                 variant={isEdit ? "filled" : undefined}
               />
               {errors.pkh && (
