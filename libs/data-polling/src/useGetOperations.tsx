@@ -206,7 +206,9 @@ const fetchOperationsAndUpdateTokensInfo = async (
     ...allTokenTransfersRelatedToOwnedAccounts,
   ];
 
-  dispatch(assetsActions.updateTokenTransfers(allTokenTransfers));
+  dispatch(
+    assetsActions.updateTokenTransfers({ network: network.name, transfers: allTokenTransfers })
+  );
   dispatch(tokensActions.addTokens({ network, tokens: allTokenTransfers.map(t => t.token) }));
   return operations;
 };

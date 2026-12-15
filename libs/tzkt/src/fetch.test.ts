@@ -97,6 +97,8 @@ describe("tezos utils fetch", () => {
         expect(tokensGetTokenTransfers).toHaveBeenCalledWith(
           {
             transactionId: { in: ["1,2,3"] },
+            limit: 10000,
+            sort: { asc: "id" },
           },
           {
             baseUrl: network.tzktApiUrl,

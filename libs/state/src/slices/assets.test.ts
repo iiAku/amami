@@ -1,6 +1,6 @@
-import { mockTokenTransaction, rawAccountFixture } from "@amami/core";
+import { mockTokenTransaction, rawAccountFixture, tokenTransferFixture } from "@amami/core";
 import { hedgehoge } from "@amami/test-utils";
-import { mockImplicitAddress } from "@amami/tezos";
+import { MAINNET, SHADOWNET, mockImplicitAddress } from "@amami/tezos";
 
 import { accountsActions } from "./accounts/accounts";
 import { assetsSlice } from "./assets";
@@ -175,20 +175,85 @@ describe("assetsSlice", () => {
     });
   });
 
-  test("updateTokenTransfers", () => {
-    store.dispatch(updateTokenTransfers([mockTokenTransaction(1), mockTokenTransaction(2)]));
+  describe("updateTokenTransfers", () => {
+    test("groups transfers by transaction and network", () => {
+      store.dispatch(
+        updateTokenTransfers({
+          network: MAINNET.name,
+          transfers: [mockTokenTransaction(1), mockTokenTransaction(2)],
+        })
+      );
 
-    expect(store.getState().assets.transfers.tokens).toEqual({
-      101: mockTokenTransaction(1),
-      102: mockTokenTransaction(2),
+      expect(store.getState().assets.transfers.tokens).toEqual({
+        mainnet: {
+          101: [mockTokenTransaction(1)],
+          102: [mockTokenTransaction(2)],
+        },
+      });
+
+      store.dispatch(
+        updateTokenTransfers({ network: MAINNET.name, transfers: [mockTokenTransaction(4)] })
+      );
+
+      expect(store.getState().assets.transfers.tokens).toEqual({
+        mainnet: {
+          101: [mockTokenTransaction(1)],
+          102: [mockTokenTransaction(2)],
+          104: [mockTokenTransaction(4)],
+        },
+      });
     });
 
-    store.dispatch(updateTokenTransfers([mockTokenTransaction(4)]));
+    test("stores multiple transfers for the same transaction sorted by id", () => {
+      const first = tokenTransferFixture({ id: 2, transactionId: 101 });
+      const second = tokenTransferFixture({ id: 1, transactionId: 101 });
 
-    expect(store.getState().assets.transfers.tokens).toEqual({
-      101: mockTokenTransaction(1),
-      102: mockTokenTransaction(2),
-      104: mockTokenTransaction(4),
+      store.dispatch(
+        updateTokenTransfers({ network: MAINNET.name, transfers: [first, second] })
+      );
+
+      expect(store.getState().assets.transfers.tokens.mainnet?.[101]).toEqual([second, first]);
+    });
+
+    test("merges transfers without duplicating them", () => {
+      const transfer = tokenTransferFixture({ id: 1, transactionId: 101 });
+
+      store.dispatch(
+        updateTokenTransfers({ network: MAINNET.name, transfers: [transfer] })
+      );
+      store.dispatch(
+        updateTokenTransfers({ network: MAINNET.name, transfers: [transfer] })
+      );
+
+      expect(store.getState().assets.transfers.tokens.mainnet?.[101]).toEqual([transfer]);
+    });
+
+    test("ignores transfers without a transaction id", () => {
+      store.dispatch(
+        updateTokenTransfers({
+          network: MAINNET.name,
+          transfers: [tokenTransferFixture({ id: 1, transactionId: undefined })],
+        })
+      );
+
+      expect(store.getState().assets.transfers.tokens).toEqual({});
+    });
+
+    test("keeps transfers of different networks apart", () => {
+      const mainnetTransfer = tokenTransferFixture({ id: 1, transactionId: 101 });
+      const shadownetTransfer = tokenTransferFixture({ id: 2, transactionId: 101 });
+
+      store.dispatch(
+        updateTokenTransfers({ network: MAINNET.name, transfers: [mainnetTransfer] })
+      );
+      store.dispatch(
+        updateTokenTransfers({ network: SHADOWNET.name, transfers: [shadownetTransfer] })
+      );
+
+      expect(store.getState().assets.transfers.tokens).toEqual({
+        mainnet: { 101: [mainnetTransfer] },
+        shadownet: { 101: [shadownetTransfer] },
+      });
     });
   });
 

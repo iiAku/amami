@@ -6,8 +6,8 @@ import { OperationTile } from "./OperationTile";
 type OperationRowsMode = "page" | "drawer";
 
 const ROW_CLASSES = {
-  page: "py-5 block-22.5",
-  drawer: "block-22.5",
+  page: "py-5 min-block-22.5",
+  drawer: "min-block-22.5",
 } satisfies Record<OperationRowsMode, string>;
 
 const SEPARATOR_CLASSES = {

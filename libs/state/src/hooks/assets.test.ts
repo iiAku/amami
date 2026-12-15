@@ -1,5 +1,10 @@
-import { mockBaker, mockMnemonicAccount, rawAccountFixture } from "@amami/core";
-import { mockImplicitAddress } from "@amami/tezos";
+import {
+  mockBaker,
+  mockMnemonicAccount,
+  rawAccountFixture,
+  tokenTransferFixture,
+} from "@amami/core";
+import { MAINNET, SHADOWNET, mockImplicitAddress } from "@amami/tezos";
 import { BigNumber } from "bignumber.js";
 
 import {
@@ -8,14 +13,55 @@ import {
   useIsBlockFinalised,
   useSpendableBalanceOfAllAccounts,
   useStakedBalanceOfAllAccounts,
+  useTokenTransfers,
 } from "./assets";
-import { accountsActions, assetsActions } from "../slices";
+import { accountsActions, assetsActions, networksActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccount, renderHook } from "../testUtils";
 
 let store: AmamiStore;
 beforeEach(() => {
   store = makeStore();
+});
+
+describe("useTokenTransfers", () => {
+  it("returns an empty array when there are no transfers", () => {
+    const { result } = renderHook(() => useTokenTransfers(101), { store });
+
+    expect(result.current).toEqual([]);
+  });
+
+  it("returns all transfers of the transaction for the selected network", () => {
+    const first = tokenTransferFixture({ id: 1, transactionId: 101 });
+    const second = tokenTransferFixture({ id: 2, transactionId: 101 });
+    store.dispatch(
+      assetsActions.updateTokenTransfers({ network: MAINNET.name, transfers: [second, first] })
+    );
+
+    const { result } = renderHook(() => useTokenTransfers(101), { store });
+
+    expect(result.current.map(transfer => transfer.id)).toEqual([1, 2]);
+    expect(result.current.map(transfer => transfer.type)).toEqual([
+      "token_transfer",
+      "token_transfer",
+    ]);
+  });
+
+  it("only returns transfers of the selected network", () => {
+    const mainnetTransfer = tokenTransferFixture({ id: 1, transactionId: 101 });
+    const shadownetTransfer = tokenTransferFixture({ id: 2, transactionId: 101 });
+    store.dispatch(
+      assetsActions.updateTokenTransfers({ network: MAINNET.name, transfers: [mainnetTransfer] })
+    );
+    store.dispatch(
+      assetsActions.updateTokenTransfers({ network: SHADOWNET.name, transfers: [shadownetTransfer] })
+    );
+    store.dispatch(networksActions.setCurrent(SHADOWNET));
+
+    const { result } = renderHook(() => useTokenTransfers(101), { store });
+
+    expect(result.current.map(transfer => transfer.id)).toEqual([2]);
+  });
 });
 
 describe("useBakerList", () => {

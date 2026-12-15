@@ -33,3 +33,14 @@ test("filterDuplicatedTokenTransfers", () => {
     transactionFixture({ id: 9 }),
   ]);
 });
+
+test("filterDuplicatedTokenTransfers keeps one transaction row for multiple transfers", () => {
+  const operations: TzktCombinedOperation[] = [
+    transactionFixture({ id: 10 }),
+    tokenTransferFixture({ id: 11, transactionId: 10 }),
+    tokenTransferFixture({ id: 12, transactionId: 10 }),
+    tokenTransferFixture({ id: 13, transactionId: 10 }),
+  ];
+
+  expect(filterDuplicatedTokenTransfers(operations)).toEqual([transactionFixture({ id: 10 })]);
+});

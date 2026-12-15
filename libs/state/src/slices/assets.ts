@@ -1,5 +1,5 @@
 import { type Delegate, type TokenBalance, fromRawTokenBalance } from "@amami/core";
-import { type RawPkh } from "@amami/tezos";
+import { type NetworkName, type RawPkh } from "@amami/tezos";
 import {
   type RawTzktAccount,
   type RawTzktTokenBalance,
@@ -13,6 +13,11 @@ import { compact, groupBy, isEqual, omit, sortBy } from "@amami/utils";
 import { accountsActions } from "./accounts/accounts";
 
 type TransactionId = number;
+
+type TokenTransfersByNetwork = Record<
+  NetworkName,
+  Record<TransactionId, RawTzktTokenTransfer[]> | undefined
+>;
 
 type UnstakeRequest = Omit<RawTzktUnstakeRequest, "staker">;
 
@@ -31,7 +36,7 @@ type State = {
   };
   accountStates: Record<RawPkh, AccountState | undefined>;
   transfers: {
-    tokens: Record<TransactionId, RawTzktTokenTransfer | undefined>;
+    tokens: TokenTransfersByNetwork;
   };
   bakers: Delegate[];
   conversionRate: number | undefined; // XTZ/USD conversion rate
@@ -56,7 +61,6 @@ export const assetsInitialState: State = {
 export const assetsSlice = createSlice({
   name: "assets",
   initialState: assetsInitialState,
-  // Reset assets state if accounts are reset
   extraReducers: builder => builder.addCase(accountsActions.reset, () => assetsInitialState),
   reducers: {
     reset: () => assetsInitialState,
@@ -65,13 +69,27 @@ export const assetsSlice = createSlice({
         state.block = payload;
       }
     },
-    updateTokenTransfers: (state, { payload: transfers }: { payload: RawTzktTokenTransfer[] }) => {
+    updateTokenTransfers: (
+      state,
+      { payload: { network, transfers } }: {
+        payload: { network: NetworkName; transfers: RawTzktTokenTransfer[] };
+      }
+    ) => {
       transfers.forEach(transfer => {
-        // these token transfers are fetched by transaction id and it's definitely present
-        const transactionId = transfer.transactionId!;
-        if (!isEqual(state.transfers.tokens[transactionId], transfer)) {
-          state.transfers.tokens[transactionId] = transfer;
+        // Transfers without a transaction are rendered on their own
+        if (typeof transfer.transactionId !== "number") {
+          return;
         }
+
+        const { transactionId } = transfer;
+        const networkTransfers = (state.transfers.tokens[network] ??= {});
+        const current = networkTransfers[transactionId] ?? [];
+
+        if (current.some(({ id }) => id === transfer.id)) {
+          return;
+        }
+
+        networkTransfers[transactionId] = [...current, transfer].sort((a, b) => a.id - b.id);
       });
     },
     updateAccountStates: (state, { payload }: { payload: RawTzktAccount[] }) => {

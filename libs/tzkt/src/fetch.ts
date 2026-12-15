@@ -216,9 +216,15 @@ export const getRelatedTokenTransfers = async (transactionIds: number[], network
   }
   return withRateLimit(() =>
     tokensGetTokenTransfers(
-      // tzkt doesn't work with the `in` operator correctly
-      // the only way is to have just one element in it and join it with a comma manually
-      { transactionId: { in: [transactionIds.join(",")] as any } },
+      {
+        // tzkt doesn't work with the `in` operator correctly
+        // the only way is to have just one element in it and join it with a comma manually
+        transactionId: { in: [transactionIds.join(",")] as any },
+        // A single transaction can contain many token transfers (e.g. batch transfers).
+        // Without an explicit limit TzKT returns only the first 100 transfers.
+        limit: 10000,
+        sort: { asc: "id" },
+      },
       { baseUrl: network.tzktApiUrl }
     )
   ) as Promise<RawTzktTokenTransfer[]>;

@@ -1,10 +1,13 @@
 import { fromRawToken } from "@amami/core";
-import { useTokenTransfer } from "@amami/state";
+import { useTokenTransfers } from "@amami/state";
 import { type TzktCombinedOperation } from "@amami/tzkt";
+import { compact } from "@amami/utils";
+import { useMemo } from "react";
 
 import { ContractCallTile } from "./ContractCallTile";
 import { DelegationTile } from "./DelegationTile";
 import { FinalizeUnstakeTile } from "./FinalizeUnstakeTile";
+import { MultipleTokenTransfersTile } from "./MultipleTokenTransfersTile";
 import { OriginationTile } from "./OriginationTile";
 import { StakeTile } from "./StakeTile";
 import { TokenTransferTile } from "./TokenTransferTile";
@@ -12,7 +15,17 @@ import { TransactionTile } from "./TransactionTile";
 import { UnstakeTile } from "./UnstakeTile";
 
 export const OperationTile = ({ operation }: { operation: TzktCombinedOperation }) => {
-  const tokenTransfer = useTokenTransfer(operation.id);
+  const tokenTransfers = useTokenTransfers(operation.id);
+  const transfers = useMemo(
+    () =>
+      compact(
+        tokenTransfers.map(tokenTransfer => {
+          const token = fromRawToken(tokenTransfer.token);
+          return token ? { token, tokenTransfer } : null;
+        })
+      ),
+    [tokenTransfers]
+  );
 
   switch (operation.type) {
     case "token_transfer": {
@@ -26,17 +39,17 @@ export const OperationTile = ({ operation }: { operation: TzktCombinedOperation 
     case "transaction": {
       const isContractCall = !!operation.parameter;
 
-      if (tokenTransfer) {
-        const token = fromRawToken(tokenTransfer.token);
-        if (token) {
-          return (
-            <TokenTransferTile operation={operation} token={token} tokenTransfer={tokenTransfer} />
-          );
-        } else {
-          // If we can't parse the token we fallback to
-          // the transaction tile because it is a transaction by nature
-          return <TransactionTile operation={operation} />;
-        }
+      if (transfers.length === 1) {
+        const [{ token, tokenTransfer }] = transfers;
+        return (
+          <TokenTransferTile operation={operation} token={token} tokenTransfer={tokenTransfer} />
+        );
+      } else if (transfers.length > 1) {
+        return <MultipleTokenTransfersTile operation={operation} transfers={transfers} />;
+      } else if (tokenTransfers.length > 0) {
+        // If we can't parse the token we fallback to
+        // the transaction tile because it is a transaction by nature
+        return <TransactionTile operation={operation} />;
       } else if (isContractCall) {
         return <ContractCallTile operation={operation} />;
       } else {

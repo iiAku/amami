@@ -12,6 +12,7 @@ import { compact, fromPairs } from "@amami/utils";
 import { useMemo } from "react";
 import { shallowEqual } from "react-redux";
 
+import { useSelectedNetwork } from "./network";
 import { useGetToken } from "./tokens";
 import { useAppSelector } from "./useAppSelector";
 import { useVisibleAccountPkhs } from "./visibleAccounts";
@@ -189,21 +190,19 @@ export const useNftsByOwners = (pkhs: string[]): Record<RawPkh, NFTBalance[] | u
   );
 };
 
-export const useTokenTransfer = (transactionId: number) => {
-  const transfer = useAppSelector(s => s.assets.transfers.tokens[transactionId]);
+const EMPTY_TOKEN_TRANSFERS: TokenTransferOperation[] = [];
 
-  return useMemo(
-    () => (transfer ? { ...transfer, type: "token_transfer" as const } : undefined),
-    [transfer]
-  );
-};
+export const useTokenTransfers = (transactionId: number): TokenTransferOperation[] => {
+  const network = useSelectedNetwork();
+  const transfers = useAppSelector(s => s.assets.transfers.tokens[network.name]?.[transactionId]);
 
-export const useGetTokenTransfer = () => {
-  const tokenTransfers = useAppSelector(s => s.assets.transfers.tokens);
-  return (transactionId: number): TokenTransferOperation | undefined => {
-    const transfer = tokenTransfers[transactionId];
-    return transfer && { ...transfer, type: "token_transfer" };
-  };
+  return useMemo(() => {
+    if (!transfers?.length) {
+      return EMPTY_TOKEN_TRANSFERS;
+    }
+
+    return transfers.map(transfer => ({ ...transfer, type: "token_transfer" as const }));
+  }, [transfers]);
 };
 
 const useConversionRate = () => useAppSelector(s => s.assets.conversionRate);
