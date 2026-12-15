@@ -11,7 +11,7 @@ export const MultisigDecodedOperation = ({ operation }: { operation: Operation }
   switch (operation.type) {
     case "delegation":
       return (
-        <div className="my-6" data-testid="decoded-item-delegate">
+        <div className="my-6 flex items-center" data-testid="decoded-item-delegate">
           <p className="me-0.75 text-[14px] text-gray-450">Delegate to:</p>
           <AddressPill address={operation.recipient} />
         </div>
