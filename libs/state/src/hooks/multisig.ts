@@ -14,9 +14,12 @@ export const useGetPendingMultisigOperations = (): ((account: Multisig) => Multi
   };
 };
 
-export const useHasPendingMultisigOperations = (account: Account) =>
+export const usePendingMultisigOperationCount = (account: Account | Multisig) =>
   useAppSelector(s =>
-    account.type === "multisig"
-      ? (s.multisigs.pendingOperations[account.pendingOperationsBigmapId]?.length ?? 0) > 0
-      : false
+    "pendingOperationsBigmapId" in account
+      ? (s.multisigs.pendingOperations[account.pendingOperationsBigmapId]?.length ?? 0)
+      : 0
   );
+
+export const useHasPendingMultisigOperations = (account: Account) =>
+  usePendingMultisigOperationCount(account) > 0;

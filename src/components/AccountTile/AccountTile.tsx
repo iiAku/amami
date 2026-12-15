@@ -1,7 +1,6 @@
 import { Separator, Skeleton, useAddressKind } from "@amami/components";
 import { type Account, type NFTBalance, fullId, sortedByLastUpdate } from "@amami/core";
-import { useAccountNfts, useIsAssetsInitialized, useSelectedNetwork } from "@amami/state";
-import { formatPkh } from "@amami/tezos";
+import { useAccountNfts, useIsAssetsInitialized, usePendingMultisigOperationCount, useSelectedNetwork } from "@amami/state";
 
 import { memo, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -22,17 +21,6 @@ import {
 } from "../../utils/cached-nft-preview-counts";
 
 export { AccountTileBase, type IconGradientOptions, gradientFromColor };
-
-export const LabelAndAddress = ({ label, pkh }: { label: string | null; pkh: string }) => (
-  <div className="m-4" data-testid="account-identifier">
-    {label && <h2 className="text-base font-semibold">{label}</h2>}
-    <div className="flex items-center">
-      <p className="text-sm" color="text.dark" data-testid="short-address">
-        {formatPkh(pkh)}
-      </p>
-    </div>
-  </div>
-);
 
 const MAX_PREVIEW_NFTS = 6;
 
@@ -72,6 +60,7 @@ export const AccountTile = memo(function AccountTile({
   const nfts = sortedByLastUpdate(useAccountNfts(pkh));
   const network = useSelectedNetwork();
   const isInitialized = useIsAssetsInitialized();
+  const pendingMultisigOperations = usePendingMultisigOperationCount(account);
   const [hiddenNFTs, setHiddenNFTs] = useState<string[]>([]);
 
   const previewableNFTs = nfts.filter(hasNFTPreviewMedia);
@@ -129,9 +118,22 @@ export const AccountTile = memo(function AccountTile({
           data-testid={`account-tile-${pkh}` + (isSelected ? "-selected" : "")}
         >
           <div className="min-inline-0" data-testid="account-identifier">
-            {addressKind.label && (
-              <h2 className="truncate text-sm font-semibold">{addressKind.label}</h2>
-            )}
+            <div className="flex items-center gap-2 min-inline-0">
+              {addressKind.label && (
+                <h2 className="truncate text-sm font-semibold">{addressKind.label}</h2>
+              )}
+              {pendingMultisigOperations > 0 && (
+                <span
+                  className="
+                    shrink-0 rounded-md bg-orange/15 px-1.5 py-0.5 font-mono
+                    text-xs text-orange-light
+                  "
+                  data-testid="pending-multisig-badge"
+                >
+                  {pendingMultisigOperations} pending
+                </span>
+              )}
+            </div>
             <p className="font-mono text-xs break-all text-gray-450" data-testid="account-address">
               {pkh}
             </p>
