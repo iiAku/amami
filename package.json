@@ -115,7 +115,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-7": "npm:typescript@^7.0.2",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vite-plugin-minify": "^4.0.0",
     "vite-plugin-node-polyfills": "^0.28.0",
     "vitest": "^5.1.2",
