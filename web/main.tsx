@@ -5,9 +5,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
+import { DownloadsView } from "../src/views/web-landing/downloads-page/DownloadsView";
+import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
 import { DerivationPathView } from "../src/views/guides/DerivationPathView";
 import { DERIVATION_PATH_PATH } from "../src/views/guides/constants";
-import { LandingView } from "../src/views/landing/LandingView";
+import { LandingView } from "../src/views/web-landing/LandingView";
 import { PrivacyView } from "../src/views/legal/PrivacyView";
 import { TermsView } from "../src/views/legal/TermsView";
 import { CsvSpecsView } from "../src/views/specs/CsvSpecsView";
@@ -22,6 +24,7 @@ const App = () => {
   return (
     <Routes>
       <Route element={<LandingView />} path="/" />
+      <Route element={<DownloadsView />} path={DOWNLOADS_PATH} />
       <Route element={<DerivationPathView />} path={DERIVATION_PATH_PATH} />
       <Route element={<TermsView />} path="/tos" />
       <Route element={<PrivacyView />} path="/privacypolicy" />

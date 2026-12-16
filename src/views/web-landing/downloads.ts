@@ -18,6 +18,7 @@ export type DownloadAssetKey =
 
 export type LatestReleaseDownloads = Record<DownloadAssetKey, string>;
 
+export const APP_VERSION = appVersion;
 export const GITHUB_REPOSITORY_URL = "https://github.com/melon-dog/amami";
 const RELEASES_URL = `${GITHUB_REPOSITORY_URL}/releases`;
 
@@ -47,7 +48,7 @@ export const getReleaseAssetName = (request: DownloadRequest, version: string): 
 const normalizeVersion = (version: string): string => version.replace(/^v/, "");
 
 export const getLatestReleaseDownloads = (
-  version: string = appVersion
+  version: string = APP_VERSION
 ): LatestReleaseDownloads => {
   const normalizedVersion = normalizeVersion(version);
 

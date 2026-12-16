@@ -41,7 +41,7 @@ export const LandingView = () => {
               href="#download"
               leftIcon={<DownloadIcon className="block-3.5 inline-3.5" stroke="currentColor" />}
               size="sm"
-              variant="secondary"
+              variant="primary"
             >
               Download
             </ButtonLink>

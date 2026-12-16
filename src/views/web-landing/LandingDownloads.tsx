@@ -5,6 +5,7 @@ import { DownloadIcon } from "../../assets/icons/Download";
 import { LinuxIcon } from "../../assets/icons/Linux";
 import { WindowsIcon } from "../../assets/icons/Windows";
 import { ButtonLink, Capsule } from "../web-ui";
+import { DOWNLOADS_PATH } from "./downloads-page/constants";
 import {
   type DownloadPlatform,
   type LatestReleaseDownloads,
@@ -20,10 +21,6 @@ type PlatformCard = {
   id: DownloadPlatform;
   primaryHref: string;
   primaryLabel: string;
-  secondary?: {
-    href: string;
-    label: string;
-  };
   title: string;
 };
 
@@ -35,7 +32,7 @@ const getPlatformCards = (
 
   return [
     {
-      description: "Windows 10 or 11 · 64-bit installer",
+      description: "Windows 10 or 11 | 64-bit installer",
       icon: <WindowsIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "windows",
       primaryHref: links.windows,
@@ -43,27 +40,21 @@ const getPlatformCards = (
       title: "Windows",
     },
     {
-      description: "macOS disk image",
+      description: macPrefersIntel
+        ? "Intel | .dmg disk image"
+        : "Apple Silicon | .dmg disk image",
       icon: <AppleIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "macos",
       primaryHref: macPrefersIntel ? links.macosX64 : links.macosArm64,
       primaryLabel: "Download for macOS",
-      secondary: {
-        href: macPrefersIntel ? links.macosArm64 : links.macosX64,
-        label: macPrefersIntel ? "Apple Silicon" : "Intel Mac",
-      },
       title: "macOS",
     },
     {
-      description: "Debian, Ubuntu, Fedora · .deb and .rpm",
+      description: "Debian, Ubuntu | .deb package",
       icon: <LinuxIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "linux",
       primaryHref: links.linuxDeb,
       primaryLabel: "Download for Linux",
-      secondary: {
-        href: links.linuxRpm,
-        label: "RPM package",
-      },
       title: "Linux",
     },
   ];
@@ -111,7 +102,7 @@ export const LandingDownloads = () => {
           hidden font-standard text-xs text-gray-450
           sm:block
         ">
-          Latest release · Direct download
+          Latest release | Direct download
         </p>
       </div>
 
@@ -159,26 +150,22 @@ export const LandingDownloads = () => {
                 >
                   {platform.primaryLabel}
                 </ButtonLink>
-
-                <div className="
-                  mbs-3 flex items-center justify-center text-xs block-4
-                ">
-                  {platform.secondary && (
-                    <a
-                      className="
-                        text-green underline underline-offset-2
-                        hover:text-green-light
-                      "
-                      href={platform.secondary.href}
-                    >
-                      {platform.secondary.label}
-                    </a>
-                  )}
-                </div>
               </div>
             </LandingCard>
           );
         })}
+      </div>
+
+      <div className="mbs-4 flex justify-end">
+        <a
+          className="
+            text-xs text-green underline underline-offset-2
+            hover:text-green-light
+          "
+          href={DOWNLOADS_PATH}
+        >
+          All download packages
+        </a>
       </div>
     </section>
   );

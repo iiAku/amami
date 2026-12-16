@@ -1,6 +1,6 @@
-import { version as appVersion } from "../../../package.json";
+import { APP_VERSION } from "./downloads";
 
-export const RELEASE_VERSION = appVersion;
+export const RELEASE_VERSION = APP_VERSION;
 export const RELEASE_TAG = `v${RELEASE_VERSION}`;
 
 const RELEASE_DOWNLOAD_BASE =

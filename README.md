@@ -60,7 +60,7 @@ The renderer uses React Compiler, Tailwind CSS 4 and a small local UI kit in
 
 ## Landing page
 
-The landing is a view of the renderer (`src/views/landing`) served by the
+The landing is a view of the renderer (`src/views/web-landing`) served by the
 standalone Vite entry in `web/`. It reuses the wallet's tokens, components and
 brand assets, so UI changes apply to both surfaces. The same router serves the
 app-only legal pages at `/tos` and `/privacypolicy`; the desktop Eula and Help

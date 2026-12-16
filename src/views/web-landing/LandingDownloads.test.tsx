@@ -34,18 +34,18 @@ describe("LandingDownloads", () => {
       "href",
       RELEASE_URLS.macosArm64
     );
-    expect(screen.getByRole("link", { name: "Intel Mac" })).toHaveAttribute(
-      "href",
-      RELEASE_URLS.macosX64
-    );
     expect(screen.getByRole("link", { name: /download for linux/i })).toHaveAttribute(
       "href",
       RELEASE_URLS.linuxDeb
     );
-    expect(screen.getByRole("link", { name: "RPM package" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "All download packages" })).toHaveAttribute(
       "href",
-      RELEASE_URLS.linuxRpm
+      "/downloads"
     );
+    expect(screen.getByText("Debian, Ubuntu | .deb package")).toBeInTheDocument();
+    expect(screen.getByText("Apple Silicon | .dmg disk image")).toBeInTheDocument();
+    expect(screen.queryByText("Intel Mac")).not.toBeInTheDocument();
+    expect(screen.queryByText("RPM package")).not.toBeInTheDocument();
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText("Your system")).not.toBeInTheDocument();
@@ -111,9 +111,8 @@ describe("LandingDownloads", () => {
     const primaryMacLink = screen.getByRole("link", { name: /download for macos/i });
 
     await waitFor(() => expect(primaryMacLink).toHaveAttribute("href", RELEASE_URLS.macosX64));
-    expect(screen.getByRole("link", { name: "Apple Silicon" })).toHaveAttribute(
-      "href",
-      RELEASE_URLS.macosArm64
-    );
+    expect(screen.getByText("Intel | .dmg disk image")).toBeInTheDocument();
+    expect(screen.queryByText("Intel Mac")).not.toBeInTheDocument();
+    expect(screen.queryByText("Apple Silicon")).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 
+import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
 import { DERIVATION_PATH_PATH } from "../src/views/guides/constants";
 import { CSV_SPECS_PATH } from "../src/views/specs/constants";
 
@@ -18,6 +19,12 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
       "Amami is a feature-rich, self-custodial Tezos desktop wallet for Linux, macOS and Windows: HD accounts, multisig, Ledger, staking and NFTs.",
     path: "/",
     title: "Amami — A feature-rich Tezos desktop wallet",
+  },
+  [DOWNLOADS_PATH]: {
+    description:
+      "Download Amami for Windows, macOS (Apple Silicon and Intel) and Linux (.deb and .rpm) from the latest release.",
+    path: DOWNLOADS_PATH,
+    title: "Downloads — Amami",
   },
   [DERIVATION_PATH_PATH]: {
     description:
