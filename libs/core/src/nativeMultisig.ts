@@ -4,16 +4,19 @@ import {
   aggregateBlsSignatures,
   encodeBlsSignedOperation,
   generateHash,
+  isValidTz4Pkh,
   signBlsMessage,
   verifyBlsOperationSignature,
 } from "@amami/tezos";
 import { TezosToolkit } from "@taquito/taquito";
+import { getPkhfromPk } from "@taquito/utils";
 import { CustomError } from "@amami/utils";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import {
   type NativeMultisigAccount,
   type NativeMultisigPendingOperation,
+  type NativeMultisigProofRequest,
 } from "./NativeMultisigTypes";
 import { estimateToEstimation } from "./estimateUtils";
 import { operationsToBatchParams, operationsToWalletParams } from "./helpers";
@@ -118,6 +121,81 @@ export const aggregateNativeMultisigProof = async (
   proofFragments: string[],
   network: Network
 ): Promise<string> => aggregateBlsProofs(account.publicKey, proofFragments, network);
+
+export const createNativeMultisigProofRequest = (
+  account: NativeMultisigAccount,
+  networkName: string
+): NativeMultisigProofRequest => ({
+  type: "native-multisig-proof-request",
+  version: 1,
+  multisigAddress: account.address.pkh,
+  multisigPublicKey: account.publicKey,
+  networkName,
+  participants: account.signers.map(({ pkh }) => pkh),
+});
+
+export const parseNativeMultisigProofRequest = (raw: string): NativeMultisigProofRequest => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new CustomError("Paste a valid reveal proof request JSON");
+  }
+
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new CustomError("Paste a valid reveal proof request JSON");
+  }
+
+  const request = parsed as Record<string, unknown>;
+  if (request.type !== "native-multisig-proof-request" || request.version !== 1) {
+    throw new CustomError("Unsupported reveal proof request");
+  }
+
+  const { multisigAddress, multisigPublicKey, networkName, participants } = request;
+  if (typeof multisigAddress !== "string" || !isValidTz4Pkh(multisigAddress)) {
+    throw new CustomError("The reveal proof request has an invalid multisig address");
+  }
+  if (typeof multisigPublicKey !== "string" || !multisigPublicKey) {
+    throw new CustomError("The reveal proof request has an invalid multisig public key");
+  }
+
+  let publicKeyAddress: string;
+  try {
+    publicKeyAddress = getPkhfromPk(multisigPublicKey);
+  } catch {
+    throw new CustomError("The reveal proof request has an invalid multisig public key");
+  }
+  if (publicKeyAddress !== multisigAddress) {
+    throw new CustomError(
+      "The reveal proof request public key does not match the multisig address"
+    );
+  }
+
+  if (typeof networkName !== "string" || !networkName.trim()) {
+    throw new CustomError("The reveal proof request has an invalid network");
+  }
+  if (
+    !Array.isArray(participants) ||
+    participants.length < 2 ||
+    !participants.every(
+      participant => typeof participant === "string" && isValidTz4Pkh(participant)
+    )
+  ) {
+    throw new CustomError("The reveal proof request has invalid participants");
+  }
+  if (new Set(participants).size !== participants.length) {
+    throw new CustomError("The reveal proof request has duplicate participants");
+  }
+
+  return {
+    type: "native-multisig-proof-request",
+    version: 1,
+    multisigAddress,
+    multisigPublicKey,
+    networkName,
+    participants: participants as string[],
+  };
+};
 
 export const injectNativeMultisigProposal = async (
   account: NativeMultisigAccount,

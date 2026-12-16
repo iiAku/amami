@@ -56,6 +56,13 @@ export const Tz4View = () => (
         possession. For a native multisig, the reveal proof is built from the participants&apos;
         proofs over the aggregate key.
       </p>
+      <p>
+        To coordinate a reveal without a shared device, the multisig coordinator copies a reveal
+        proof request from the multisig. Each participant opens the menu on their own{" "}
+        <code>tz4</code> account, selects Sign reveal proof, pastes the request, enters their
+        password and copies the generated fragment. The coordinator pastes the fragments in Reveal
+        Multisig and saves the aggregated reveal proof.
+      </p>
     </LegalSection>
 
     <LegalSection title="Keys, addresses and backups">

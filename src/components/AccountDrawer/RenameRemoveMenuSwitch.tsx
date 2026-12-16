@@ -11,6 +11,7 @@ import {
 import { useNavigate } from "react-router";
 
 import { ConfirmationModal } from "../ConfirmationModal";
+import { NativeMultisigProofRequestModal } from "../SendFlow/Multisig/NativeMultisigProofRequestModal";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import { RenameAccountModal } from "./RenameAccountModal";
 import { RenameRemoveMenu } from "../RenameRemoveMenu";
@@ -35,6 +36,10 @@ export const RenameRemoveMenuSwitch = ({
     visibleAccounts.length === 1 && visibleAccounts[0].address.pkh === account.address.pkh;
   const removeAccount = useRemoveAccount();
   const onShowAccountInfo = () => openWith(<AccountInfoModal account={account} />);
+  const onSignRevealProof =
+    account.type === "secret_key" && account.curve === "bls"
+      ? () => openWith(<NativeMultisigProofRequestModal account={account} />)
+      : undefined;
 
   const onHide = isLastVisibleAccount
     ? undefined
@@ -112,6 +117,7 @@ export const RenameRemoveMenuSwitch = ({
       onRemove={onRemove}
       onRename={() => openWith(<RenameAccountModal account={account} />)}
       onShowAccountInfo={onShowAccountInfo}
+      onSignRevealProof={onSignRevealProof}
     />
   );
 };

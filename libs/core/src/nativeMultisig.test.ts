@@ -2,8 +2,10 @@ import {
   MAINNET,
   encodeBlsSignedOperation,
   mockBlsAddress,
+  mockBlsAddressB,
   mockBlsProof,
   mockBlsPublicKey,
+  mockBlsPublicKeyB,
   mockBlsSecretKey,
   signBlsMessage,
 } from "@amami/tezos";
@@ -12,9 +14,11 @@ import { makeAccountOperations } from "./AccountOperations";
 import { type NativeMultisigPendingOperation } from "./NativeMultisigTypes";
 import {
   aggregateNativeMultisigSignature,
+  createNativeMultisigProofRequest,
   createNativeMultisigProposal,
   estimateNativeMultisig,
   injectNativeMultisigProposal,
+  parseNativeMultisigProofRequest,
 } from "./nativeMultisig";
 import {
   mockImplicitAccount,
@@ -178,6 +182,52 @@ describe("nativeMultisig", () => {
       public_key: mockBlsPublicKey,
       message: "03aabbcc",
       signature_shares: [mockBlsProof],
+    });
+  });
+
+  describe("native multisig proof requests", () => {
+    const request = createNativeMultisigProofRequest(multisig, MAINNET.name);
+
+    it("creates and parses a proof request", () => {
+      expect(request).toEqual({
+        type: "native-multisig-proof-request",
+        version: 1,
+        multisigAddress: multisig.address.pkh,
+        multisigPublicKey: multisig.publicKey,
+        networkName: MAINNET.name,
+        participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+      });
+      expect(parseNativeMultisigProofRequest(JSON.stringify(request))).toEqual(request);
+    });
+
+    it.each([
+      ["invalid JSON", "not json", "Paste a valid reveal proof request JSON"],
+      ["unsupported type", JSON.stringify({ ...request, type: "other" }), "Unsupported reveal proof request"],
+      [
+        "invalid multisig address",
+        JSON.stringify({ ...request, multisigAddress: "invalid" }),
+        "The reveal proof request has an invalid multisig address",
+      ],
+      [
+        "mismatched multisig public key",
+        JSON.stringify({ ...request, multisigPublicKey: mockBlsPublicKeyB }),
+        "The reveal proof request public key does not match the multisig address",
+      ],
+      [
+        "invalid participants",
+        JSON.stringify({ ...request, participants: [mockBlsAddress().pkh] }),
+        "The reveal proof request has invalid participants",
+      ],
+      [
+        "duplicate participants",
+        JSON.stringify({
+          ...request,
+          participants: [mockBlsAddress().pkh, mockBlsAddress().pkh],
+        }),
+        "The reveal proof request has duplicate participants",
+      ],
+    ])("rejects %s", (_, raw, message) => {
+      expect(() => parseNativeMultisigProofRequest(raw)).toThrow(message);
     });
   });
 

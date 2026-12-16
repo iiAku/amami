@@ -67,6 +67,43 @@ const renderModal = (account: ReturnType<typeof mockNativeMultisigAccount>) =>
   );
 
 describe("<NativeMultisigProofModal />", () => {
+  it("copies the reveal proof request and a generated fragment", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const account = mockNativeMultisigAccount(0, { proof: undefined });
+    renderModal(account);
+
+    await act(() => user.click(screen.getByTestId("copy-reveal-proof-request")));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(writeText.mock.calls[0][0])).toEqual(
+      expect.objectContaining({
+        type: "native-multisig-proof-request",
+        version: 1,
+        multisigAddress: account.address.pkh,
+        multisigPublicKey: account.publicKey,
+        participants: account.signers.map(signer => signer.pkh),
+      })
+    );
+
+    await act(() =>
+      user.click(screen.getByTestId(`generate-proof-${mockBlsAddress().pkh}`))
+    );
+    await act(() => user.type(screen.getByTestId("password"), "password"));
+    await act(() => user.tab());
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await act(() => user.click(submit));
+
+    const copyButton = await screen.findByTestId(`copy-fragment-${mockBlsAddress().pkh}`);
+    await act(() => user.click(copyButton));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText.mock.calls[1][0]).toMatch(/^BLsig/);
+  });
+
   it("generates owned fragments, imports external ones and saves the aggregate proof", async () => {
     const user = userEvent.setup();
     const account = mockNativeMultisigAccount(0, {

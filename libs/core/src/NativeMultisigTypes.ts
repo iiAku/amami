@@ -27,6 +27,15 @@ export const isNativeMultisigAccount = (account: {
   kind?: string;
 }): account is NativeMultisigAccount => account.type === "multisig" && account.kind === "native";
 
+export type NativeMultisigProofRequest = {
+  type: "native-multisig-proof-request";
+  version: 1;
+  multisigAddress: RawPkh;
+  multisigPublicKey: string;
+  networkName: string;
+  participants: RawPkh[];
+};
+
 export type NativeMultisigSignatureShare = {
   participant: RawPkh;
   signature: string;

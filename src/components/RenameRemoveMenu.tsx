@@ -11,13 +11,16 @@ export const RenameRemoveMenu = ({
   onRemove,
   onHide,
   onShowAccountInfo,
+  onSignRevealProof,
 }: {
   onRename: () => void;
   onRemove?: () => void;
   onHide?: () => void;
   onShowAccountInfo?: () => void;
+  onSignRevealProof?: () => void;
 }) => {
-  const itemHeight = onRemove || onHide || onShowAccountInfo ? "24px" : "28px";
+  const itemHeight =
+    onRemove || onHide || onShowAccountInfo || onSignRevealProof ? "24px" : "28px";
 
   return (
     <div className="flex items-center">
@@ -36,6 +39,17 @@ export const RenameRemoveMenu = ({
                 height={itemHeight}
                 label="Public info"
                 onClick={onShowAccountInfo}
+              />
+            </>
+          )}
+          {onSignRevealProof && (
+            <>
+              <Separator className="my-1" />
+              <MenuItem
+                height={itemHeight}
+                label="Sign reveal proof"
+                onClick={onSignRevealProof}
+                testId="popover-sign-reveal-proof"
               />
             </>
           )}

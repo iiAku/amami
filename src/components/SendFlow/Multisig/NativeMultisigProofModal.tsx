@@ -1,6 +1,7 @@
 import {
   type NativeMultisigAccount,
   aggregateNativeMultisigProof,
+  createNativeMultisigProofRequest,
 } from "@amami/core";
 import {
   multisigsActions,
@@ -49,6 +50,19 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
       const fragment = await proveBlsPossession(secretKey, account.publicKey);
       setFragments(previous => ({ ...previous, [pkh]: fragment }));
       setPasswordFor(undefined);
+    });
+
+  const copyFragment = (fragment: string) =>
+    handleAsyncAction(async () => {
+      await navigator.clipboard.writeText(fragment);
+      toast({ description: "Proof fragment copied to clipboard.", status: "success" });
+    });
+
+  const copyRequest = () =>
+    handleAsyncAction(async () => {
+      const request = createNativeMultisigProofRequest(account, network.name);
+      await navigator.clipboard.writeText(JSON.stringify(request, null, 2));
+      toast({ description: "Reveal proof request copied to clipboard.", status: "success" });
     });
 
   const aggregateProof = () =>
@@ -107,7 +121,7 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
 
             <p className="mbs-5 text-sm text-gray-400">
               Owned participants generate their proof with their password. External participants
-              must paste the proof fragment they created over the multisig public key.
+              can use Copy proof request on their own Amami and share the resulting fragment.
             </p>
 
             <div className="mbs-3 flex flex-col">
@@ -117,11 +131,24 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
                 return (
                   <MultisigParticipantRow address={participant} key={participant.pkh}>
                     {fragment ? (
-                      <div className="
-                        flex items-center gap-1 text-sm text-gray-300
-                      ">
-                        <CheckmarkIcon className="block-4 inline-4" />
-                        Ready
+                      <div className="flex items-center gap-2">
+                        <div className="
+                          flex items-center gap-1 text-sm text-gray-300
+                        ">
+                          <CheckmarkIcon className="block-4 inline-4" />
+                          Ready
+                        </div>
+                        {owned && (
+                          <Button
+                            data-testid={`copy-fragment-${participant.pkh}`}
+                            onClick={() => void copyFragment(fragment)}
+                            size="sm"
+                            type="button"
+                            variant="tertiary"
+                          >
+                            Copy fragment
+                          </Button>
+                        )}
                       </div>
                     ) : owned ? (
                       <Button
@@ -151,6 +178,21 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
                   </MultisigParticipantRow>
                 );
               })}
+            </div>
+
+            <div className="mbs-5">
+              <p className="mbe-2 text-sm font-semibold">External participants</p>
+              <Button
+                className="mbs-2 inline-full"
+                data-testid="copy-reveal-proof-request"
+                disabled={isLoading}
+                onClick={() => void copyRequest()}
+                size="lg"
+                type="button"
+                variant="tertiary"
+              >
+                Copy proof request
+              </Button>
             </div>
           </Dialog.Body>
           <Dialog.Footer className="shrink-0">
