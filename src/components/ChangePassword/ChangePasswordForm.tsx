@@ -5,7 +5,9 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { useToast } from "../../hooks/useToast";
 import { persistor } from "../../utils/persistor";
+import { LockIcon } from "../../assets/icons";
 import { FormErrorMessage } from "../FormErrorMessage";
+import { ModalHeader } from "../ModalHeader";
 import { PasswordInput } from "../PasswordInput";
 
 type ChangePasswordFormValues = {
@@ -46,15 +48,18 @@ export const ChangePasswordForm = () => {
   return (
     <FormProvider {...form}>
       <Dialog.Positioner>
-        <Dialog.Content className="bg-gray-700" data-testid="change-password-modal">
+        <Dialog.Content data-testid="change-password-modal">
           <form onSubmit={handleSubmit(onSubmit)}>
             <Dialog.CloseTrigger aria-label="Close" />
 
-            <Dialog.Header className="text-center">
-              <h2 className="font-semibold">Change Password</h2>
-            </Dialog.Header>
+            <ModalHeader
+              className="mbe-6"
+              icon={<LockIcon className="block-6 inline-6" />}
+              subtitle="Update the password that protects your wallet."
+              title="Change Password"
+            />
             <Dialog.Body>
-              <Field.Root className="mbs-8" invalid={!!errors.currentPassword}>
+              <Field.Root invalid={!!errors.currentPassword}>
                 <PasswordInput
                   data-testid="current-password"
                   inputName="currentPassword"
@@ -69,7 +74,7 @@ export const ChangePasswordForm = () => {
                 )}
               </Field.Root>
 
-              <Field.Root className="my-6" invalid={!!errors.newPassword}>
+              <Field.Root className="mbs-4" invalid={!!errors.newPassword}>
                 <PasswordInput
                   data-testid="new-password"
                   inputName="newPassword"
@@ -89,7 +94,7 @@ export const ChangePasswordForm = () => {
                 )}
               </Field.Root>
 
-              <Field.Root className="mbs-3" invalid={!!errors.newPasswordConfirmation}>
+              <Field.Root className="mbs-4" invalid={!!errors.newPasswordConfirmation}>
                 <PasswordInput
                   data-testid="new-password-confirmation"
                   inputName="newPasswordConfirmation"

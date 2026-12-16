@@ -13,7 +13,9 @@ import { type Network } from "@amami/tezos";
 import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
 
+import { SlidersIcon } from "../../../assets/icons";
 import { FormErrorMessage } from "../../../components/FormErrorMessage";
+import { ModalHeader } from "../../../components/ModalHeader";
 import { zodResolver } from "../../../utils/zodResolver";
 
 const removeTrailingSlashes = (url: string) => url.replace(/\/+$/g, "");
@@ -56,13 +58,20 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
     <Dialog.Positioner>
       <Dialog.Content>
         <form onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Header className="text-center">
-            {mode === "edit" ? "Edit" : "Add"} Network
-            <Dialog.CloseTrigger aria-label="Close" />
-          </Dialog.Header>
+          <Dialog.CloseTrigger aria-label="Close" />
+          <ModalHeader
+            className="mbe-6"
+            icon={<SlidersIcon className="block-6 inline-6" />}
+            subtitle={
+              mode === "edit"
+                ? "Update the endpoints used for this network."
+                : "Configure the endpoints used for a custom network."
+            }
+            title={mode === "edit" ? "Edit Network" : "Add Network"}
+          />
           <Dialog.Body>
             {mode === "create" && (
-              <Field.Root className="mbs-8 mbe-6" invalid={!!errors.name}>
+              <Field.Root invalid={!!errors.name}>
                 <FormLabel>Name</FormLabel>
                 <Input
                   placeholder="mainnet"
@@ -73,7 +82,10 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
                 {errors.name && <FormErrorMessage>{errors.name.message}</FormErrorMessage>}
               </Field.Root>
             )}
-            <Field.Root className="mbe-6" invalid={!!errors.rpcUrl}>
+            <Field.Root
+              className={mode === "create" ? "mbs-4" : undefined}
+              invalid={!!errors.rpcUrl}
+            >
               <FormLabel>RPC URL</FormLabel>
               <Input
                 placeholder="https://prod.tcinfra.net/rpc/mainnet"
@@ -83,7 +95,7 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
               />
               {errors.rpcUrl && <FormErrorMessage>{errors.rpcUrl.message}</FormErrorMessage>}
             </Field.Root>
-            <Field.Root className="mbe-6" invalid={!!errors.tzktApiUrl}>
+            <Field.Root className="mbs-4" invalid={!!errors.tzktApiUrl}>
               <FormLabel>Tzkt API URL</FormLabel>
               <Input
                 placeholder="https://api.shadownet.tzkt.io"
@@ -95,7 +107,7 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
                 <FormErrorMessage>{errors.tzktApiUrl.message}</FormErrorMessage>
               )}
             </Field.Root>
-            <Field.Root className="mbe-6" invalid={!!errors.tzktExplorerUrl}>
+            <Field.Root className="mbs-4" invalid={!!errors.tzktExplorerUrl}>
               <FormLabel>Tzkt Explorer URL</FormLabel>
               <Input
                 placeholder="https://shadownet.tzkt.io"
@@ -108,7 +120,7 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
               )}
             </Field.Root>
 
-            <Field.Root invalid={!!errors.buyTezUrl}>
+            <Field.Root className="mbs-4" invalid={!!errors.buyTezUrl}>
               <FormLabel>Buy tez URL</FormLabel>
               <Input
                 placeholder="https://faucet.shadownet.teztnets.com"
@@ -116,12 +128,18 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
               />
               {errors.buyTezUrl && <FormErrorMessage>{errors.buyTezUrl.message}</FormErrorMessage>}
             </Field.Root>
-            <Dialog.Footer>
-              <Button className="inline-full" disabled={!isValid} onClick={() => { }} type="submit">
-                {mode === "edit" ? "Save changes" : "Add network"}
-              </Button>
-            </Dialog.Footer>
           </Dialog.Body>
+          <Dialog.Footer>
+            <Button
+              className="inline-full"
+              disabled={!isValid}
+              onClick={() => {}}
+              size="lg"
+              type="submit"
+            >
+              {mode === "edit" ? "Save changes" : "Add network"}
+            </Button>
+          </Dialog.Footer>
         </form>
       </Dialog.Content>
     </Dialog.Positioner>

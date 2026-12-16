@@ -14,7 +14,6 @@ export const HeaderWrapper = ({
 }: PropsWithChildren<{ className?: string; compact?: boolean }>) => (
   <div className={`
     ${compact ? "pbe-4" : "pbe-8"}
-    text-center
     ${className ?? ""}
   `}>{children}</div>
 );
@@ -52,7 +51,7 @@ export const FlowPageHeading = ({
   </>
 );
 
-export const NetworkLabel = ({ network }: { network: Network }) => (
+export const NetworkLabel = ({ network }: { network: Pick<Network, "name"> }) => (
   <div className="
     mbs-3 flex items-center justify-between rounded-md bg-gray-800 px-3 py-2
   ">
@@ -82,10 +81,7 @@ export const FormPageHeader = ({
     {showNetwork ? (
       <SelectedNetworkHeading subTitle={subTitle} title={title} />
     ) : (
-      <>
-        <h2 className="text-2xl font-semibold">{title}</h2>
-        <p className="mbs-2.5 text-center text-sm text-gray-400">{subTitle}</p>
-      </>
+      <FlowPageHeading subTitle={subTitle} title={title} />
     )}
     <Dialog.CloseTrigger aria-label="Close" />
   </HeaderWrapper>

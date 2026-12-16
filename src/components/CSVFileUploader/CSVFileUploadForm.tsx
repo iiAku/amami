@@ -20,7 +20,9 @@ import { parseOperation } from "./utils";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
 import { FileInput } from "../FileInput";
 import { FormErrorMessage } from "../FormErrorMessage";
+import { ModalHeader } from "../ModalHeader";
 import { useToast } from "../../hooks/useToast";
+import { FileArrowDownIcon } from "../../assets/icons";
 
 type FormFields = {
   sender: RawPkh;
@@ -84,17 +86,19 @@ export const CSVFileUploadForm = () => {
         <Dialog.Content>
           <form onSubmit={handleSubmit(onSubmit)}>
             <Dialog.CloseTrigger aria-label="Close" />
-            <Dialog.Header className="mbe-2.5 text-center">Load CSV file</Dialog.Header>
-            <p className="text-center text-sm text-gray-400">
-              Select an account and then upload the CSV file.
-            </p>
+            <ModalHeader
+              className="mbe-6"
+              icon={<FileArrowDownIcon aria-hidden="true" className="block-6 inline-6" />}
+              subtitle="Select an account and then upload the CSV file."
+              title="Load CSV file"
+            />
             <Dialog.Body>
-              <Field.Root className="py-5" invalid={!!errors.sender}>
+              <Field.Root invalid={!!errors.sender}>
                 <OwnedAccountsAutocomplete allowUnknown={false} inputName="sender" label="From" />
                 {errors.sender && <FormErrorMessage>{errors.sender.message}</FormErrorMessage>}
               </Field.Root>
 
-              <Field.Root className="pbs-5" invalid={!!errors.file}>
+              <Field.Root className="mbs-4" invalid={!!errors.file}>
                 <FormLabel>Select CSV</FormLabel>
                 <div className="flex">
                   <FileInput
@@ -112,7 +116,7 @@ export const CSVFileUploadForm = () => {
             <Dialog.Footer>
               <div className="inline-full">
                 <Button
-                  className="mbe-2 inline-full"
+                  className="inline-full"
                   disabled={!isValid}
                   loading={isLoading}
                   size="lg"

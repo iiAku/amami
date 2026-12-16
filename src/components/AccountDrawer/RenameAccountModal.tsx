@@ -6,7 +6,8 @@ import { renameAccount, useAppDispatch, useValidateName } from "@amami/state";
 import { type FC } from "react";
 import { useForm } from "react-hook-form";
 
-import { FormPageHeader } from "../SendFlow/FormPageHeader";
+import { EditAccountIcon } from "../../assets/icons";
+import { ModalHeader } from "../ModalHeader";
 
 export const RenameAccountModal: FC<{
   account: Account;
@@ -39,10 +40,15 @@ export const RenameAccountModal: FC<{
     <Dialog.Positioner>
       <Dialog.Content>
         <form onSubmit={handleSubmit(onSubmit)}>
-          <FormPageHeader subTitle="Edit your account name here." title="Edit Name" />
           <Dialog.CloseTrigger aria-label="Close" />
+          <ModalHeader
+            className="mbe-6"
+            icon={<EditAccountIcon className="block-6 inline-6" />}
+            subtitle="Edit your account name here."
+            title="Edit Name"
+          />
           <Dialog.Body>
-            <Field.Root className="my-5" invalid={!!errors.name}>
+            <Field.Root invalid={!!errors.name}>
               <FormLabel>Account name</FormLabel>
               <Input
                 type="text"

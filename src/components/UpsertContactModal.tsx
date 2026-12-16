@@ -11,7 +11,9 @@ import {
 import { type FC } from "react";
 import { useForm } from "react-hook-form";
 
+import { AddContactIcon, EditAccountIcon } from "../assets/icons";
 import { FormErrorMessage } from "./FormErrorMessage";
+import { ModalHeader } from "./ModalHeader";
 
 /**
  * Modal used for both adding new contacts & editing existing contacts.
@@ -51,17 +53,31 @@ export const UpsertContactModal: FC<{
 
   const validatePkh = useValidateNewContactPkh();
   const validateName = useValidateName(contact?.name);
+  const title = isEdit ? "Edit Contact" : "Add Contact";
 
   return (
     <Dialog.Positioner>
       <Dialog.Content>
         <form onSubmit={handleSubmit(onSubmit)}>
-          <Dialog.Header className="text-center">
-            {isEdit ? "Edit Contact" : "Add Contact"}
-          </Dialog.Header>
           <Dialog.CloseTrigger aria-label="Close" />
+          <ModalHeader
+            className="mbe-6"
+            icon={
+              isEdit ? (
+                <EditAccountIcon className="block-6 inline-6" />
+              ) : (
+                <AddContactIcon className="block-6 inline-6" />
+              )
+            }
+            subtitle={
+              isEdit
+                ? "Update the name of this contact."
+                : "Add this contact to your address book."
+            }
+            title={title}
+          />
           <Dialog.Body>
-            <Field.Root className="my-5" invalid={!!errors.name}>
+            <Field.Root invalid={!!errors.name}>
               <FormLabel>Name</FormLabel>
               <Input
                 type="text"
@@ -75,7 +91,7 @@ export const UpsertContactModal: FC<{
                 <FormErrorMessage data-testid="name-error">{errors.name.message}</FormErrorMessage>
               )}
             </Field.Root>
-            <Field.Root className="my-5" invalid={!!errors.pkh}>
+            <Field.Root className="mbs-4" invalid={!!errors.pkh}>
               <FormLabel>Address</FormLabel>
               <Input
                 type="text"
@@ -95,10 +111,10 @@ export const UpsertContactModal: FC<{
             </Field.Root>
           </Dialog.Body>
 
-          <Dialog.Footer className="pbs-4!">
+          <Dialog.Footer>
             <div className="inline-full">
               <Button
-                className="mbe-2 inline-full"
+                className="inline-full"
                 data-testid="confirmation-button"
                 disabled={!isValid}
                 size="lg"

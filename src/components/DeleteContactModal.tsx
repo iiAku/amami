@@ -4,7 +4,9 @@ import { contactsActions, useAppDispatch } from "@amami/state";
 
 import { type FC } from "react";
 
+import { WarningIcon } from "../assets/icons";
 import { CopyableAddress } from "./CopyableText";
+import { ModalHeader } from "./ModalHeader";
 
 /**
  * Modal used for deleting existing contact.
@@ -24,24 +26,28 @@ export const DeleteContactModal: FC<{
   return (
     <Dialog.Positioner>
       <Dialog.Content>
-        <Dialog.Header className="mbe-2.5 text-center">Delete Contact</Dialog.Header>
         <Dialog.CloseTrigger aria-label="Close" />
+        <ModalHeader
+          className="mbe-6"
+          icon={<WarningIcon />}
+          iconTone="warning"
+          subtitle="Are you sure you want to delete this contact?"
+          title="Delete Contact"
+        />
         <Dialog.Body>
-          <div className="flex flex-col items-center justify-between">
-            <p className="text-sm text-gray-400">Are you sure you want to delete this contact?</p>
-            <div className="mbs-5">
-              <h2 className="mbe-3 text-center text-base font-semibold">{contact.name}</h2>
-              <CopyableAddress pkh={contact.pkh} />
-            </div>
+          <div className="flex flex-col items-center gap-3">
+            <h2 className="text-base font-semibold">{contact.name}</h2>
+            <CopyableAddress pkh={contact.pkh} />
           </div>
         </Dialog.Body>
 
-        <Dialog.Footer>
-          <div className="inline-full">
-            <Button className="mbe-2 inline-full" onClick={onDeleteContact} variant="warning">
-              Delete Contact
-            </Button>
-          </div>
+        <Dialog.Footer className="flex gap-3">
+          <Button className="flex-1" onClick={onClose} size="lg" variant="secondary">
+            Cancel
+          </Button>
+          <Button className="flex-1" onClick={onDeleteContact} size="lg" variant="warning">
+            Delete Contact
+          </Button>
         </Dialog.Footer>
       </Dialog.Content>
     </Dialog.Positioner>
