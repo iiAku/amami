@@ -1,16 +1,15 @@
 import { DownloadIcon } from "../../assets/icons/Download";
-import { ExternalLinkIcon } from "../../assets/icons/ExternalLink";
 import { MAKI_BRAND_COLOR, MakiIcon } from "../../assets/icons/Maki";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { MIT_LICENSE_URL } from "../legal/constants";
 import { LegalLink } from "../legal/legal-components";
 import { AppVersion, ButtonLink, MAINNET_GRADIENT, Separator } from "../web-ui";
+import { GITHUB_REPOSITORY_URL } from "./downloads";
+import { LandingDownloads } from "./LandingDownloads";
 import { LandingFeatures } from "./LandingFeatures";
 import { LandingWalletPreview } from "./LandingWalletPreview";
 
-const GITHUB_URL = "https://github.com/melon-dog/amami";
-const ISSUES_URL = "https://github.com/melon-dog/amami/issues";
-const RELEASES_URL = "https://github.com/melon-dog/amami/releases/latest";
+const ISSUES_URL = `${GITHUB_REPOSITORY_URL}/issues`;
 const DISCORD_URL = "https://discord.gg/FUQtJzRcNR";
 
 export const LandingView = () => {
@@ -21,39 +20,31 @@ export const LandingView = () => {
       <div className="mx-auto flex flex-col px-6 pbe-12 max-inline-280">
         <header>
           <div className="flex items-center justify-between block-22">
-            <div className="flex items-center gap-3">
+            <div className="flex items-end gap-2.5">
               <MakiIcon
                 aria-hidden="true"
-                className="rounded-lg bg-white block-9.5 inline-9.5"
+                className="block-9.5 inline-9.5"
                 fishColor={MAKI_BRAND_COLOR}
               />
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-semibold">Amami</span>
+              <div className="flex items-baseline gap-2.5">
+                <span className="
+                  font-mono text-2xl leading-none font-light tracking-widest
+                  text-gray-300 uppercase
+                ">
+                  Amami
+                </span>
                 <AppVersion className="text-xs text-gray-450" short />
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <ButtonLink
-                href={GITHUB_URL}
-                rel="noreferrer noopener"
-                rightIcon={<ExternalLinkIcon className="block-3.5 inline-3.5" />}
-                size="sm"
-                target="_blank"
-                variant="tertiary"
-              >
-                GitHub
-              </ButtonLink>
-              <ButtonLink
-                href={RELEASES_URL}
-                leftIcon={<DownloadIcon className="block-3.5 inline-3.5" stroke="currentColor" />}
-                rel="noreferrer noopener"
-                size="sm"
-                target="_blank"
-              >
-                Download
-              </ButtonLink>
-            </div>
+            <ButtonLink
+              href="#download"
+              leftIcon={<DownloadIcon className="block-3.5 inline-3.5" stroke="currentColor" />}
+              size="sm"
+              variant="secondary"
+            >
+              Download
+            </ButtonLink>
           </div>
           <Separator />
         </header>
@@ -82,33 +73,23 @@ export const LandingView = () => {
 
               <div className="mbs-8 flex flex-wrap items-center gap-3">
                 <ButtonLink
-                  href={RELEASES_URL}
+                  href="#download"
                   leftIcon={<DownloadIcon className="block-4 inline-4" stroke="currentColor" />}
-                  rel="noreferrer noopener"
                   size="lg"
-                  target="_blank"
                 >
                   Download Amami
                 </ButtonLink>
-                <ButtonLink
-                  href={GITHUB_URL}
-                  rel="noreferrer noopener"
-                  rightIcon={<ExternalLinkIcon className="block-4 inline-4" />}
-                  size="lg"
-                  target="_blank"
-                  variant="tertiary"
-                >
-                  Source on GitHub
-                </ButtonLink>
               </div>
 
-              <p className="mbs-4 text-xs text-gray-450">
-                Linux · macOS · Windows
+              <p className="mbs-4 font-standard text-xs text-gray-450">
+                Windows · macOS · Linux
               </p>
             </div>
 
             <LandingWalletPreview />
           </section>
+
+          <LandingDownloads />
 
           <LandingFeatures />
         </main>
@@ -128,6 +109,7 @@ export const LandingView = () => {
             ">
               <LegalLink href="/tos">Terms of Service</LegalLink>
               <LegalLink href="/privacypolicy">Privacy Policy</LegalLink>
+              <LegalLink href={GITHUB_REPOSITORY_URL}>GitHub</LegalLink>
               <LegalLink href={ISSUES_URL}>Report an Issue</LegalLink>
               <LegalLink href={DISCORD_URL}>Discord</LegalLink>
             </nav>

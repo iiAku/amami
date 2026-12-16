@@ -14,6 +14,7 @@ import {
   MAINNET_GRADIENT,
   ReactIdenticon,
   Separator,
+  cn,
   gradientFromColor,
   hashString,
 } from "../web-ui";
@@ -96,38 +97,60 @@ export const LandingWalletPreview = () => (
   >
     <div className="
       grid grid-cols-1
-      sm:grid-cols-[184px_1fr]
+      sm:grid-cols-[196px_1fr]
     ">
       <div className="
         hidden flex-col justify-between bg-gray-900 p-5
         sm:flex
       ">
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
             <MakiIcon
               aria-hidden="true"
-              className="rounded-lg bg-white block-8 inline-8"
+              className="block-8 inline-8"
               fishColor={MAKI_BRAND_COLOR}
             />
-            <Capsule className="rounded-md border border-gray-500 px-2.5 py-1">
+            <span className="
+              font-mono text-lg leading-none font-light tracking-widest
+              text-gray-300 uppercase
+            ">
+              Amami
+            </span>
+          </div>
+          <Separator className="mbs-4 mbe-4" />
+          <div className="mbe-4">
+            <Capsule className="
+              inline-flex items-center rounded-md border border-gray-500 px-2.5
+              py-1
+            ">
               mainnet
             </Capsule>
           </div>
-          <Separator className="mbs-4 mbe-4" />
           <div className="mbe-5">
-            <p className="mbe-1 text-xs text-gray-400">Balance</p>
+            <p className="mbe-1 text-xs tracking-wide text-gray-450 uppercase">Balance</p>
             <p className="text-sm font-semibold">1,473.174635 ꜩ</p>
-            <p className="mbs-0.5 text-xs text-gray-400">$1,296.39</p>
+            <p className="mbs-0.5 text-xs text-gray-450">$1,296.39</p>
           </div>
           <div className="space-y-1">
             {PREVIEW_NAV.map(item => (
               <div
-                className="flex items-center rounded-sm px-2.5 py-2 text-xs"
+                className={cn(
+                  "relative flex items-center rounded-md px-2.5 py-2 text-xs",
+                  item.active
+                    ? "rounded-e-md bg-gray-800 font-medium text-white"
+                    : "text-gray-400"
+                )}
                 key={item.label}
-                style={{
-                  background: item.active ? "var(--color-gray-600)" : "transparent",
-                }}
               >
+                {item.active && (
+                  <span
+                    aria-hidden="true"
+                    className="
+                      absolute inset-s-0 inset-bs-0 bg-green block-full
+                      inline-0.5
+                    "
+                  />
+                )}
                 {item.icon}
                 <span className="ms-2.5">{item.label}</span>
               </div>
@@ -137,19 +160,19 @@ export const LandingWalletPreview = () => (
       </div>
 
       <div className="flex flex-col px-5 pbe-5" style={{ background: MAINNET_GRADIENT }}>
-        <div className="flex items-center justify-between block-15">
-          <span className="text-base font-semibold">Accounts</span>
+        <div className="flex items-center justify-between block-18">
+          <span className="text-xl font-semibold">Accounts</span>
           <div className="flex items-center gap-2">
             <span className="
               inline-flex items-center justify-center rounded-md border
-              border-gray-500 px-2.5 text-xs font-semibold block-7
+              border-gray-500 px-3 text-sm font-semibold block-8
             ">
               Buy Tez
             </span>
             <span className="
               inline-flex items-center justify-center rounded-md border
-              border-green/40 bg-green/10 px-2.5 text-xs font-semibold
-              text-green block-7
+              border-green/60 bg-green/10 px-3 text-sm font-semibold
+              text-green-light block-8
             ">
               Send
             </span>
@@ -178,13 +201,13 @@ export const LandingWalletPreview = () => (
                 leftElement={
                   <div className="ms-3">
                     <p className="text-sm font-semibold">{account.label}</p>
-                    <p className="text-xs text-gray-400">{account.address}</p>
+                    <p className="font-mono text-xs text-gray-450">{account.address}</p>
                   </div>
                 }
                 rightElement={
                   <div className="text-end">
                     <p className="text-sm font-semibold">{account.balance}</p>
-                    <p className="text-xs font-bold text-gray-450">{account.status}</p>
+                    <p className="font-standard text-xs text-gray-450">{account.status}</p>
                   </div>
                 }
               />

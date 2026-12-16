@@ -1,22 +1,46 @@
 import { render, screen } from "@testing-library/react";
 
+import { RELEASE_URLS, mockLatestReleaseFetch } from "./latestReleaseTestUtils";
 import { LandingView } from "./LandingView";
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 describe("LandingView", () => {
-  it("shows the download call to action, wallet preview, features and legal links", () => {
+  it("shows the download call to action, platform buttons, preview, features and legal links", async () => {
+    mockLatestReleaseFetch();
     render(<LandingView />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Amami" })).toBeInTheDocument();
     expect(screen.getByText(/feature-rich, self-custodial/i)).toBeInTheDocument();
 
-    const link = screen.getByRole("link", { name: /download amami/i });
-
-    expect(link).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Download" })).toHaveAttribute("href", "#download");
+    expect(screen.getByRole("link", { name: /^download amami$/i })).toHaveAttribute(
       "href",
-      "https://github.com/melon-dog/amami/releases/latest"
+      "#download"
     );
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noreferrer noopener");
+
+    expect(await screen.findByRole("link", { name: /download for windows/i })).toHaveAttribute(
+      "href",
+      RELEASE_URLS.windows
+    );
+    expect(screen.getByRole("link", { name: /download for macos/i })).toHaveAttribute(
+      "href",
+      RELEASE_URLS.macosArm64
+    );
+    expect(screen.getByRole("link", { name: /download for linux/i })).toHaveAttribute(
+      "href",
+      RELEASE_URLS.linuxDeb
+    );
+
+    expect(screen.queryByRole("link", { name: /source on github/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "GitHub" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/melon-dog/amami"
+    );
 
     expect(screen.getByTestId("wallet-preview")).toBeInTheDocument();
     expect(screen.getByText("Main Account")).toBeInTheDocument();

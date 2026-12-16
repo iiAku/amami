@@ -6,7 +6,7 @@ import { DiamondIcon } from "../../assets/icons/Diamond";
 import { KeyIcon } from "../../assets/icons/Key";
 import { LockIcon } from "../../assets/icons/Lock";
 import { SlidersIcon } from "../../assets/icons/Sliders";
-import { Card, CircleIcon } from "../web-ui";
+import { CircleIcon } from "../web-ui";
 
 const FEATURES: Array<{
   description: string;
@@ -53,12 +53,12 @@ const FEATURES: Array<{
 
 export const LandingFeatures = () => (
   <section aria-labelledby="capabilities-heading" className="mbs-16">
-    <div className="mbe-6 flex items-baseline justify-between">
+    <div className="mbe-6 flex items-baseline justify-between gap-4">
       <h2 className="text-xl font-semibold" id="capabilities-heading">
         Built for everyday Tezos operations
       </h2>
       <p className="
-        hidden text-xs text-gray-450
+        hidden font-standard text-xs text-gray-450
         sm:block
       ">
         Mainnet · Shadownet · Custom RPC &amp; TzKT
@@ -71,20 +71,18 @@ export const LandingFeatures = () => (
       lg:grid-cols-3
     ">
       {FEATURES.map(feature => (
-        <Card.Root
-          className="border border-gray-800 bg-gray-900 p-6"
+        <article
+          className="rounded-lg bg-gray-900 p-6"
           key={feature.title}
         >
-          <Card.Body className="p-0!">
-            <div className="mbe-4 flex items-center gap-3.5">
-              <div className="shrink-0">
-                <CircleIcon icon={feature.icon} size="44px" />
-              </div>
-              <h3 className="text-base font-semibold text-white">{feature.title}</h3>
+          <div className="mbe-4 flex items-center gap-3.5">
+            <div className="shrink-0">
+              <CircleIcon icon={feature.icon} size="44px" />
             </div>
-            <p className="text-sm/6 text-gray-400">{feature.description}</p>
-          </Card.Body>
-        </Card.Root>
+            <h3 className="text-base font-semibold text-white">{feature.title}</h3>
+          </div>
+          <p className="text-sm/6 text-gray-400">{feature.description}</p>
+        </article>
       ))}
     </div>
   </section>

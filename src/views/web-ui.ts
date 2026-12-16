@@ -6,6 +6,7 @@ export { ReactIdenticon } from "../../libs/components/src/components/ReactIdenti
 export { Button, ButtonLink } from "../../libs/components/src/ui/button";
 export { Card } from "../../libs/components/src/ui/data-display";
 export { Capsule, Separator } from "../../libs/components/src/ui/primitives";
+export { cn } from "../../libs/components/src/ui/utils";
 export { hashString } from "../../libs/components/src/utils/hash";
 export { AccountTileBase, gradientFromColor } from "../components/AccountTile/AccountTileBase";
 export { AppVersion } from "../components/AppVersion";
