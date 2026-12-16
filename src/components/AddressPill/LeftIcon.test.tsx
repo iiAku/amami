@@ -38,7 +38,7 @@ describe("<LeftIcon />", () => {
     const icon = screen.getByTestId(`${type}-icon`);
     expect(icon.tagName).toBe("SPAN");
     expect(icon).toHaveTextContent(label);
-    expect(icon).toHaveClass("font-sans", "font-semibold");
+    expect(icon).toHaveClass("font-standard", "font-semibold");
   });
 
   it.each(["ledger", "secret_key", "unknown"])("returns null for %s", type => {

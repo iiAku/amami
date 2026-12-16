@@ -61,6 +61,7 @@
      always be a bundled face. System families are last-resort fallbacks. */
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-mono: "Source Code Pro Variable", ui-monospace, monospace;
+  --font-standard: "Geist Mono Variable", "Source Code Pro Variable", ui-monospace, monospace;
 
   --breakpoint-sm: 30rem;
   --breakpoint-md: 48rem;
