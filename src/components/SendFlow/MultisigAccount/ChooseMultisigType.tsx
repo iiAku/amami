@@ -32,7 +32,7 @@ export const ChooseMultisigType = () => {
               size="lg"
               variant="tertiary"
             >
-              Native Multisig (BLS)
+              Native tz4 Multisig (BLS)
             </Button>
           </div>
         </ModalContentWrapper>

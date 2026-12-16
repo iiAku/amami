@@ -100,6 +100,7 @@ describe("native multisig creation", () => {
     render(<ChooseMultisigType />, { store });
 
     expect(screen.getByText("Contract Multisig")).toBeInTheDocument();
+    expect(screen.getByText("Native tz4 Multisig (BLS)")).toBeInTheDocument();
     await act(() => user.click(screen.getByTestId("native-multisig-option")));
 
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
