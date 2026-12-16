@@ -20,21 +20,25 @@ export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
   return (
     <FormProvider {...form}>
       <Dialog.Positioner>
-        <Dialog.Content>
-          <form>
-            <Header message={message} mode="batch" operation={operation} />
+        <Dialog.Content className="flex flex-col max-block-[calc(100dvh-2rem)]">
+          <form className="flex flex-1 flex-col min-block-0">
+            <div className="shrink-0">
+              <Header message={message} mode="batch" operation={operation} />
+            </div>
 
-            <Dialog.Body>
+            <Dialog.Body className="
+              flex-1 overflow-x-hidden overflow-y-auto pe-2 min-block-0
+            ">
               <Accordion.Root collapsible>
                 <Accordion.Item className="rounded-lg border-0 bg-gray-800" value="item-0">
-                  <Accordion.ItemTrigger>
+                  <Accordion.ItemTrigger className="px-3.75">
                     <h2 className="
                       flex-1 py-1.5 text-start text-sm font-semibold
                     ">Operations</h2>
                     <Accordion.ItemIndicator />
                   </Accordion.ItemTrigger>
                   <Accordion.ItemContent>
-                    <Accordion.ItemBody>
+                    <Accordion.ItemBody className="px-3.75 pbe-3.75">
                       <JsValueWrap
                         className="overflow-y-auto max-block-50"
                         value={message.operationDetails}
@@ -57,7 +61,7 @@ export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
               </div>
             </Dialog.Body>
 
-            <Dialog.Footer>
+            <Dialog.Footer className="shrink-0 pbs-4">
               <SignButton
                 isLoading={isSigning}
                 network={network}
