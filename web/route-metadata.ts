@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router";
 
 import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
-import { DERIVATION_PATH_PATH } from "../src/views/guides/constants";
+import { DERIVATION_PATH_PATH, TZ4_PATH } from "../src/views/guides/constants";
 import { CSV_SPECS_PATH } from "../src/views/specs/constants";
 
 const SITE_URL = "https://amami.jtez.xyz";
@@ -31,6 +31,12 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
       "Learn how Amami derives HD Tezos accounts from a single seed phrase, which BIP-44 derivation paths it uses and how to restore accounts safely.",
     path: DERIVATION_PATH_PATH,
     title: "Derivation paths — Amami",
+  },
+  [TZ4_PATH]: {
+    description:
+      "What Tezos tz4 (BLS) accounts are, what Amami can do with them today, and why generating tz4 keys is not supported yet.",
+    path: TZ4_PATH,
+    title: "tz4 accounts — Amami",
   },
   [CSV_SPECS_PATH]: {
     description:

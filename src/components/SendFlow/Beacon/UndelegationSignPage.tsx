@@ -1,3 +1,4 @@
+import { getOperationSigner } from "@amami/core";
 import { FormLabel } from "../../FormLabel";
 import { Dialog } from "@amami/components";
 
@@ -23,7 +24,7 @@ export const UndelegationSignPage = ({ operation, message }: BeaconSignPageProps
             <Header message={message} mode="single" operation={operation} />
             <Dialog.Body>
               <FormLabel>From</FormLabel>
-              <AddressTile address={operation.signer.address} />
+              <AddressTile address={getOperationSigner(operation)!.address} />
 
               <div className="mbs-3 flex items-center justify-end px-1">
                 <SignPageFee fee={fee} />
@@ -36,7 +37,7 @@ export const UndelegationSignPage = ({ operation, message }: BeaconSignPageProps
                 isLoading={isSigning}
                 network={network}
                 onSubmit={onSign}
-                signer={operation.signer}
+                signer={getOperationSigner(operation)!}
                 text={headerText(operation.type, "single")}
               />
             </Dialog.Footer>

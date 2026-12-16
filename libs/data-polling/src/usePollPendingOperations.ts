@@ -1,3 +1,4 @@
+import { type MultisigAccount, isNativeMultisigAccount } from "@amami/core";
 import { getPendingOperations } from "@amami/multisig";
 import {
   multisigsActions,
@@ -17,7 +18,9 @@ export const usePollPendingOperations = () => {
   const handleError = useReactQueryErrorHandler();
   const network = useSelectedNetwork();
   const refetchTrigger = useRefetchTrigger();
-  const multisigs = useMultisigAccounts();
+  const multisigs = useMultisigAccounts().filter(
+    (multisig): multisig is MultisigAccount => !isNativeMultisigAccount(multisig)
+  );
 
   const query = useQuery({
     queryKey: ["pendingOperations", network, multisigs, refetchTrigger],

@@ -1,4 +1,5 @@
 export * from "./Address";
+export * from "./bls";
 export * from "./constants";
 export * from "./derivationPathUtils";
 export * from "./fakeSigner";

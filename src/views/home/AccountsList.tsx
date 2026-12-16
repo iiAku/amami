@@ -8,7 +8,7 @@ import { AccountGroup } from "./AccountGroup";
 import { AddAccountIcon, KeyIcon } from "../../assets/icons";
 import { NestedScroll } from "../../components/NestedScroll";
 import { useOnboardingModal } from "../../components/Onboarding/useOnboardingModal";
-import { NameMultisigFormPage } from "../../components/SendFlow/MultisigAccount/NameMultisigFormPage";
+import { ChooseMultisigType } from "../../components/SendFlow/MultisigAccount/ChooseMultisigType";
 
 export const AccountsList = ({
   selectedAccountPkh,
@@ -78,7 +78,7 @@ export const AccountsList = ({
                 border border-dashed border-gray-500 bg-black block-22.5
                 inline-full
               "
-              onClick={() => openWith(<NameMultisigFormPage />)}
+              onClick={() => openWith(<ChooseMultisigType />)}
               variant="outline"
             >
               <p className="

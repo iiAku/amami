@@ -1,4 +1,4 @@
-import { type ApproveOrExecute, type EstimatedAccountOperations, type MultisigAccount, totalFee } from "@amami/core";
+import { type ApproveOrExecute, type EstimatedAccountOperations, type MultisigAccount, getOperationSigner, totalFee } from "@amami/core";
 import { Dialog } from "@amami/components";
 import { useSelectedNetwork } from "@amami/state";
 import { prettyTezAmount } from "@amami/tezos";
@@ -31,6 +31,7 @@ export const MultisigApproveOrExecuteModalBody = ({
 }>) => {
   const selectedNetwork = useSelectedNetwork();
   const network = operation.network ?? selectedNetwork;
+  const signer = getOperationSigner(operation);
 
   return (
     <>
@@ -38,7 +39,7 @@ export const MultisigApproveOrExecuteModalBody = ({
         mode="single"
         network={network}
         operationsType={operation.type}
-        signer={operation.signer}
+        signer={signer}
         title={title}
       />
       <Dialog.Body className="flex-1 overflow-y-auto pe-2 min-block-0">
@@ -74,7 +75,9 @@ export const MultisigApproveOrExecuteModalBody = ({
         </div>
 
         <div className="mbs-5">
-          <AddressField address={operation.signer.address} label="Signer" />
+          {signer && (
+          <AddressField address={signer.address} label="Signer" />
+        )}
         </div>
 
         <div className="mbs-5">

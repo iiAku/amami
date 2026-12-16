@@ -1,5 +1,5 @@
 import { FormLabel } from "../../FormLabel";
-import { type Stake } from "@amami/core";
+import { type Stake, getOperationSigner } from "@amami/core";
 import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
@@ -40,7 +40,7 @@ export const StakeSignPage = ({ operation, message }: BeaconSignPageProps) => {
                 isLoading={isSigning}
                 network={network}
                 onSubmit={onSign}
-                signer={operation.signer}
+                signer={getOperationSigner(operation)!}
                 text={headerText(operation.type, "single")}
               />
             </Dialog.Footer>

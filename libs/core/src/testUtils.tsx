@@ -4,6 +4,12 @@ import {
   type RawPkh,
   defaultDerivationPathTemplate,
   getDefaultDerivationPath,
+  mockBlsAddress,
+  mockBlsAddressB,
+  mockBlsProof,
+  mockBlsProofB,
+  mockBlsPublicKey,
+  mockBlsPublicKeyB,
   mockContractAddress,
   mockImplicitAddress,
   mockPk,
@@ -29,6 +35,7 @@ import {
   type LedgerAccount,
   type MnemonicAccount,
   type MultisigAccount,
+  type NativeMultisigAccount,
   type SecretKeyAccount,
 } from "./Account";
 import { type Contact } from "./Contact";
@@ -168,6 +175,37 @@ export const mockMultisigAccount = (
   threshold: 1,
   signers: signers || [mockImplicitAddress(index)],
   pendingOperationsBigmapId: index,
+});
+
+export const mockNativeMultisigAccount = (
+  index = 0,
+  options?: Partial<NativeMultisigAccount>
+): NativeMultisigAccount => ({
+  type: "multisig",
+  kind: "native",
+  scheme: "n-of-n",
+  label: `Native Multisig ${index}`,
+  address: mockBlsAddress(),
+  threshold: 2,
+  signers: [
+    { ...mockBlsAddress(), publicKey: mockBlsPublicKey, proof: mockBlsProof },
+    { ...mockBlsAddressB(), publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+  ],
+  publicKey: mockBlsPublicKey,
+  ...options,
+});
+
+export const mockBlsSecretKeyAccount = (
+  label = "TZ4 Account",
+  options?: Partial<SecretKeyAccount>
+): SecretKeyAccount => ({
+  type: "secret_key",
+  curve: "bls",
+  label,
+  address: mockBlsAddress(),
+  pk: mockBlsPublicKey,
+  proof: mockBlsProof,
+  ...options,
 });
 
 export const mockNFTToken = (

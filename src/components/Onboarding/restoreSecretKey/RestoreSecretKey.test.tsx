@@ -1,4 +1,5 @@
 import { mockToast } from "@amami/state";
+import { mockBlsSecretKey } from "@amami/tezos";
 
 import { RestoreSecretKey } from "./RestoreSecretKey";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
@@ -33,6 +34,39 @@ describe("<RestoreSecretKey />", () => {
       await waitFor(() => {
         expect(screen.getByText("Secret key password is required")).toBeInTheDocument();
       });
+    });
+  });
+
+  describe("tz4 import notice", () => {
+    it("appears only when the pasted secret key is BLS", () => {
+      render(<RestoreSecretKey goToStep={() => { }} />);
+
+      expect(screen.queryByTestId("tz4-import-notice")).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByTestId("secret-key"), {
+        target: { value: mockBlsSecretKey },
+      });
+
+      const notice = screen.getByTestId("tz4-import-notice");
+      expect(notice).toHaveTextContent(
+        "This is a tz4 (BLS) secret key. Amami can import and use it, but cannot generate tz4 keys yet."
+      );
+      expect(
+        screen.getByRole("link", { name: "Learn more about tz4 addresses" })
+      ).toHaveAttribute("href", "https://amami.jtez.xyz/tz4");
+      expect(screen.queryByTestId("password")).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByTestId("secret-key"), {
+        target: { value: "BLesk123" },
+      });
+      expect(screen.getByTestId("tz4-import-notice")).toBeInTheDocument();
+      expect(screen.getByTestId("password")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByTestId("secret-key"), {
+        target: { value: UNENCRYPTED_SECRET_KEY },
+      });
+      expect(screen.queryByTestId("tz4-import-notice")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("password")).not.toBeInTheDocument();
     });
   });
 
@@ -79,6 +113,24 @@ describe("<RestoreSecretKey />", () => {
         type: "secret_key",
         secretKey: UNENCRYPTED_SECRET_KEY,
       },
+    });
+  });
+
+  it("goes to the name account step with BLS secret key", async () => {
+    const user = userEvent.setup();
+    const goToStepMock = vi.fn();
+    const blsSecretKey =
+      "BLsk2WEbCiuEMjfLtLHJRnd15qxBtKxDFFviMRHFYihisp4EC7Wf63";
+    render(<RestoreSecretKey goToStep={goToStepMock} />);
+
+    await act(() => user.type(screen.getByTestId("secret-key"), blsSecretKey));
+    await act(() => user.tab());
+    await waitFor(() => expect(screen.getByTestId("restore-continue-button")).toBeEnabled());
+    await act(() => user.click(screen.getByTestId("restore-continue-button")));
+
+    expect(goToStepMock).toHaveBeenCalledWith({
+      type: "nameAccount",
+      account: { type: "secret_key", secretKey: blsSecretKey },
     });
   });
 

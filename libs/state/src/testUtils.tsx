@@ -1,4 +1,4 @@
-import { type Account } from "@amami/core";
+import { type Account, isNativeMultisigAccount } from "@amami/core";
 import { type Multisig } from "@amami/multisig";
 import { type RawPkh } from "@amami/tezos";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,8 +10,12 @@ import { accountsActions, multisigsActions } from "./slices";
 import { type AmamiStore, makeStore } from "./store";
 
 export const addTestAccount = (store: AmamiStore, account: Account | Multisig) => {
+  if ("type" in account && account.type === "multisig" && isNativeMultisigAccount(account)) {
+    store.dispatch(multisigsActions.addNativeMultisig(account));
+    return;
+  }
   if (!("type" in account) || account.type === "multisig") {
-    store.dispatch(multisigsActions.mockAddAccount(account));
+    store.dispatch(multisigsActions.mockAddAccount(account as Multisig));
     return;
   }
 

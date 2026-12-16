@@ -1,3 +1,4 @@
+import { getOperationSigner } from "@amami/core";
 import { FormLabel } from "../../FormLabel";
 import { Dialog } from "@amami/components";
 
@@ -7,7 +8,7 @@ import { FormProvider } from "react-hook-form";
 import { AddressField } from "../AddressField";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
-import { SignButton } from "../SignButton";
+import { SignOperationButton } from "../SignOperationButton";
 import { SignPageFee } from "../SignPageFee";
 import { SignPageHeader, headerText } from "../SignPageHeader";
 import { type SignPageProps, useSignPageHelpers } from "../utils";
@@ -19,7 +20,7 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
     operations,
     data: { finalizableAmount },
   } = props;
-  const { isLoading, form, signer, onSign, fee, network } = useSignPageHelpers(operations, mode);
+  const { isLoading, form, signer, onSign, onCreateNativeRequest, fee, network } = useSignPageHelpers(operations, mode);
 
   return (
     <FormProvider {...form}>
@@ -30,7 +31,7 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
               {...props}
               network={network}
               operationsType={operations.type}
-              signer={operations.signer}
+              signer={getOperationSigner(operations)}
               title="Finalize"
             />
             <Dialog.Body>
@@ -46,7 +47,9 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
               <AdvancedSettingsAccordion />
             </Dialog.Body>
             <Dialog.Footer>
-              <SignButton
+              <SignOperationButton
+                onCreateNativeRequest={onCreateNativeRequest}
+                operations={operations}
                 isLoading={isLoading}
                 network={network}
                 onSubmit={onSign}

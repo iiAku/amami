@@ -76,7 +76,7 @@ export const makeSigner = async (config: SignerConfig) => {
       return signer;
     }
     case "fake":
-      return new FakeSigner(config.signer.pk, config.signer.address.pkh);
+      return new FakeSigner(config.signer.pk, config.signer.address.pkh, config.signer.proof);
   }
 };
 
@@ -92,6 +92,12 @@ export const getPublicKeyPairFromSk = async (sk: string): Promise<PublicKeyPair>
   const signer = new InMemorySigner(sk);
 
   return { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
+};
+
+export const getBlsProofFromSk = async (sk: string): Promise<string> => {
+  const signer = new InMemorySigner(sk);
+
+  return (await signer.provePossession()).prefixSig;
 };
 
 export const derivePublicKeyPair = async (

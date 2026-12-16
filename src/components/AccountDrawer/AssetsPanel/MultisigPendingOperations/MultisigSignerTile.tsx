@@ -1,6 +1,5 @@
-import { useAddressKind, useDynamicModalActions } from "@amami/components";
+import { useDynamicModalActions } from "@amami/components";
 import {
-  type ImplicitAccount,
   type MultisigAccount,
   estimate,
   makeAccountOperations,
@@ -8,11 +7,11 @@ import {
 } from "@amami/core";
 import { type MultisigOperation, parseRawMichelson } from "@amami/multisig";
 import { useAsyncActionHandler, useGetImplicitAccountSafe, useSelectedNetwork } from "@amami/state";
-import { type ImplicitAddress, formatPkh } from "@amami/tezos";
+import { type ImplicitAddress } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 
 import { MultisigActionButton, type MultisigSignerState } from "./MultisigActionButton";
-import { AddressTileIcon } from "../../../AddressTile/AddressTileIcon";
+import { MultisigParticipantRow } from "./MultisigParticipantRow";
 import { SignPage } from "../../../SendFlow/Multisig/SignPage";
 
 export const MultisigSignerTile = ({
@@ -26,14 +25,12 @@ export const MultisigSignerTile = ({
   operation: MultisigOperation;
   sender: MultisigAccount;
 }) => {
-  const addressKind = useAddressKind(signerAddress);
   const getImplicitAccount = useGetImplicitAccountSafe();
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
   const { openWith } = useDynamicModalActions();
   const network = useSelectedNetwork();
 
   const signer = getImplicitAccount(signerAddress.pkh);
-
   const operationIsExecutable = pendingApprovals === 0;
 
   const approveOrExecute = () =>
@@ -43,7 +40,6 @@ export const MultisigSignerTile = ({
       }
 
       const actionType = operationIsExecutable ? "execute" : "approve";
-
       const approveOrExecute = makeAccountOperations(signer, signer, [
         makeMultisigApproveOrExecuteOperation(sender.address, actionType, operation.id),
       ]);
@@ -53,7 +49,6 @@ export const MultisigSignerTile = ({
       try {
         transactionCount = parseRawMichelson(operation.rawActions, sender).length;
       } catch {
-        // for cases when we cannot parse the actions
         transactionCount = 1;
       }
 
@@ -79,26 +74,14 @@ export const MultisigSignerTile = ({
   });
 
   return (
-    <div className="
-      flex items-center justify-between gap-3 border-bs border-gray-800 py-2.5
-      first:border-transparent
-    ">
-      <div className="flex items-center min-inline-0">
-        <AddressTileIcon addressKind={addressKind} size="sm" />
-        <div className="ms-2.5 min-inline-0">
-          {addressKind.label && (
-            <h2 className="truncate text-sm font-semibold">{addressKind.label}</h2>
-          )}
-          <p className="font-mono text-xs text-gray-450">{formatPkh(addressKind.pkh)}</p>
-        </div>
-      </div>
+    <MultisigParticipantRow address={signerAddress}>
       <MultisigActionButton
         approveOrExecute={approveOrExecute}
         data-testid="multisig-signer-button"
         isLoading={isLoading}
         signerState={signerState}
       />
-    </div>
+    </MultisigParticipantRow>
   );
 };
 
@@ -108,7 +91,7 @@ const getMultisigSignerState = ({
   approvals,
   signerAddress: signer,
 }: {
-  signerAccount?: ImplicitAccount;
+  signerAccount?: { address: ImplicitAddress };
   operationIsExecutable: boolean;
   approvals: ImplicitAddress[];
   signerAddress: ImplicitAddress;

@@ -10,6 +10,11 @@ export const executeOperations = async (
   operations: EstimatedAccountOperations,
   tezosToolkit: TezosToolkit
 ): Promise<BatchWalletOperation> => {
+  if (operations.type === "native_multisig") {
+    throw new CustomError(
+      "Native multisig operations require signatures from all participants"
+    );
+  }
   if (!operations.network || !operations.chainId) {
     throw new CustomError("Missing network details for this estimate. Please review the transaction again.");
   }

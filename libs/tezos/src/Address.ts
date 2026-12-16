@@ -28,6 +28,8 @@ export const isValidContractPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.
 export const isValidImplicitPkh = (pkh: string) =>
   isAddressValid(pkh) && !!pkh.match(/^tz[1234]\w+/);
 
+export const isValidTz4Pkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^tz4\w+/);
+
 export const isValidSmartRollupPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^sr1\w+/);
 
 export const parseContractPkh = (pkh: string): ContractAddress => {

@@ -1,4 +1,4 @@
-import { type EstimatedAccountOperations, type Operation, totalFee } from "@amami/core";
+import { type EstimatedAccountOperations, type Operation, getOperationSigner, totalFee } from "@amami/core";
 import { Dialog } from "@amami/components";
 import { useSelectedNetwork } from "@amami/state";
 import { prettyTezAmount } from "@amami/tezos";
@@ -31,7 +31,7 @@ export const BatchModalBody = ({
         mode="batch"
         network={network}
         operationsType={operation.type}
-        signer={operation.signer}
+        signer={getOperationSigner(operation)}
         title={title}
       />
       <Dialog.Body className="flex-1 overflow-y-auto pe-2 min-block-0">

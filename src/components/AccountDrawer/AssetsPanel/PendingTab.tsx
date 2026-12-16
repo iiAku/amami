@@ -1,6 +1,8 @@
-import { type Account, type ImplicitAccount } from "@amami/core";
+import { type Account, type ImplicitAccount, isNativeMultisigAccount } from "@amami/core";
 
 import { MultisigPendingOperations } from "./MultisigPendingOperations";
+import { NativeMultisigPendingOperations } from "./MultisigPendingOperations/NativeMultisigPendingOperations";
+import { NativeMultisigRevealPrompt } from "./MultisigPendingOperations/NativeMultisigRevealPrompt";
 import { PendingUnstakeRequests } from "./PendingUnstakeRequests";
 
 export const PendingTab = ({
@@ -13,11 +15,20 @@ export const PendingTab = ({
   hasPendingUnstakeRequests: boolean;
 }) => (
   <>
-    {hasPendingMultisigOperations && account.type === "multisig" && (
-      <MultisigPendingOperations account={account} />
+    {isNativeMultisigAccount(account) && (
+      <>
+        {!account.proof && <NativeMultisigRevealPrompt account={account} />}
+        <NativeMultisigPendingOperations account={account} />
+      </>
     )}
-    {hasPendingUnstakeRequests && account.type !== "multisig" && (
-      <PendingUnstakeRequests account={account as ImplicitAccount} />
-    )}
+    {hasPendingMultisigOperations &&
+      account.type === "multisig" &&
+      !isNativeMultisigAccount(account) && (
+        <MultisigPendingOperations account={account} />
+      )}
+    {hasPendingUnstakeRequests &&
+      (account.type !== "multisig" || isNativeMultisigAccount(account)) && (
+        <PendingUnstakeRequests account={account as ImplicitAccount} />
+      )}
   </>
 );

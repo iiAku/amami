@@ -1,5 +1,5 @@
 import { FormLabel } from "../../FormLabel";
-import { type Delegation } from "@amami/core";
+import { type Delegation, getOperationSigner } from "@amami/core";
 import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
@@ -26,7 +26,7 @@ export const DelegationSignPage = ({ operation, message }: BeaconSignPageProps) 
             <Header message={message} mode="single" operation={operation} />
             <Dialog.Body>
               <FormLabel>From</FormLabel>
-              <AddressTile address={operation.signer.address} />
+              <AddressTile address={getOperationSigner(operation)!.address} />
 
               <div className="mbs-3 mbe-6 flex items-center justify-end px-1">
                 <div className="flex items-center">
@@ -44,7 +44,7 @@ export const DelegationSignPage = ({ operation, message }: BeaconSignPageProps) 
                 isLoading={isSigning}
                 network={network}
                 onSubmit={onSign}
-                signer={operation.signer}
+                signer={getOperationSigner(operation)!}
                 text={headerText(operation.type, "single")}
               />
             </Dialog.Footer>

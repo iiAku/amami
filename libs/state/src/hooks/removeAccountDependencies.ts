@@ -1,4 +1,4 @@
-import { type Account, type ImplicitAccount } from "@amami/core";
+import { type Account, type ImplicitAccount, isNativeMultisigAccount } from "@amami/core";
 
 import { useRemoveBeaconPeersByAccounts } from "./beacon";
 import { useCurrentAccount, useImplicitAccounts } from "./getAccountData";
@@ -82,8 +82,17 @@ const useGetMultisigsToRemove = () => {
     const remainingPkhs = implicit
       .map(account => account.address.pkh)
       .filter(address => !deletedPkhs.includes(address));
-    return multisig.filter(
-      multisig => !multisig.signers.some(signer => remainingPkhs.includes(signer.pkh))
-    );
+    return multisig.filter(multisig => {
+      if (isNativeMultisigAccount(multisig)) {
+        const removedLocalSigner = multisig.signers.some(signer =>
+          deletedPkhs.includes(signer.pkh)
+        );
+        return (
+          removedLocalSigner &&
+          !multisig.signers.some(signer => remainingPkhs.includes(signer.pkh))
+        );
+      }
+      return !multisig.signers.some(signer => remainingPkhs.includes(signer.pkh));
+    });
   };
 };

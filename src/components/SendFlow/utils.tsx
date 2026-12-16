@@ -3,13 +3,18 @@ import {
   type Account,
   type AccountOperations,
   type EstimatedAccountOperations,
+  type ImplicitAccount,
   type Operation,
+  createNativeMultisigProposal,
   estimate,
   executeOperations,
+  isNativeMultisigAccount,
   makeAccountOperations,
   totalFee,
 } from "@amami/core";
 import {
+  multisigsActions,
+  useAppDispatch,
   useAsyncActionHandler,
   useClearBatch,
   useGetBestSignerForAccount,
@@ -24,6 +29,7 @@ import { repeat } from "@amami/utils";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { NativeMultisigProposalModal } from "./Multisig/NativeMultisigProposalModal";
 import { SuccessStep } from "./SuccessStep";
 
 // Convert given optional fields to required
@@ -114,12 +120,14 @@ export const useSignPageHelpers = (
 ) => {
   const [estimationFailed, setEstimationFailed] = useState(false);
   const getSigner = useGetImplicitAccount();
+  const dispatch = useAppDispatch();
   const [operations, setOperations] = useState<EstimatedAccountOperations>(initialOperations);
   const selectedNetwork = useSelectedNetwork();
   const network = operations.network ?? selectedNetwork;
   const clearBatch = useClearBatch();
   const { isLoading, handleAsyncAction, handleAsyncActionUnsafe } = useAsyncActionHandler();
   const { openWith } = useDynamicModalActions();
+  const isNativeMultisig = operations.type === "native_multisig";
 
   const form = useForm<{
     sender: string;
@@ -128,13 +136,13 @@ export const useSignPageHelpers = (
   }>({
     mode: "onTouched",
     defaultValues: {
-      signer: operations.signer.address.pkh,
+      signer: operations.type === "native_multisig" ? "" : operations.signer.address.pkh,
       sender: operations.sender.address.pkh,
       executeParams: operations.estimates,
     },
   });
 
-  const signer = useWatch({ control: form.control, name: "signer" });
+  const signerPkh = useWatch({ control: form.control, name: "signer" });
   const executeParams = useWatch({ control: form.control, name: "executeParams" });
 
   // if it fails then the sign button must be disabled
@@ -143,6 +151,9 @@ export const useSignPageHelpers = (
   const reEstimate = async (newSigner: RawPkh) =>
     handleAsyncActionUnsafe(
       async () => {
+        if (operations.type === "native_multisig") {
+          return;
+        }
         const newOperations = await estimate(
           {
             ...operations,
@@ -162,6 +173,9 @@ export const useSignPageHelpers = (
 
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(async () => {
+      if (operations.type === "native_multisig") {
+        return;
+      }
       const operation = await executeOperations(
         { ...operations, estimates: form.getValues("executeParams") },
         tezosToolkit
@@ -173,6 +187,32 @@ export const useSignPageHelpers = (
       return operation;
     });
 
+  const onCreateNativeRequest = async () =>
+    handleAsyncAction(async () => {
+      if (operations.type !== "native_multisig") {
+        return;
+      }
+      const estimatedOperations = {
+        ...operations,
+        estimates: form.getValues("executeParams"),
+      };
+      const proposal = await createNativeMultisigProposal(estimatedOperations, network);
+      dispatch(multisigsActions.setNativePendingProposal(proposal));
+      if (mode === "batch") {
+        clearBatch(operations.sender, network);
+      }
+      await openWith(
+        <NativeMultisigProposalModal
+          account={operations.sender}
+          proposalId={proposal.id}
+        />,
+        { size: "xl" }
+      );
+    });
+
+  const resolvedSignerPkh =
+    signerPkh || (operations.type === "native_multisig" ? "" : operations.signer.address.pkh);
+
   return {
     fee: totalFee(executeParams, operations.revealEstimate),
     estimationFailed,
@@ -180,9 +220,10 @@ export const useSignPageHelpers = (
     network,
     isLoading,
     form,
-    signer: getSigner(signer),
+    signer: isNativeMultisig ? undefined : getSigner(resolvedSignerPkh),
     reEstimate,
     onSign,
+    onCreateNativeRequest,
   };
 };
 
@@ -194,7 +235,13 @@ export const useMakeFormOperations = <FormValues extends BaseFormValues>(
 
   return (formValues: FormValues) => {
     const sender = getAccount(formValues.sender);
-    return makeAccountOperations(sender, getSigner(sender), [toOperation(formValues)]);
+    const signer =
+      sender.type === "multisig" && isNativeMultisigAccount(sender)
+        ? undefined
+        : getSigner(sender);
+    return makeAccountOperations(sender, signer as ImplicitAccount | undefined, [
+      toOperation(formValues),
+    ]);
   };
 };
 

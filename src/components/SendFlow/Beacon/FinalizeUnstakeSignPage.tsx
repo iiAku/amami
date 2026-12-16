@@ -1,3 +1,4 @@
+import { getOperationSigner } from "@amami/core";
 import { FormLabel } from "../../FormLabel";
 import { useAccountTotalFinalizableUnstakeAmount } from "@amami/state";
 import { Dialog } from "@amami/components";
@@ -16,7 +17,7 @@ import { headerText } from "../SignPageHeader";
 export const FinalizeUnstakeSignPage = ({ operation, message }: BeaconSignPageProps) => {
   const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
   const totalFinalizableAmount = useAccountTotalFinalizableUnstakeAmount(
-    operation.signer.address.pkh
+    getOperationSigner(operation)!.address.pkh
   );
   return (
     <FormProvider {...form}>
@@ -40,7 +41,7 @@ export const FinalizeUnstakeSignPage = ({ operation, message }: BeaconSignPagePr
                 isLoading={isSigning}
                 network={network}
                 onSubmit={onSign}
-                signer={operation.signer}
+                signer={getOperationSigner(operation)!}
                 text={headerText(operation.type, "single")}
               />
             </Dialog.Footer>

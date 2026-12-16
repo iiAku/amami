@@ -1,4 +1,4 @@
-import { type FA12TokenBalance, type FA2TokenBalance, type TokenTransfer } from "@amami/core";
+import { type FA12TokenBalance, type FA2TokenBalance, type TokenTransfer, getOperationSigner } from "@amami/core";
 import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
@@ -6,7 +6,7 @@ import { FormProvider } from "react-hook-form";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TokenTile } from "../../AssetTiles/TokenTile";
 import { OperationSignerSelector } from "../OperationSignerSelector";
-import { SignButton } from "../SignButton";
+import { SignOperationButton } from "../SignOperationButton";
 import { SignPageFee } from "../SignPageFee";
 import { TransactionAddresses } from "../TransactionAddresses";
 import { SignPageHeader, headerText } from "../SignPageHeader";
@@ -18,7 +18,7 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
     operations: initialOperations,
     data: { token },
   } = props;
-  const { fee, operations, network, estimationFailed, isLoading, form, signer, reEstimate, onSign } =
+  const { fee, operations, network, estimationFailed, isLoading, form, signer, reEstimate, onSign, onCreateNativeRequest } =
     useSignPageHelpers(initialOperations, mode);
 
   const { amount, recipient } = operations.operations[0] as TokenTransfer;
@@ -32,7 +32,7 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
               {...props}
               network={network}
               operationsType={operations.type}
-              signer={operations.signer}
+              signer={getOperationSigner(operations)}
             />
             <Dialog.Body>
               <TokenTile amount={amount} compact={true} token={token} />
@@ -55,7 +55,9 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
               <AdvancedSettingsAccordion />
             </Dialog.Body>
             <Dialog.Footer className="pbs-4!">
-              <SignButton
+              <SignOperationButton
+                onCreateNativeRequest={onCreateNativeRequest}
+                operations={operations}
                 isDisabled={estimationFailed}
                 isLoading={isLoading}
                 network={network}

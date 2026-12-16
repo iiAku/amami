@@ -63,6 +63,14 @@ beforeEach(() => {
 });
 
 describe("SelectApproversFormPage", () => {
+  it("links to the tz4 guide", () => {
+    render(fixture(), { store });
+
+    const link = screen.getByRole("link", { name: "Learn more about tz4 addresses" });
+    expect(link).toHaveAttribute("href", "https://amami.jtez.xyz/tz4");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("has a title", () => {
     render(fixture(), { store });
 

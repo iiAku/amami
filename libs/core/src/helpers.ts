@@ -116,9 +116,9 @@ export const operationsToBatchParams = ({
   sender,
 }: AccountOperations): ParamsWithKind[] => {
   const operations =
-    operationsType === "implicit"
-      ? originalOperations
-      : [makeMultisigProposeOperation(sender.address, originalOperations)];
+    operationsType === "proposal"
+      ? [makeMultisigProposeOperation(sender.address as any, originalOperations)]
+      : originalOperations;
 
   return operations.map(operationToTaquitoOperation);
 };

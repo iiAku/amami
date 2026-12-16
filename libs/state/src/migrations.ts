@@ -3,7 +3,7 @@ import { SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@amami/tezos"
 import { produce } from "immer";
 import { fromPairs, identity } from "@amami/utils";
 
-export const VERSION = 20;
+export const VERSION = 21;
 
 export const mainStoreMigrations = {
   0: (state: any) =>
@@ -153,6 +153,13 @@ export const mainStoreMigrations = {
         draft.contacts[pkh] = { name: contact.name, pkh: contact.pkh ?? pkh };
       });
     }),
+  // Native multisigs store their local signing requests separately from the
+  // contract pending operations fetched from the indexer.
+  21: (state: any) =>
+    produce(state, (draft: any) => {
+      draft.multisigs ??= {};
+      draft.multisigs.pendingProposals ??= {};
+    }),
 } as any;
 
 export const accountsMigrations = {
@@ -212,4 +219,5 @@ export const accountsMigrations = {
   // to PBKDF2-SHA256/SHA-512 parameters, so no transformation is needed.
   19: identity,
   20: identity,
+  21: identity,
 } as any;

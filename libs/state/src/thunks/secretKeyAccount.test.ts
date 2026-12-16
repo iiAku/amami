@@ -1,7 +1,13 @@
 import { mockMnemonicAccount } from "@amami/core";
 import { type EncryptedData, decrypt } from "@amami/crypto";
+import {
+  mockBlsAddress,
+  mockBlsProof,
+  mockBlsPublicKey,
+  mockBlsSecretKey,
+} from "@amami/tezos";
 
-import { getCurve, restoreFromSecretKey } from "./secretKeyAccount";
+import { getCurve, isBlsSecretKey, restoreFromSecretKey } from "./secretKeyAccount";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccount } from "../testUtils";
 
@@ -86,6 +92,45 @@ describe("secretKeyAccount", () => {
     });
   });
 
+  describe("restore bls key", () => {
+    const label = "BLS Account";
+    const password = "12345678";
+
+    it("adds the BLS account with its proof of possession", async () => {
+      await store.dispatch(
+        restoreFromSecretKey({
+          secretKey: mockBlsSecretKey,
+          label,
+          password,
+        })
+      );
+
+      expect(store.getState().accounts.items).toEqual([
+        {
+          type: "secret_key",
+          address: mockBlsAddress(),
+          label,
+          curve: "bls",
+          pk: mockBlsPublicKey,
+          proof: mockBlsProof,
+        },
+      ]);
+
+      const encrypted = store.getState().accounts.secretKeys[mockBlsAddress().pkh] as EncryptedData;
+      expect(await decrypt(encrypted, password)).toEqual(mockBlsSecretKey);
+    });
+  });
+
+  describe("isBlsSecretKey", () => {
+    it("matches unencrypted and encrypted BLS prefixes only", () => {
+      expect(isBlsSecretKey(mockBlsSecretKey)).toBe(true);
+      expect(isBlsSecretKey("BLesk123")).toBe(true);
+      expect(isBlsSecretKey("edsk123")).toBe(false);
+      expect(isBlsSecretKey("spsk123")).toBe(false);
+      expect(isBlsSecretKey("p2sk123")).toBe(false);
+    });
+  });
+
   describe("getCurve", () => {
     it("returns ed25519 for edsk", () => {
       expect(
@@ -118,6 +163,11 @@ describe("secretKeyAccount", () => {
           "p2esk2TFqgNcoT4u99ut5doGTUFNwo9x4nNvkpM6YMLqXrt4SbFdQnqLM3hoAXLMB2uZYazj6LZGvcoYzk16H6Et"
         )
       ).toEqual("p256");
+    });
+
+    it("returns bls for BLsk and BLesk", () => {
+      expect(getCurve(mockBlsSecretKey)).toEqual("bls");
+      expect(getCurve("BLesk123")).toEqual("bls");
     });
 
     it("throws if secret key is invalid", () => {

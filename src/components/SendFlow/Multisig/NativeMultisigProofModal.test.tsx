@@ -1,0 +1,112 @@
+import {
+  aggregateNativeMultisigProof,
+  mockBlsSecretKeyAccount,
+  mockNativeMultisigAccount,
+} from "@amami/core";
+import {
+  type AmamiStore,
+  addTestAccount,
+  makeStore,
+  useGetSecretKey,
+} from "@amami/state";
+import {
+  mockBlsAddress,
+  mockBlsAddressB,
+  mockBlsProof,
+  mockBlsProofB,
+  mockBlsPublicKeyB,
+  mockBlsSecretKey,
+} from "@amami/tezos";
+import { Dialog, Portal } from "@amami/components";
+
+import { NativeMultisigProofModal } from "./NativeMultisigProofModal";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from "../../../mocks/testUtils";
+
+vi.mock("@amami/state", async () => ({
+  ...(await vi.importActual("@amami/state")),
+  useGetSecretKey: vi.fn(),
+}));
+
+vi.mock("@amami/core", async () => ({
+  ...(await vi.importActual("@amami/core")),
+  aggregateNativeMultisigProof: vi.fn(),
+}));
+
+let store: AmamiStore;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  store = makeStore();
+  addTestAccount(
+    store,
+    mockBlsSecretKeyAccount("BLS One", {
+      address: mockBlsAddress(),
+      proof: mockBlsProof,
+    })
+  );
+  vi.mocked(useGetSecretKey).mockReturnValue(
+    (() => Promise.resolve(mockBlsSecretKey)) as any
+  );
+});
+
+const renderModal = (account: ReturnType<typeof mockNativeMultisigAccount>) =>
+  render(
+    <Dialog.Root open={true}>
+      <Portal>
+        <NativeMultisigProofModal account={account} />
+      </Portal>
+    </Dialog.Root>,
+    { store }
+  );
+
+describe("<NativeMultisigProofModal />", () => {
+  it("generates owned fragments, imports external ones and saves the aggregate proof", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      publicKey: mockBlsPublicKeyB,
+    });
+    addTestAccount(store, account);
+    vi.mocked(aggregateNativeMultisigProof).mockResolvedValue(mockBlsProof);
+    renderModal(store.getState().multisigs.items[0] as any);
+
+    await act(() =>
+      user.click(screen.getByTestId(`generate-proof-${mockBlsAddress().pkh}`))
+    );
+    await act(() => user.type(screen.getByTestId("password"), "password"));
+    await act(() => user.tab());
+
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await act(() => user.click(submit));
+
+    await waitFor(() =>
+      expect(screen.getByTestId(`proof-fragment-${mockBlsAddressB().pkh}`)).toBeInTheDocument()
+    );
+
+    fireEvent.change(screen.getByTestId(`proof-fragment-${mockBlsAddressB().pkh}`), {
+      target: { value: mockBlsProofB },
+    });
+
+    const aggregateButton = screen.getByRole("button", { name: "Aggregate & Save Proof" });
+    await waitFor(() => expect(aggregateButton).toBeEnabled());
+    await act(() => user.click(aggregateButton));
+
+    await waitFor(() => expect(aggregateNativeMultisigProof).toHaveBeenCalled());
+    const [, proofs, network] = vi.mocked(aggregateNativeMultisigProof).mock.calls[0];
+    expect(proofs[1]).toEqual(mockBlsProofB);
+    expect(proofs[0].startsWith("BLsig")).toBe(true);
+    expect(network.name).toBeTruthy();
+
+    expect(store.getState().multisigs.items[0]).toEqual(
+      expect.objectContaining({ proof: mockBlsProof })
+    );
+  });
+});

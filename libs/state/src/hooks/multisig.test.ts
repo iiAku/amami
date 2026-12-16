@@ -1,7 +1,8 @@
-import { mockImplicitAccount } from "@amami/core";
+import { mockImplicitAccount, mockNativeMultisigAccount } from "@amami/core";
 import { multisigOperationFixture, multisigsFixture } from "@amami/multisig";
 
 import {
+  useGetNativePendingProposals,
   useGetPendingMultisigOperations,
   usePendingMultisigOperationCount,
 } from "./multisig";
@@ -79,5 +80,58 @@ describe("usePendingMultisigOperationCount", () => {
     );
 
     expect(result.current).toBe(0);
+  });
+
+  it("counts native multisig pending proposals", () => {
+    const native = mockNativeMultisigAccount(0);
+    store.dispatch(
+      multisigsActions.setNativePendingProposal({
+        id: "request-1",
+        multisigAddress: native.address.pkh,
+        networkName: "mainnet",
+        operations: [],
+        estimates: [],
+        unsignedBytes: "aa",
+        watermarkedBytes: "03aa",
+        branch: "branch",
+        counter: 1,
+        protocol: "proto",
+        createdAt: 1,
+        signatureShares: [],
+      })
+    );
+
+    const { result } = renderHook(() => usePendingMultisigOperationCount(native), { store });
+    expect(result.current).toBe(1);
+  });
+});
+
+describe("useGetNativePendingProposals", () => {
+  it("returns the proposals of a native multisig sorted by newest first", () => {
+    const native = mockNativeMultisigAccount(0);
+    const base = {
+      multisigAddress: native.address.pkh,
+      networkName: "mainnet",
+      operations: [],
+      estimates: [],
+      unsignedBytes: "aa",
+      watermarkedBytes: "03aa",
+      branch: "branch",
+      counter: 1,
+      protocol: "proto",
+      signatureShares: [],
+    };
+    store.dispatch(
+      multisigsActions.setNativePendingProposal({ ...base, id: "old", createdAt: 1 })
+    );
+    store.dispatch(
+      multisigsActions.setNativePendingProposal({ ...base, id: "new", createdAt: 2 })
+    );
+
+    const {
+      result: { current: getPendingProposals },
+    } = renderHook(() => useGetNativePendingProposals(), { store });
+
+    expect(getPendingProposals(native).map(({ id }) => id)).toEqual(["new", "old"]);
   });
 });

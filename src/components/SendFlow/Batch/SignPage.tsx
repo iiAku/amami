@@ -5,7 +5,7 @@ import { FormProvider } from "react-hook-form";
 
 import { BatchModalBody } from "../BatchModalBody";
 import { OperationSignerSelector } from "../OperationSignerSelector";
-import { SignButton } from "../SignButton";
+import { SignOperationButton } from "../SignOperationButton";
 import { headerText } from "../SignPageHeader";
 import { useSignPageHelpers } from "../utils";
 
@@ -14,7 +14,7 @@ export const SignPage = ({
 }: {
   initialOperations: EstimatedAccountOperations;
 }) => {
-  const { operations, network, estimationFailed, isLoading, signer, form, reEstimate, onSign } =
+  const { operations, network, estimationFailed, isLoading, signer, form, reEstimate, onSign, onCreateNativeRequest } =
     useSignPageHelpers(initialOperations, "batch");
   const title = headerText(operations.type, "batch");
 
@@ -38,7 +38,9 @@ export const SignPage = ({
             />
 
             <Dialog.Footer className="shrink-0">
-              <SignButton
+              <SignOperationButton
+                onCreateNativeRequest={onCreateNativeRequest}
+                operations={operations}
                 isDisabled={estimationFailed}
                 isLoading={isLoading}
                 network={network}

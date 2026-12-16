@@ -1,4 +1,4 @@
-import { type FA2Transfer, type NFTBalance } from "@amami/core";
+import { type FA2Transfer, type NFTBalance, getOperationSigner } from "@amami/core";
 import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
@@ -6,7 +6,7 @@ import { FormProvider } from "react-hook-form";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { OperationSignerSelector } from "../OperationSignerSelector";
 import { SendNFTRecapTile } from "../SendNFTRecapTile";
-import { SignButton } from "../SignButton";
+import { SignOperationButton } from "../SignOperationButton";
 import { SignPageFee } from "../SignPageFee";
 import { TransactionAddresses } from "../TransactionAddresses";
 import { SignPageHeader, headerText } from "../SignPageHeader";
@@ -19,7 +19,7 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
     data: { nft },
   } = props;
 
-  const { fee, operations, network, estimationFailed, isLoading, form, signer, reEstimate, onSign } =
+  const { fee, operations, network, estimationFailed, isLoading, form, signer, reEstimate, onSign, onCreateNativeRequest } =
     useSignPageHelpers(initialOperations, mode);
 
   const { recipient } = operations.operations[0] as FA2Transfer;
@@ -33,7 +33,7 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
               {...props}
               network={network}
               operationsType={operations.type}
-              signer={operations.signer}
+              signer={getOperationSigner(operations)}
             />
             <Dialog.Body>
               <SendNFTRecapTile nft={nft} />
@@ -68,7 +68,9 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
               <AdvancedSettingsAccordion />
             </Dialog.Body>
             <Dialog.Footer className="pbs-4!">
-              <SignButton
+              <SignOperationButton
+                onCreateNativeRequest={onCreateNativeRequest}
+                operations={operations}
                 isDisabled={estimationFailed}
                 isLoading={isLoading}
                 network={network}

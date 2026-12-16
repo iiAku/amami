@@ -2,6 +2,7 @@ import { type Estimation, type Network } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 import { BigNumber } from "bignumber.js";
 
+import { type NativeMultisigAccount, isNativeMultisigAccount } from "./NativeMultisigTypes";
 import { type Account, type ImplicitAccount, type MultisigAccount } from "./Account";
 import { type Operation } from "./Operation";
 
@@ -19,7 +20,16 @@ export type ImplicitOperations = {
   signer: ImplicitAccount; // must be the same as sender
 };
 
-export type AccountOperations = ProposalOperations | ImplicitOperations;
+export type NativeMultisigOperations = {
+  type: "native_multisig";
+  operations: Operation[];
+  sender: NativeMultisigAccount;
+};
+
+export type AccountOperations = ProposalOperations | ImplicitOperations | NativeMultisigOperations;
+
+export const getOperationSigner = (operations: AccountOperations): ImplicitAccount | undefined =>
+  operations.type === "native_multisig" ? undefined : operations.signer;
 export type EstimatedAccountOperations = AccountOperations & {
   estimates: Estimation[];
   network?: Network;
@@ -37,13 +47,16 @@ export const totalFee = (estimates: Estimation[], revealEstimate?: Estimation): 
 
 export const makeAccountOperations = (
   sender: Account,
-  signer: ImplicitAccount,
+  signer: ImplicitAccount | undefined,
   operations: Operation[]
 ): AccountOperations => {
   switch (sender.type) {
     case "ledger":
     case "mnemonic":
     case "secret_key":
+      if (!signer) {
+        throw new CustomError("Missing signer for implicit account operation");
+      }
       if (sender.address.pkh !== signer.address.pkh) {
         throw new CustomError("Sender and Signer must be the same");
       }
@@ -55,6 +68,16 @@ export const makeAccountOperations = (
       };
 
     case "multisig":
+      if (isNativeMultisigAccount(sender)) {
+        return {
+          type: "native_multisig",
+          operations,
+          sender,
+        };
+      }
+      if (!signer) {
+        throw new CustomError("Missing signer for multisig proposal");
+      }
       return {
         type: "proposal",
         operations,

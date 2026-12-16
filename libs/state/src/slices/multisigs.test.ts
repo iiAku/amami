@@ -1,4 +1,4 @@
-import { mockMultisigAccount } from "@amami/core";
+import { mockMultisigAccount, mockNativeMultisigAccount } from "@amami/core";
 import { multisigOperationFixture, multisigsFixture } from "@amami/multisig";
 import { mockContractAddress } from "@amami/tezos";
 
@@ -17,6 +17,7 @@ describe("Multisig reducer", () => {
       expect(store.getState().multisigs).toEqual({
         items: [],
         pendingOperations: {},
+        pendingProposals: {},
         labelsMap: {},
       });
     });
@@ -148,6 +149,94 @@ describe("Multisig reducer", () => {
       );
 
       expect(store.getState().multisigs.items[0].label).toEqual("Treasury");
+    });
+
+    it("preserves native multisig accounts when contract multisigs are refreshed", () => {
+      const native = mockNativeMultisigAccount(0);
+      store.dispatch(multisigsActions.addNativeMultisig(native));
+      store.dispatch(
+        multisigsActions.setMultisigs({
+          multisigs: [mockMultisigAccount(1)],
+          reservedLabels: [],
+        })
+      );
+
+      expect(store.getState().multisigs.items).toEqual([
+        native,
+        { ...mockMultisigAccount(1), label: "Multisig Account 0", type: "multisig" },
+      ]);
+    });
+  });
+
+  describe("native multisig accounts and pending proposals", () => {
+    it("adds a native multisig account and saves its label", () => {
+      const native = mockNativeMultisigAccount(0);
+      store.dispatch(multisigsActions.addNativeMultisig(native));
+
+      expect(store.getState().multisigs.items).toEqual([native]);
+      expect(store.getState().multisigs.labelsMap[native.address.pkh]).toEqual(native.label);
+    });
+
+    it("rejects a duplicate native multisig address", () => {
+      const native = mockNativeMultisigAccount(0);
+      store.dispatch(multisigsActions.addNativeMultisig(native));
+
+      expect(() => store.dispatch(multisigsActions.addNativeMultisig(native))).toThrow(
+        `Can't add account with address ${native.address.pkh} because it already exists.`
+      );
+    });
+
+    it("stores, updates and removes native pending proposals", () => {
+      const native = mockNativeMultisigAccount(0);
+      const proposal = {
+        id: "request-1",
+        multisigAddress: native.address.pkh,
+        networkName: "mainnet",
+        operations: [],
+        estimates: [],
+        unsignedBytes: "aa",
+        watermarkedBytes: "03aa",
+        branch: "branch",
+        counter: 1,
+        protocol: "proto",
+        createdAt: 1,
+        signatureShares: [],
+      };
+      store.dispatch(multisigsActions.setNativePendingProposal(proposal));
+      store.dispatch(
+        multisigsActions.setNativePendingProposal({
+          ...proposal,
+          signatureShares: [{ participant: native.address.pkh, signature: "BLsig" }],
+        })
+      );
+
+      expect(store.getState().multisigs.pendingProposals[native.address.pkh]).toEqual([
+        {
+          ...proposal,
+          signatureShares: [{ participant: native.address.pkh, signature: "BLsig" }],
+        },
+      ]);
+
+      store.dispatch(
+        multisigsActions.removeNativePendingProposal({
+          multisigAddress: native.address.pkh,
+          id: proposal.id,
+        })
+      );
+      expect(store.getState().multisigs.pendingProposals[native.address.pkh]).toBeUndefined();
+    });
+
+    it("saves the aggregated proof on the native account", () => {
+      const native = mockNativeMultisigAccount(0, { proof: undefined });
+      store.dispatch(multisigsActions.addNativeMultisig(native));
+      store.dispatch(
+        multisigsActions.setNativeMultisigProof({ pkh: native.address.pkh, proof: "BLsigProof" })
+      );
+
+      expect(store.getState().multisigs.items[0]).toEqual({
+        ...native,
+        proof: "BLsigProof",
+      });
     });
   });
 

@@ -1,0 +1,162 @@
+import {
+  aggregateNativeMultisigSignature,
+  injectNativeMultisigProposal,
+  mockBlsSecretKeyAccount,
+  mockNativeMultisigAccount,
+  mockTezOperation,
+} from "@amami/core";
+import {
+  type AmamiStore,
+  addTestAccount,
+  makeStore,
+  multisigsActions,
+  useGetSecretKey,
+} from "@amami/state";
+import { executeParams } from "@amami/test-utils";
+import {
+  mockBlsAddress,
+  mockBlsAddressB,
+  mockBlsProof,
+  mockBlsPublicKey,
+  mockBlsSecretKey,
+  mockBlsSecretKeyB,
+  signBlsMessage,
+} from "@amami/tezos";
+import { Dialog, Portal } from "@amami/components";
+
+import { NativeMultisigProposalModal } from "./NativeMultisigProposalModal";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from "../../../mocks/testUtils";
+
+vi.mock("@amami/core", async () => ({
+  ...(await vi.importActual("@amami/core")),
+  aggregateNativeMultisigSignature: vi.fn(),
+  injectNativeMultisigProposal: vi.fn(),
+}));
+
+vi.mock("@amami/state", async () => ({
+  ...(await vi.importActual("@amami/state")),
+  useGetSecretKey: vi.fn(),
+}));
+
+const watermarkedBytes = "03aabbcc";
+
+let store: AmamiStore;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  store = makeStore();
+  addTestAccount(
+    store,
+    mockBlsSecretKeyAccount("BLS One", {
+      address: mockBlsAddress(),
+      proof: mockBlsProof,
+    })
+  );
+  const account = mockNativeMultisigAccount(0, {
+    proof: mockBlsProof,
+    publicKey: mockBlsPublicKey,
+  });
+  addTestAccount(store, account);
+  store.dispatch(
+    multisigsActions.setNativePendingProposal({
+      id: "request-1",
+      multisigAddress: account.address.pkh,
+      networkName: "mainnet",
+      operations: [mockTezOperation(0)],
+      estimates: [executeParams({ fee: 1234567 })],
+      unsignedBytes: "aabbcc",
+      watermarkedBytes,
+      branch: "branch",
+      counter: 5,
+      protocol: "proto",
+      createdAt: 1,
+      signatureShares: [],
+    })
+  );
+  vi.mocked(useGetSecretKey).mockReturnValue(
+    (() => Promise.resolve(mockBlsSecretKey)) as any
+  );
+});
+
+const renderModal = () =>
+  render(
+    <Dialog.Root open={true}>
+      <Portal>
+        <NativeMultisigProposalModal
+          account={store.getState().multisigs.items[0] as any}
+          proposalId="request-1"
+        />
+      </Portal>
+    </Dialog.Root>,
+    { store }
+  );
+
+const getProposal = () =>
+  store.getState().multisigs.pendingProposals[mockBlsAddress().pkh]?.[0];
+
+describe("<NativeMultisigProposalModal />", () => {
+  it("displays the request details and operations", () => {
+    renderModal();
+
+    expect(screen.getByText("Native Multisig Request")).toBeInTheDocument();
+    expect(screen.getByTestId("native-request-id")).toHaveTextContent("request-1");
+    expect(screen.getByTestId("fee")).toHaveTextContent("1.234567");
+    expect(screen.getByTestId("batch-operation-list")).toBeInTheDocument();
+  });
+
+  it("signs locally, imports an external share, aggregates and injects", async () => {
+    const user = userEvent.setup();
+    const externalShare = await signBlsMessage(mockBlsSecretKeyB, watermarkedBytes);
+    vi.mocked(aggregateNativeMultisigSignature).mockResolvedValue(mockBlsProof);
+    vi.mocked(injectNativeMultisigProposal).mockResolvedValue("ooHash");
+    renderModal();
+
+    await act(() =>
+      user.click(screen.getByTestId(`sign-request-${mockBlsAddress().pkh}`))
+    );
+    await act(() => user.type(screen.getByTestId("password"), "password"));
+    await act(() => user.tab());
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await act(() => user.click(submit));
+
+    await waitFor(() => expect(getProposal()?.signatureShares).toHaveLength(1));
+    expect(getProposal()?.signatureShares[0].participant).toEqual(mockBlsAddress().pkh);
+    expect(getProposal()?.signatureShares[0].signature.startsWith("BLsig")).toBe(true);
+
+    fireEvent.change(screen.getByTestId("import-signature-share"), {
+      target: {
+        value: JSON.stringify({
+          participant: mockBlsAddressB().pkh,
+          signature: externalShare,
+        }),
+      },
+    });
+    await act(() => user.click(screen.getByRole("button", { name: "Add signature share" })));
+    await waitFor(() => expect(getProposal()?.signatureShares).toHaveLength(2));
+
+    const aggregateButton = screen.getByRole("button", { name: "Aggregate signatures" });
+    await waitFor(() => expect(aggregateButton).toBeEnabled());
+    await act(() => user.click(aggregateButton));
+
+    await waitFor(() =>
+      expect(getProposal()?.aggregatedSignature).toEqual(mockBlsProof)
+    );
+    const aggregateCall = vi.mocked(aggregateNativeMultisigSignature).mock.calls[0];
+    expect(aggregateCall[1].signatureShares).toHaveLength(2);
+
+    const injectButton = await screen.findByRole("button", { name: "Submit operation" });
+    await act(() => user.click(injectButton));
+
+    await waitFor(() => expect(injectNativeMultisigProposal).toHaveBeenCalled());
+    expect(vi.mocked(injectNativeMultisigProposal).mock.calls[0][2]).toEqual(mockBlsProof);
+    await waitFor(() => expect(getProposal()).toBeUndefined());
+  });
+});

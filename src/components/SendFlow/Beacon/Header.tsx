@@ -1,5 +1,5 @@
 import { type OperationRequestOutput } from "@tezos-x/octez.connect-wallet";
-import { type AccountOperations } from "@amami/core";
+import { type AccountOperations, getOperationSigner } from "@amami/core";
 
 import { beaconNetworkName } from "../../../utils/beacon/beacon-network";
 import { DappInfoCard } from "../../../utils/beacon/DappInfoCard";
@@ -16,7 +16,7 @@ export const Header = ({
   message: OperationRequestOutput;
   mode: SignPageMode;
 }) => (
-  <SignPageHeader mode={mode} operationsType={operation.type} signer={operation.signer}>
+  <SignPageHeader mode={mode} operationsType={operation.type} signer={getOperationSigner(operation)}>
     <NetworkLabel network={{ name: beaconNetworkName(message.network) }} />
 
     <div className="mbs-4">

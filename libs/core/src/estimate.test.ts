@@ -1,8 +1,13 @@
-import { GHOSTNET, makeToolkit } from "@amami/tezos";
+import { GHOSTNET, makeToolkit, mockBlsProof } from "@amami/tezos";
 
 import { makeAccountOperations } from "./AccountOperations";
 import { estimate } from "./estimate";
-import { mockImplicitAccount, mockMultisigAccount, mockTezOperation } from "./testUtils";
+import {
+  mockBlsSecretKeyAccount,
+  mockImplicitAccount,
+  mockMultisigAccount,
+  mockTezOperation,
+} from "./testUtils";
 import { executeParams } from "../../test-utils/src/executeParams";
 
 vi.mock("@amami/tezos", async () => ({
@@ -134,5 +139,32 @@ describe("estimate", () => {
       estimates: [executeParams({ fee: 289, gasLimit: 169 })],
       revealEstimate: executeParams({ fee: 7, gasLimit: 2, storageLimit: 5 }),
     });
+  });
+
+  it("passes the BLS proof of possession to the estimation signer", async () => {
+    const blsAccount = mockBlsSecretKeyAccount();
+    const blsOperations = makeAccountOperations(blsAccount, blsAccount, [mockTezOperation(0)]);
+    vi.mocked(makeToolkit).mockImplementation(
+      () =>
+        ({
+          rpc: { getChainId: vi.fn().mockResolvedValue("NetX") },
+          estimate: {
+            batch: vi.fn().mockResolvedValue([transactionEstimateResult]),
+          },
+        }) as any
+    );
+
+    await estimate(blsOperations, GHOSTNET);
+
+    expect(makeToolkit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "fake",
+        signer: expect.objectContaining({
+          pk: blsAccount.pk,
+          address: blsAccount.address,
+          proof: mockBlsProof,
+        }),
+      })
+    );
   });
 });

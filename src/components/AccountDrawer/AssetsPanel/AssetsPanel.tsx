@@ -3,6 +3,7 @@ import {
   type FA12TokenBalance,
   type FA2TokenBalance,
   type NFTBalance,
+  isNativeMultisigAccount,
 } from "@amami/core";
 import { useHasPendingMultisigOperations, useHasUnstakeRequests, useSelectedNetwork } from "@amami/state";
 import { Button, Tabs } from "@amami/components";
@@ -43,7 +44,9 @@ export const AssetsPanel = ({
 }) => {
   const hasPendingMultisigOperations = useHasPendingMultisigOperations(account);
   const hasPendingUnstakeRequests = useHasUnstakeRequests(account.address.pkh);
-  const showPendingTab = hasPendingMultisigOperations || hasPendingUnstakeRequests;
+  const nativeNeedsProof = isNativeMultisigAccount(account) && !account.proof;
+  const showPendingTab =
+    hasPendingMultisigOperations || hasPendingUnstakeRequests || nativeNeedsProof;
 
   const network = useSelectedNetwork();
 

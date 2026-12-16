@@ -1,6 +1,5 @@
 import { FormLabel } from "../../FormLabel";
 import { multisigsActions, useAppDispatch, useAsyncActionHandler } from "@amami/state";
-import { parsePkh } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 import { Dialog, Field, useDynamicModalActions } from "@amami/components";
 
@@ -9,7 +8,8 @@ import { FormProvider } from "react-hook-form";
 
 import { type FormValues } from "./FormValues";
 import { OwnedImplicitAccountsAutocomplete } from "../../AddressAutocomplete";
-import { AddressTile } from "../../AddressTile/AddressTile";
+import { MultisigApproversList } from "./MultisigApproversList";
+import { MultisigThreshold } from "./MultisigThreshold";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
@@ -79,7 +79,7 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
                 description="Please review the details and then continue to submit contract."
                 network={network}
                 operationsType={operations.type}
-                signer={signer}
+                signer={signer!}
                 title="Review & Submit"
               />
             </div>
@@ -95,18 +95,12 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
 
               <AdvancedSettingsAccordion />
 
-              <FormLabel className="mbs-6">Approvers</FormLabel>
-              <div className="mbe-3 flex flex-col gap-3" data-testid="approvers">
-                {signers.map(signer => (
-                  <AddressTile
-                    key={signer.val}
-                    address={parsePkh(signer.val)}
-                    data-testid={`approver-${signer.val}`}
-                  />
-                ))}
-              </div>
+              <FormLabel className="mbs-6" size="sm">
+                Approvers
+              </FormLabel>
+              <MultisigApproversList addresses={signers.map(signer => signer.val)} />
               <div className="flex justify-end">
-                <Threshold signersAmount={signers.length} threshold={threshold} />
+                <MultisigThreshold signersAmount={signers.length} threshold={threshold} />
               </div>
 
               <div>
@@ -133,7 +127,7 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
                 isLoading={isLoading}
                 network={network}
                 onSubmit={onSign}
-                signer={signer}
+                signer={signer!}
                 text="Submit Contract"
               />
             </Dialog.Footer>
@@ -143,10 +137,3 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
     </FormProvider>
   );
 };
-
-const Threshold = ({ threshold, signersAmount }: { threshold: number; signersAmount: number }) => (
-  <div className="flex items-center" data-testid="threshold">
-    <h2 className="me-1 text-sm font-semibold text-gray-450">No. of approvals:</h2>
-    <p className="text-sm text-gray-400">{`${threshold} out of ${signersAmount}`}</p>
-  </div>
-);

@@ -1,8 +1,9 @@
-import { type Estimation, type Network, makeToolkit } from "@amami/tezos";
-import { type Estimate } from "@taquito/taquito";
+import { type Network, makeToolkit } from "@amami/tezos";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
+import { estimateToEstimation } from "./estimateUtils";
 import { operationsToBatchParams } from "./helpers";
+import { estimateNativeMultisig } from "./nativeMultisig";
 
 /**
  * Estimates (and simulates the execution of) the operations.
@@ -15,9 +16,15 @@ export const estimate = async (
   operations: AccountOperations,
   network: Network
 ): Promise<EstimatedAccountOperations> => {
+  if (operations.type === "native_multisig") {
+    return estimateNativeMultisig(operations, network);
+  }
+
+  const proof =
+    operations.signer.type === "secret_key" ? operations.signer.proof : undefined;
   const tezosToolkit = await makeToolkit({
     type: "fake",
-    signer: operations.signer,
+    signer: { pk: operations.signer.pk, address: operations.signer.address, proof },
     network,
   });
   const chainId = await tezosToolkit.rpc.getChainId();
@@ -39,13 +46,3 @@ export const estimate = async (
     revealEstimate,
   };
 };
-
-const estimateToEstimation = (estimate: Estimate): Estimation => ({
-  storageLimit: estimate.storageLimit,
-  gasLimit: estimate.gasLimit,
-  // The way taquito works we need to take the max of suggestedFeeMutez and totalCost
-  // because the suggestedFeeMutez does not include the storage & execution cost
-  // and in these cases the totalCost is the one to go (so, for contract calls)
-  // though totalCost doesn't work well with simple tez transfers and suggestedFeeMutez is more accurate
-  fee: Math.max(estimate.suggestedFeeMutez, estimate.totalCost),
-});

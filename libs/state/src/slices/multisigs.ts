@@ -1,26 +1,37 @@
-import { type MultisigAccount } from "@amami/core";
+import {
+  type MultisigAccount,
+  type NativeMultisigAccount,
+  type NativeMultisigPendingOperation,
+  isNativeMultisigAccount,
+} from "@amami/core";
 import {
   type Multisig,
   type MultisigOperation,
   type MultisigPendingOperations,
 } from "@amami/multisig";
 import { type RawPkh } from "@amami/tezos";
+import { CustomError, fromPairs, groupBy, omit } from "@amami/utils";
 import { createSlice } from "@reduxjs/toolkit";
-import { fromPairs, groupBy, omit } from "@amami/utils";
 
 type State = {
-  items: MultisigAccount[];
+  items: (MultisigAccount | NativeMultisigAccount)[];
   pendingOperations: MultisigPendingOperations;
+  /** Locally persisted signing requests for native multisig accounts. */
+  pendingProposals: Record<RawPkh, NativeMultisigPendingOperation[] | undefined>;
   /**
-   * Persisted labels of known multisigs, keyed by contract address, across
-   * networks. It keeps the name chosen at origination and any rename, and lets
-   * uniqueness checks see multisigs that are not in the current network's
-   * `items` yet.
+   * Persisted labels of known multisigs, keyed by address, across networks. It
+   * keeps the name chosen at creation and any rename, and lets uniqueness checks
+   * see multisigs that are not in the current network's `items` yet.
    */
   labelsMap: Record<RawPkh, string>;
 };
 
-export const multisigsInitialState: State = { items: [], pendingOperations: {}, labelsMap: {} };
+export const multisigsInitialState: State = {
+  items: [],
+  pendingOperations: {},
+  pendingProposals: {},
+  labelsMap: {},
+};
 
 export const multisigsSlice = createSlice({
   name: "multisigs",
@@ -35,11 +46,33 @@ export const multisigsSlice = createSlice({
         ...payload,
       });
     },
+    addNativeMultisig: (state, { payload }: { payload: NativeMultisigAccount }) => {
+      if (state.items.some(multisig => multisig.address.pkh === payload.address.pkh)) {
+        throw new CustomError(
+          `Can't add account with address ${payload.address.pkh} because it already exists.`
+        );
+      }
+      state.items.push(payload);
+      state.labelsMap[payload.address.pkh] = payload.label;
+    },
+    setNativeMultisigProof: (
+      state,
+      { payload: { pkh, proof } }: { payload: { pkh: RawPkh; proof: string } }
+    ) => {
+      const account = state.items.find(
+        (item): item is NativeMultisigAccount =>
+          isNativeMultisigAccount(item) && item.address.pkh === pkh
+      );
+      if (account) {
+        account.proof = proof;
+      }
+    },
     setMultisigs: (
       state,
       { payload }: { payload: { multisigs: Multisig[]; reservedLabels: string[] } }
     ) => {
       const { multisigs, reservedLabels } = payload;
+      const nativeItems = state.items.filter(isNativeMultisigAccount);
       const labelsByAddress = fromPairs(
         state.items.map(multisig => [multisig.address.pkh, multisig.label])
       );
@@ -49,22 +82,25 @@ export const multisigsSlice = createSlice({
         ...state.items.map(multisig => multisig.label),
       ]);
 
-      state.items = multisigs.map((multisig, i) => {
-        const pkh = multisig.address.pkh;
-        let label = labelsByAddress[pkh] || state.labelsMap[pkh];
+      state.items = [
+        ...nativeItems,
+        ...multisigs.map((multisig, i) => {
+          const pkh = multisig.address.pkh;
+          let label = labelsByAddress[pkh] || state.labelsMap[pkh];
 
-        if (!label) {
-          let index = i;
-          do {
-            label = `Multisig Account ${index}`;
-            index++;
-          } while (usedLabels.has(label));
-        }
+          if (!label) {
+            let index = i;
+            do {
+              label = `Multisig Account ${index}`;
+              index++;
+            } while (usedLabels.has(label));
+          }
 
-        usedLabels.add(label);
-        state.labelsMap[pkh] = label;
-        return { ...multisig, label, type: "multisig" };
-      });
+          usedLabels.add(label);
+          state.labelsMap[pkh] = label;
+          return { ...multisig, label, type: "multisig" as const };
+        }),
+      ];
     },
     addMultisigLabel: (
       state,
@@ -75,8 +111,27 @@ export const multisigsSlice = createSlice({
     setPendingOperations: (state, { payload }: { payload: MultisigOperation[] }) => {
       state.pendingOperations = groupBy(payload, operation => operation.bigmapId);
     },
+    setNativePendingProposal: (
+      state,
+      { payload: proposal }: { payload: NativeMultisigPendingOperation }
+    ) => {
+      const proposals = state.pendingProposals[proposal.multisigAddress] ?? [];
+      state.pendingProposals[proposal.multisigAddress] = [
+        proposal,
+        ...proposals.filter(({ id }) => id !== proposal.id),
+      ];
+    },
+    removeNativePendingProposal: (
+      state,
+      { payload: { multisigAddress, id } }: { payload: { multisigAddress: RawPkh; id: string } }
+    ) => {
+      const remaining = (state.pendingProposals[multisigAddress] ?? []).filter(
+        proposal => proposal.id !== id
+      );
+      state.pendingProposals[multisigAddress] = remaining.length > 0 ? remaining : undefined;
+    },
     // Do not call this directly, use the RenameAccount thunk
-    setName: (state, { payload }: { payload: { newName: string; account: MultisigAccount } }) => {
+    setName: (state, { payload }: { payload: { newName: string; account: MultisigAccount | NativeMultisigAccount } }) => {
       const {
         account: {
           address: { pkh },
@@ -93,14 +148,16 @@ export const multisigsSlice = createSlice({
     },
     // Does not remove multisigs itself, they will be overwritten on the next data refetch.
     removeMultisigsData: (state, { payload: addresses }: { payload: RawPkh[] }) => {
-      const operationIdsToRemove = state.items
-        .filter(multisig => addresses.includes(multisig.address.pkh))
-        .map(multisig => String(multisig.pendingOperationsBigmapId));
+      const removedItems = state.items.filter(multisig => addresses.includes(multisig.address.pkh));
+      const operationIdsToRemove = removedItems
+        .filter((item): item is MultisigAccount => !isNativeMultisigAccount(item))
+        .map(multisig => String((multisig as MultisigAccount).pendingOperationsBigmapId));
 
       state.items = state.items.filter(
         multisig => !addresses.includes(multisig.address.pkh)
       );
       state.pendingOperations = omit(state.pendingOperations, operationIdsToRemove);
+      state.pendingProposals = omit(state.pendingProposals, addresses);
       state.labelsMap = omit(state.labelsMap, addresses);
     },
   },

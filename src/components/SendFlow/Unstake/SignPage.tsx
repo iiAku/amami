@@ -1,5 +1,5 @@
 import { FormLabel } from "../../FormLabel";
-import { type Unstake } from "@amami/core";
+import { type Unstake, getOperationSigner } from "@amami/core";
 import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
@@ -7,7 +7,7 @@ import { FormProvider } from "react-hook-form";
 import { AddressField } from "../AddressField";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
-import { SignButton } from "../SignButton";
+import { SignOperationButton } from "../SignOperationButton";
 import { SignPageFee } from "../SignPageFee";
 import { SignPageHeader, headerText } from "../SignPageHeader";
 import { type SignPageProps, useSignPageHelpers } from "../utils";
@@ -18,7 +18,7 @@ export const SignPage = (props: SignPageProps<{ stakedBalance: number }>) => {
     operations,
     data: { stakedBalance },
   } = props;
-  const { isLoading, form, signer, onSign, fee, network } = useSignPageHelpers(operations, mode);
+  const { isLoading, form, signer, onSign, onCreateNativeRequest, fee, network } = useSignPageHelpers(operations, mode);
   const { amount: mutezAmount } = operations.operations[0] as Unstake;
 
   return (
@@ -30,7 +30,7 @@ export const SignPage = (props: SignPageProps<{ stakedBalance: number }>) => {
               {...props}
               network={network}
               operationsType={operations.type}
-              signer={operations.signer}
+              signer={getOperationSigner(operations)}
             />
             <Dialog.Body>
               <AddressField address={operations.sender.address} label="From" />
@@ -48,7 +48,9 @@ export const SignPage = (props: SignPageProps<{ stakedBalance: number }>) => {
               <AdvancedSettingsAccordion />
             </Dialog.Body>
             <Dialog.Footer>
-              <SignButton
+              <SignOperationButton
+                onCreateNativeRequest={onCreateNativeRequest}
+                operations={operations}
                 isLoading={isLoading}
                 network={network}
                 onSubmit={onSign}

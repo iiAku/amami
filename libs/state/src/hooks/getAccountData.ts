@@ -3,6 +3,7 @@ import {
   type ImplicitAccount,
   type MnemonicAccount,
   type MultisigAccount,
+  type NativeMultisigAccount,
   type SecretKeyAccount,
 } from "@amami/core";
 import { decrypt } from "@amami/crypto";
@@ -130,7 +131,7 @@ export const useIsOwnedAddress = () => {
 
 const useGetMultisigSigners = () => {
   const implicitAccounts = useImplicitAccounts();
-  return (multisigAccount: MultisigAccount) => {
+  return (multisigAccount: MultisigAccount | NativeMultisigAccount) => {
     const signers = implicitAccounts.filter(implicitAccount =>
       multisigAccount.signers.some(signer => signer.pkh === implicitAccount.address.pkh)
     );

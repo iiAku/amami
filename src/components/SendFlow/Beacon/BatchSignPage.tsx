@@ -1,3 +1,4 @@
+import { getOperationSigner } from "@amami/core";
 import { FormLabel } from "../../FormLabel";
 import { Accordion, Dialog } from "@amami/components";
 
@@ -14,7 +15,7 @@ import { headerText } from "../SignPageHeader";
 
 export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
   const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
-  const { signer } = operation;
+  const signer = getOperationSigner(operation)!;
   const transactionCount = operation.operations.length;
 
   return (

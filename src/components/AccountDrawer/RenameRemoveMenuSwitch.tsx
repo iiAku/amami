@@ -1,7 +1,8 @@
 import { useDynamicModalActions } from "@amami/components";
-import { type Account } from "@amami/core";
+import { type Account, isNativeMultisigAccount } from "@amami/core";
 import {
   accountsActions,
+  multisigsActions,
   useAppDispatch,
   useImplicitAccounts,
   useRemoveAccount,
@@ -78,7 +79,22 @@ export const RenameRemoveMenuSwitch = ({
         );
       break;
     case "mnemonic":
+      break;
     case "multisig":
+      if (isNativeMultisigAccount(account)) {
+        onRemove = () =>
+          openWith(
+            <ConfirmationModal
+              buttonLabel={buttonLabel}
+              description={description}
+              onSubmit={() => {
+                dispatch(multisigsActions.removeMultisigsData([account.address.pkh]));
+                void navigate("/");
+              }}
+              title={title}
+            />
+          );
+      }
   }
 
   const title = "Remove Account";

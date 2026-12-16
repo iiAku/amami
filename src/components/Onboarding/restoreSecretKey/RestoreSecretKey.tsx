@@ -1,5 +1,9 @@
 import { FormLabel } from "../../FormLabel";
-import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@amami/state";
+import {
+  isBlsSecretKey,
+  isEncryptedSecretKeyPrefix,
+  useAsyncActionHandler,
+} from "@amami/state";
 import { decryptSecretKey } from "@amami/tezos";
 import { Button, Field, Textarea } from "@amami/components";
 
@@ -7,12 +11,14 @@ import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { KeyIcon } from "../../../assets/icons";
+import { Tz4LearnMoreLink } from "../../Tz4LearnMoreLink";
 import { PasswordInput } from "../../PasswordInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep } from "../OnboardingStep";
 
 export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const [isEncrypted, setIsEncrypted] = useState(false);
+  const [isBls, setIsBls] = useState(false);
   const { handleAsyncAction } = useAsyncActionHandler();
 
   const form = useForm<{ secretKey: string; password: string }>({
@@ -44,7 +50,7 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
   return (
     <ModalContentWrapper
       icon={<KeyIcon className="block-6 inline-6" />}
-      subtitle="Paste the secret key of the account you want to import. If it is encrypted, you will be asked for its password."
+      subtitle="Paste the secret key of the account you want to import (including BLsk/BLesk for tz4). If it is encrypted, you will be asked for its password."
       title="Insert Secret Key"
     >
       <FormProvider {...form}>
@@ -56,8 +62,11 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
               {...register("secretKey", {
                 required: "Secret key is required",
                 // taken from https://github.com/ecadlabs/taquito/blob/master/packages/taquito-signer/src/taquito-signer.ts#L95
-                onChange: event =>
-                  setIsEncrypted(isEncryptedSecretKeyPrefix(event.target.value.trim())),
+                onChange: event => {
+                  const value = event.target.value.trim();
+                  setIsEncrypted(isEncryptedSecretKeyPrefix(value));
+                  setIsBls(isBlsSecretKey(value));
+                },
               })}
 
               className="min-block-32.5"
@@ -65,6 +74,22 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
             />
             {errors.secretKey && <Field.ErrorText>{errors.secretKey.message}</Field.ErrorText>}
           </Field.Root>
+
+          {isBls && (
+            <div
+              className="
+                mbs-4 rounded-md border border-gray-700 bg-gray-800/60 p-3
+                text-sm text-gray-300
+              "
+              data-testid="tz4-import-notice"
+            >
+              <p>
+                This is a tz4 (BLS) secret key. Amami can import and use it, but cannot generate
+                tz4 keys yet.
+              </p>
+              <Tz4LearnMoreLink className="mbs-2" />
+            </div>
+          )}
 
           {isEncrypted && (
             <Field.Root className="mbs-5" invalid={!!errors.password}>

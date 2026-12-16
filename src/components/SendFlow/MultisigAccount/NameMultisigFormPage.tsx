@@ -1,3 +1,4 @@
+import { type MultisigKind } from "@amami/core";
 import { FormLabel } from "../../FormLabel";
 import {
   Button,
@@ -18,13 +19,19 @@ import { FormProvider, useForm } from "react-hook-form";
 import { SelectApproversFormPage } from "./SelectApproversFormPage";
 import { EditAccountIcon } from "../../../assets/icons";
 import { FormErrorMessage } from "../../FormErrorMessage";
-import { FlowPageHeading } from "../FormPageHeader";
+import { FlowPageHeading, HeaderWrapper } from "../FormPageHeader";
 
 type FormValues = {
   name: string;
 };
 
-export const NameMultisigFormPage = ({ name }: { name?: string }) => {
+export const NameMultisigFormPage = ({
+  name,
+  kind = "contract",
+}: {
+  name?: string;
+  kind?: MultisigKind;
+}) => {
   const form = useForm<FormValues>({
     mode: "onTouched",
     defaultValues: { name: name || "" },
@@ -43,8 +50,9 @@ export const NameMultisigFormPage = ({ name }: { name?: string }) => {
     openWith(
       <SelectApproversFormPage
         form={{ name: name.trim() } as any}
-        goBack={() => openWith(<NameMultisigFormPage name={name} />)}
+        goBack={() => openWith(<NameMultisigFormPage name={name} kind={kind} />)}
         sender={getMostFundedImplicitAccount(implicitAccounts)}
+        {...(kind === "native" ? { kind } : {})}
       />
     );
 
@@ -55,18 +63,18 @@ export const NameMultisigFormPage = ({ name }: { name?: string }) => {
       <Dialog.Positioner>
         <Dialog.Content>
           <form onSubmit={handleSubmit(openSelectApproversFormPage)}>
-            <div className="shrink-0">
+            <HeaderWrapper compact>
               <FlowPageHeading
                 icon={<EditAccountIcon />}
                 subTitle="Name your account. The account name will only appear in your local Amami app."
                 title="Account Name"
               />
-            </div>
-            <Dialog.CloseTrigger aria-label="Close" />
+              <Dialog.CloseTrigger aria-label="Close" />
+            </HeaderWrapper>
 
             <Dialog.Body>
               <Field.Root invalid={!!errors.name}>
-                <FormLabel>Account Name</FormLabel>
+                <FormLabel size="sm">Account Name</FormLabel>
                 <InputGroup>
                   <Input
                     data-testid="multisig-account-name"

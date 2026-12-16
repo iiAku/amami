@@ -1,13 +1,17 @@
+import { type SecretKeyCurve } from "@amami/core";
 import { encrypt } from "@amami/crypto";
-import { getPublicKeyPairFromSk, parseImplicitPkh } from "@amami/tezos";
+import { getBlsProofFromSk, getPublicKeyPairFromSk, parseImplicitPkh } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
-import { type Curves } from "@taquito/signer";
 import { PrefixV2 } from "@taquito/utils";
 
 import { accountsActions } from "../slices/accounts";
 import { type AppDispatch } from "../store";
 
-export const getCurve = (secretKey: string): Curves => {
+export const isBlsSecretKey = (secretKey: string) =>
+  secretKey.startsWith(PrefixV2.BLS12_381EncryptedSecretKey) ||
+  secretKey.startsWith(PrefixV2.BLS12_381SecretKey);
+
+export const getCurve = (secretKey: string): SecretKeyCurve => {
   // Support both old and new prefix formats for backward compatibility
   if (
     secretKey.startsWith(PrefixV2.Ed25519EncryptedSeed) ||
@@ -27,6 +31,9 @@ export const getCurve = (secretKey: string): Curves => {
   ) {
     return "p256";
   }
+  if (isBlsSecretKey(secretKey)) {
+    return "bls";
+  }
   throw new CustomError("Invalid secret key");
 };
 
@@ -43,13 +50,16 @@ export const makeSecretKeyAccount = async ({
   password: string;
 }) => {
   const { pk, pkh } = await getPublicKeyPairFromSk(secretKey);
+  const curve = getCurve(secretKey);
+  const proof = curve === "bls" ? await getBlsProofFromSk(secretKey) : undefined;
   const encryptedSecretKey = await encrypt(secretKey, password);
   const account = {
     type: "secret_key" as const,
     pk,
     label,
-    curve: getCurve(secretKey),
+    curve,
     address: parseImplicitPkh(pkh),
+    ...(proof ? { proof } : {}),
   };
 
   return {

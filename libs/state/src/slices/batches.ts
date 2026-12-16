@@ -71,7 +71,9 @@ export const batchesSlice = createSlice({
           const newBatches = (batches || []).filter(
             batch =>
               !pkhs.includes(batch.sender.address.pkh) &&
-              !pkhs.includes(batch.signer.address.pkh)
+              !(batch.type === "proposal" || batch.type === "implicit"
+                ? pkhs.includes(batch.signer.address.pkh)
+                : false)
           );
           return [networkName, newBatches];
         })

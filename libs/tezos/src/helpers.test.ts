@@ -14,13 +14,22 @@ import {
   derivePublicKeyPair,
   deriveSecretKey,
   generateHash,
+  getBlsProofFromSk,
   getIPFSurl,
   getPublicKeyPairFromSk,
   isValidMichelson,
   makeSigner,
 } from "./helpers";
+import { type FakeSigner } from "./fakeSigner";
 import { MAINNET } from "./Network";
-import { mockImplicitAddress } from "./testUtils";
+import {
+  mockBlsAddress,
+  mockBlsProof,
+  mockBlsPublicKey,
+  mockBlsPublicKeyHash,
+  mockBlsSecretKey,
+  mockImplicitAddress,
+} from "./testUtils";
 
 const secretKey = "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq";
 
@@ -49,6 +58,14 @@ describe("helpers", () => {
 
     expect(pkh).toEqual("tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb");
     expect(pk).toEqual("edpkvGfYw3LyB1UcCahKQk4rF2tvbMUk8GFiTuMjL75uGXrpvKXhjn");
+  });
+
+  it("supports BLS secret keys imported from Octez", async () => {
+    expect(await getPublicKeyPairFromSk(mockBlsSecretKey)).toEqual({
+      pk: mockBlsPublicKey,
+      pkh: mockBlsPublicKeyHash,
+    });
+    expect(await getBlsProofFromSk(mockBlsSecretKey)).toEqual(mockBlsProof);
   });
 
   describe("isAccountRevealed", () => {
@@ -151,6 +168,21 @@ describe("helpers", () => {
 
       await expect(signer.publicKey()).resolves.toEqual("pk");
       await expect(signer.publicKeyHash()).resolves.toEqual(mockImplicitAddress(0).pkh);
+    });
+
+    it("returns the stored proof from a FakeSigner", async () => {
+      const signer = await makeSigner({
+        type: "fake",
+        network: MAINNET,
+        signer: { pk: mockBlsPublicKey, address: mockBlsAddress(), proof: mockBlsProof },
+      });
+
+      const fakeSigner = signer as FakeSigner;
+      await expect(fakeSigner.provePossession()).resolves.toEqual({
+        prefixSig: mockBlsProof,
+        sig: mockBlsProof,
+        rawSignature: new Uint8Array(),
+      });
     });
 
     it("returns a LedgerSigner for ledger config", async () => {

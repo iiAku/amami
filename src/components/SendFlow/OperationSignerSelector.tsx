@@ -31,6 +31,7 @@ export const OperationSignerSelector = ({
       );
 
     case "implicit":
+    case "native_multisig":
       return null;
   }
 };

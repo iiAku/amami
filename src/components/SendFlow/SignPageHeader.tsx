@@ -12,6 +12,10 @@ export const headerText = (
   operationType: AccountOperations["type"],
   mode: SignPageMode
 ): string => {
+  if (operationType === "native_multisig") {
+    return mode === "batch" ? "Review Batch Request" : "Review Transaction Request";
+  }
+
   let action;
   switch (operationType) {
     case "implicit":
@@ -28,7 +32,10 @@ export const headerText = (
   }
 };
 
-export const subTitle = (signer: ImplicitAccount): string | undefined => {
+export const subTitle = (signer?: ImplicitAccount): string | undefined => {
+  if (!signer) {
+    return undefined;
+  }
   switch (signer.type) {
     case "ledger":
       return;
@@ -52,7 +59,7 @@ export const SignPageHeader = ({
   goBack?: () => void;
   mode: SignPageMode;
   operationsType: AccountOperations["type"];
-  signer: ImplicitAccount;
+  signer?: ImplicitAccount;
   network?: Network;
   title?: string;
   description?: string;
