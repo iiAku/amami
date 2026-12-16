@@ -3,6 +3,7 @@ import { useSelectedNetwork } from "@amami/state";
 
 import { type ComponentProps, type ReactElement, type ReactNode } from "react";
 
+import { ModalHeader } from "../ModalHeader";
 import { NetworkLabel } from "./FormPageHeader";
 
 /**
@@ -30,18 +31,7 @@ export const FlowModalShell = ({
   const content = (
     <>
       <Dialog.CloseTrigger aria-label="Close" />
-      <Dialog.Header className="flex items-start gap-3 text-start">
-        <div className="
-          flex shrink-0 items-center justify-center rounded-lg bg-gray-800
-          block-11 inline-11
-        ">
-          {icon}
-        </div>
-        <div className="flex-1 pe-8 min-inline-0">
-          <h2 className="font-semibold">{title}</h2>
-          <p className="mbs-2 text-sm/normal text-gray-400">{subTitle}</p>
-        </div>
-      </Dialog.Header>
+      <ModalHeader icon={icon} subtitle={subTitle} title={title} />
       <Dialog.Body className="mbs-2">
         <div className="mbe-4">
           <NetworkLabel network={network} />

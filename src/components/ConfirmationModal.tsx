@@ -2,6 +2,7 @@ import { useAsyncActionHandler } from "@amami/state";
 import { Button, Dialog, useDynamicModalContext } from "@amami/components";
 
 import { WarningIcon } from "../assets/icons";
+import { ModalHeader } from "./ModalHeader";
 
 export const ConfirmationModal = ({
   title,
@@ -28,22 +29,13 @@ export const ConfirmationModal = ({
     <Dialog.Positioner>
       <Dialog.Content>
         <Dialog.CloseTrigger aria-label="Close" />
-        <Dialog.Header className="flex items-start gap-3 text-start">
-          <div className="
-            flex shrink-0 items-center justify-center rounded-lg bg-orange/10
-            block-11 inline-11
-          ">
-            <WarningIcon />
-          </div>
-          <div className="flex-1 pe-8 min-inline-0">
-            <h2 className="font-semibold">{title}</h2>
-            {description && (
-              <p className="mbs-2 text-sm/normal text-gray-400" data-testid="description">
-                {description}
-              </p>
-            )}
-          </div>
-        </Dialog.Header>
+        <ModalHeader
+          icon={<WarningIcon />}
+          iconTone="warning"
+          subtitle={description}
+          subtitleTestId="description"
+          title={title}
+        />
         <Dialog.Footer className="flex gap-3">
           <Button className="flex-1" onClick={onClose} size="lg" variant="secondary">
             Cancel
