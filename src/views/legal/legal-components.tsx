@@ -3,7 +3,7 @@ import { type PropsWithChildren, type ReactNode } from "react";
 import { ArrowLeftIcon } from "../../assets/icons/ArrowLeft";
 import { MAKI_BRAND_COLOR, MakiIcon } from "../../assets/icons/Maki";
 import { usePageTitle } from "../../hooks/usePageTitle";
-import { ButtonLink, Separator } from "../web-ui";
+import { ButtonLink, MAINNET_GRADIENT, Separator } from "../web-ui";
 import { FONT_LICENSE_URL, LEGAL_LAST_UPDATED, MIT_LICENSE_URL } from "./constants";
 
 export const LegalLink = ({ children, href }: PropsWithChildren<{ href: string }>) => {
@@ -57,7 +57,10 @@ export const LegalPage = ({
   usePageTitle(`${title} — Amami`);
 
   return (
-    <main className="bg-black p-6 min-block-screen">
+    <main
+      className="bg-black p-6 min-block-screen"
+      style={{ background: MAINNET_GRADIENT }}
+    >
       <div className="mx-auto max-inline-208">
         <ButtonLink
           className="mbe-6"
