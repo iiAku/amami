@@ -2,6 +2,7 @@ import {
   mockLedgerAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
+  mockNativeMultisigAccount,
   mockSecretKeyAccount,
 } from "@amami/core";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@amami/state";
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
-import { InfoModal } from "./DerivationInfo/InfoModal";
+import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import {
   act,
   dynamicModalContextMock,
@@ -128,22 +129,25 @@ describe("<RenameRemoveMenuSwitch />", () => {
     expect(screen.queryByText("Hide")).not.toBeInTheDocument();
   });
 
-  it.each([mockLedgerAccount(0), mockMnemonicAccount(1)])(
-    "opens derivation info from the menu for $type accounts",
-    async account => {
-      const user = userEvent.setup();
-      dynamicModalContextMock.openWith.mockClear();
+  it.each([
+    mockLedgerAccount(0),
+    mockMnemonicAccount(1),
+    mockSecretKeyAccount(0),
+    mockMultisigAccount(0),
+    mockNativeMultisigAccount(0),
+  ])("opens public info from the menu for $type accounts", async account => {
+    const user = userEvent.setup();
+    dynamicModalContextMock.openWith.mockClear();
 
-      render(<RenameRemoveMenuSwitch account={account} />, { store });
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
 
-      await act(() => user.click(screen.getByTestId("popover-cta")));
-      await act(() => user.click(screen.getByText("Derivation info")));
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    await act(() => user.click(screen.getByText("Public info")));
 
-      expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
-        <InfoModal account={account} />
-      );
-    }
-  );
+    expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
+      <AccountInfoModal account={account} />
+    );
+  });
 
   it("cleans up while keeping settings when removing the last account", async () => {
     const user = userEvent.setup();

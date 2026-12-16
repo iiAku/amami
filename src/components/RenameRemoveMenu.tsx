@@ -10,14 +10,14 @@ export const RenameRemoveMenu = ({
   onRename,
   onRemove,
   onHide,
-  onShowDerivationInfo,
+  onShowAccountInfo,
 }: {
   onRename: () => void;
   onRemove?: () => void;
   onHide?: () => void;
-  onShowDerivationInfo?: () => void;
+  onShowAccountInfo?: () => void;
 }) => {
-  const itemHeight = onRemove || onHide || onShowDerivationInfo ? "24px" : "28px";
+  const itemHeight = onRemove || onHide || onShowAccountInfo ? "24px" : "28px";
 
   return (
     <div className="flex items-center">
@@ -29,13 +29,13 @@ export const RenameRemoveMenu = ({
             label="Rename"
             onClick={onRename}
           />
-          {onShowDerivationInfo && (
+          {onShowAccountInfo && (
             <>
               <Separator className="my-1" />
               <MenuItem
                 height={itemHeight}
-                label="Derivation info"
-                onClick={onShowDerivationInfo}
+                label="Public info"
+                onClick={onShowAccountInfo}
               />
             </>
           )}

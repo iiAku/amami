@@ -37,15 +37,18 @@ export const CopyableAddress = ({
   );
 };
 
-const CopyableText = ({
+export const CopyableText = ({
   displayText,
   copyValue,
+  copyAriaLabel = "Copy address",
   copyIconSize,
   textClassName,
+  className,
   ...rest
 }: {
   displayText: string;
   copyValue?: string;
+  copyAriaLabel?: string;
   copyIconSize?: number;
   textClassName?: string;
 } & ComponentProps<"div">) => {
@@ -76,7 +79,7 @@ const CopyableText = ({
   };
 
   return (
-    <div {...rest} className="flex items-center">
+    <div {...rest} className={cn("flex items-center min-inline-0", className)}>
       <p className={cn("me-1.5 text-sm text-gray-400", textClassName)}>{displayText}</p>
       {copyValue && (
         <Popover.Root
@@ -90,7 +93,7 @@ const CopyableText = ({
         >
           <Button
             aria-expanded={copied}
-            aria-label="Copy address"
+            aria-label={copyAriaLabel}
             className="
               ms-1 grid shrink-0 place-items-center rounded-sm text-gray-300
               transition-colors block-4
