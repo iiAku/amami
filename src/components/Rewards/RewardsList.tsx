@@ -19,7 +19,7 @@ export const RewardsList = ({
       {hasItems ? (
         <div className="flex flex-col">{children}</div>
       ) : (
-        <p className="py-2 text-sm text-gray-450">{emptyMessage}</p>
+        <p className="pbs-2 pbe-4 text-sm text-gray-450">{emptyMessage}</p>
       )}
     </div>
   );

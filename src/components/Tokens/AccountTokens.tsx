@@ -44,7 +44,7 @@ export const AccountTokens = ({
       {showAccountHeader && <AccountTokenHeader account={account} />}
       <div
         aria-label="Tokens"
-        className={showAccountHeader ? "px-7.5" : "px-0"}
+        className={showAccountHeader ? "px-4" : "px-0"}
         role="list"
       >
         {tokens.map((token, index) => (

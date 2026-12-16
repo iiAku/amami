@@ -30,7 +30,7 @@ const AccountRewardsSection = ({
   title: string;
 }) => (
   <div className="flex flex-col gap-3" data-testid={`rewards-${section}-section`}>
-    <div className="mbs-4 flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <h3 className="text-sm font-semibold">{title}</h3>
       <Button
         className="p-0!"
@@ -83,7 +83,7 @@ export const AccountRewardsCard = ({
       ref={cardRef}
     >
       <div
-        className="flex items-center rounded-t-lg px-7.5 min-block-19.5"
+        className="flex items-center rounded-t-lg px-4 py-4"
         data-testid="header"
         style={{
           background: accountIconGradient({
@@ -105,9 +105,9 @@ export const AccountRewardsCard = ({
       </div>
       {/* Each card scrolls horizontally on its own when there is not enough
           room, so the lists keep a readable width instead of shrinking. */}
-      <div className="overflow-x-auto pbe-4">
+      <div className="overflow-x-auto">
         <div className="
-          grid gap-6 px-7.5 min-inline-90
+          grid gap-6 px-4 pt-4 min-inline-90
           xl:grid-cols-2
         ">
           <AccountRewardsSection
