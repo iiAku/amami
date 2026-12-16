@@ -119,7 +119,6 @@ export const NativeMultisigProposalModal = ({
           ...proposal.signatureShares.filter(share => share.participant !== pkh),
           { participant: pkh, signature },
         ],
-        aggregatedSignature: undefined,
       });
       setPasswordFor(undefined);
     });
@@ -144,32 +143,22 @@ export const NativeMultisigProposalModal = ({
           ),
           share,
         ],
-        aggregatedSignature: undefined,
       });
       setImportValue("");
       return Promise.resolve();
     });
 
-  const aggregate = () =>
+  const submit = () =>
     handleAsyncAction(async () => {
       const aggregateSignature = await aggregateNativeMultisigSignature(
         account,
         proposal,
         network
       );
-      saveProposal({ ...proposal, aggregatedSignature: aggregateSignature });
-      toast({ description: "Signatures aggregated.", status: "success" });
-    });
-
-  const inject = () =>
-    handleAsyncAction(async () => {
-      if (!proposal.aggregatedSignature) {
-        throw new CustomError("Aggregate the signatures first");
-      }
       const hash = await injectNativeMultisigProposal(
         account,
         proposal,
-        proposal.aggregatedSignature,
+        aggregateSignature,
         network
       );
       dispatch(
@@ -178,7 +167,7 @@ export const NativeMultisigProposalModal = ({
           id: proposal.id,
         })
       );
-      await openWith(<SuccessStep hash={hash} network={network} />, { size: "sm" });
+      await openWith(<SuccessStep hash={hash} network={network} />);
     });
 
   const copyRequest = () =>
@@ -232,7 +221,7 @@ export const NativeMultisigProposalModal = ({
         >
           <div className="shrink-0">
             <SignPageHeader
-              description="Collect every participant's signature share, aggregate them and submit the operation."
+              description="Collect every participant's signature share and submit the operation."
               mode={proposal.operations.length > 1 ? "batch" : "single"}
               network={network}
               operationsType="native_multisig"
@@ -370,29 +359,16 @@ export const NativeMultisigProposalModal = ({
             </Button>
           </Dialog.Body>
           <Dialog.Footer className="shrink-0">
-            {!proposal.aggregatedSignature ? (
-              <Button
-                className="inline-full"
-                disabled={!allSigned || isExpired}
-                loading={isLoading}
-                onClick={() => void aggregate()}
-                size="lg"
-                type="button"
-              >
-                Aggregate signatures
-              </Button>
-            ) : (
-              <Button
-                className="inline-full"
-                disabled={isExpired}
-                loading={isLoading}
-                onClick={() => void inject()}
-                size="lg"
-                type="button"
-              >
-                Submit operation
-              </Button>
-            )}
+            <Button
+              className="inline-full"
+              disabled={!allSigned || isExpired}
+              loading={isLoading}
+              onClick={() => void submit()}
+              size="lg"
+              type="button"
+            >
+              Submit operation
+            </Button>
           </Dialog.Footer>
         </form>
       </Dialog.Content>

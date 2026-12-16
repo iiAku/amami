@@ -161,7 +161,7 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
               size="lg"
               type="submit"
             >
-              Aggregate & Save Proof
+              Save reveal proof
             </Button>
           </Dialog.Footer>
         </form>

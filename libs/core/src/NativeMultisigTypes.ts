@@ -48,5 +48,4 @@ export type NativeMultisigPendingOperation = {
   createdAt: number;
   expiresAt?: number;
   signatureShares: NativeMultisigSignatureShare[];
-  aggregatedSignature?: string;
 };

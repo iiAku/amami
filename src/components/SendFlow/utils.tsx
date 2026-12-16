@@ -206,7 +206,7 @@ export const useSignPageHelpers = (
           account={operations.sender}
           proposalId={proposal.id}
         />,
-        { size: "xl" }
+        { size: "md" }
       );
     });
 

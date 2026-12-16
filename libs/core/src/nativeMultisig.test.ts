@@ -111,12 +111,20 @@ describe("nativeMultisig", () => {
 
       const estimated = {
         ...nativeOperations,
-        estimates: [executeParams({ fee: 123 })],
+        estimates: [executeParams({ fee: 123, gasLimit: 456, storageLimit: 7 })],
         network: MAINNET,
         chainId: "NetX",
       };
       const proposal = await createNativeMultisigProposal(estimated as any, MAINNET);
 
+      expect(workflow.prepare.batch).toHaveBeenCalledWith([
+        expect.objectContaining({
+          kind: "transaction",
+          fee: 123,
+          gasLimit: 456,
+          storageLimit: 7,
+        }),
+      ]);
       expect(proposal).toEqual(
         expect.objectContaining({
           multisigAddress: multisig.address.pkh,

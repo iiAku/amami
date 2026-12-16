@@ -92,5 +92,8 @@ describe("native multisig send flow", () => {
     expect(opened.props).toEqual(
       expect.objectContaining({ account, proposalId: proposal.id })
     );
+    expect(dynamicModalContextMock.openWith.mock.calls.at(-1)![1]).toEqual({
+      size: "md",
+    });
   });
 });

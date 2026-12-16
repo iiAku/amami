@@ -27,6 +27,7 @@ import { Dialog, Portal } from "@amami/components";
 import { NativeMultisigProposalModal } from "./NativeMultisigProposalModal";
 import {
   act,
+  dynamicModalContextMock,
   fireEvent,
   render,
   screen,
@@ -142,21 +143,22 @@ describe("<NativeMultisigProposalModal />", () => {
     await act(() => user.click(screen.getByRole("button", { name: "Add signature share" })));
     await waitFor(() => expect(getProposal()?.signatureShares).toHaveLength(2));
 
-    const aggregateButton = screen.getByRole("button", { name: "Aggregate signatures" });
-    await waitFor(() => expect(aggregateButton).toBeEnabled());
-    await act(() => user.click(aggregateButton));
+    expect(
+      screen.queryByRole("button", { name: "Aggregate signatures" })
+    ).not.toBeInTheDocument();
 
-    await waitFor(() =>
-      expect(getProposal()?.aggregatedSignature).toEqual(mockBlsProof)
-    );
+    const submitButton = screen.getByRole("button", { name: "Submit operation" });
+    await waitFor(() => expect(submitButton).toBeEnabled());
+    await act(() => user.click(submitButton));
+
+    await waitFor(() => expect(aggregateNativeMultisigSignature).toHaveBeenCalled());
     const aggregateCall = vi.mocked(aggregateNativeMultisigSignature).mock.calls[0];
     expect(aggregateCall[1].signatureShares).toHaveLength(2);
-
-    const injectButton = await screen.findByRole("button", { name: "Submit operation" });
-    await act(() => user.click(injectButton));
 
     await waitFor(() => expect(injectNativeMultisigProposal).toHaveBeenCalled());
     expect(vi.mocked(injectNativeMultisigProposal).mock.calls[0][2]).toEqual(mockBlsProof);
     await waitFor(() => expect(getProposal()).toBeUndefined());
+    await waitFor(() => expect(dynamicModalContextMock.openWith).toHaveBeenCalled());
+    expect(dynamicModalContextMock.openWith.mock.calls.at(-1)).toHaveLength(1);
   });
 });

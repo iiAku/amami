@@ -16,7 +16,7 @@ import {
   type NativeMultisigPendingOperation,
 } from "./NativeMultisigTypes";
 import { estimateToEstimation } from "./estimateUtils";
-import { operationsToBatchParams } from "./helpers";
+import { operationsToBatchParams, operationsToWalletParams } from "./helpers";
 
 type NativeOperations = Extract<AccountOperations, { type: "native_multisig" }>;
 
@@ -62,7 +62,7 @@ export const createNativeMultisigProposal = async (
 
   const toolkit = getDetachedToolkit(network);
   const workflow = toolkit.prepareFor(getIdentity(operations.sender));
-  const prepared = await workflow.prepare.batch(operationsToBatchParams(operations) as any);
+  const prepared = await workflow.prepare.batch(operationsToWalletParams(operations) as any);
   const signable = await workflow.toSignable(prepared);
 
   let expiresAt: number | undefined;

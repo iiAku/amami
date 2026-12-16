@@ -56,7 +56,7 @@ const NativePendingProposalCard = ({
           onClick={() =>
             openWith(
               <NativeMultisigProposalModal account={account} proposalId={proposal.id} />,
-              { size: "xl" }
+              { size: "md" }
             )
           }
           size="sm"

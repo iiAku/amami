@@ -95,7 +95,7 @@ describe("<NativeMultisigProofModal />", () => {
       target: { value: mockBlsProofB },
     });
 
-    const aggregateButton = screen.getByRole("button", { name: "Aggregate & Save Proof" });
+    const aggregateButton = screen.getByRole("button", { name: "Save reveal proof" });
     await waitFor(() => expect(aggregateButton).toBeEnabled());
     await act(() => user.click(aggregateButton));
 
