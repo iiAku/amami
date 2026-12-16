@@ -1,6 +1,5 @@
-import { FormLabel } from "../../FormLabel";
 import { type ContractCall } from "@amami/core";
-import { Accordion, Dialog } from "@amami/components";
+import { Dialog } from "@amami/components";
 
 import { FormProvider } from "react-hook-form";
 
@@ -8,10 +7,10 @@ import { AddressField } from "../AddressField";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";
-import { JsonBlock } from "../../AccountDrawer/JsonBlock";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
 import { SignButton } from "../SignButton";
+import { JsonAccordion } from "../JsonAccordion";
 import { SignPageFee } from "../SignPageFee";
 import { headerText } from "../SignPageHeader";
 
@@ -49,37 +48,10 @@ export const ContractCallSignPage = ({ operation, message }: BeaconSignPageProps
                   <AddressField address={contract} hideBalance label="To" />
                 </div>
 
-                <div>
-                  <FormLabel size="sm">Contract Call Parameter</FormLabel>
-                  <Accordion.Root collapsible={true}>
-                    <Accordion.Item className="border-be border-gray-700" value="item-0">
-                      <Accordion.ItemTrigger className="
-                        group px-0 py-3
-                        focus-visible:outline-2 focus-visible:outline-green
-                      ">
-                        <div className="
-                          flex-1 text-start font-mono text-xs font-semibold
-                          tracking-[0.08em] text-gray-400 uppercase
-                          transition-colors
-                          group-hover:text-white
-                        ">
-                          JSON
-                        </div>
-                        <Accordion.ItemIndicator />
-                      </Accordion.ItemTrigger>
-                      <Accordion.ItemContent>
-                        <Accordion.ItemBody className="pbe-3">
-                          <JsonBlock
-                            className="
-                              border-s-2 border-gray-700 ps-3 text-gray-300
-                            "
-                            value={{ entrypoint, values: args }}
-                          />
-                        </Accordion.ItemBody>
-                      </Accordion.ItemContent>
-                    </Accordion.Item>
-                  </Accordion.Root>
-                </div>
+                <JsonAccordion
+                  label="Contract Call Parameter"
+                  value={{ entrypoint, values: args }}
+                />
 
                 <AdvancedSettingsAccordion />
               </div>

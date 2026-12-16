@@ -1,16 +1,15 @@
 import { FormLabel } from "../../FormLabel";
 import { Dialog } from "@amami/components";
-import { capitalize } from "@amami/utils";
 
 import { type BigNumber } from "bignumber.js";
 import { FormProvider } from "react-hook-form";
 
-import { AddressTile } from "../../AddressTile/AddressTile";
+import { AddressField } from "../AddressField";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
-import { headerText } from "../SignPageHeader";
+import { SignPageHeader, headerText } from "../SignPageHeader";
 import { type SignPageProps, useSignPageHelpers } from "../utils";
 
 // TODO: test
@@ -27,24 +26,21 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
       <Dialog.Positioner>
         <Dialog.Content>
           <form>
-            <Dialog.Header>
-              <div className="flex items-center justify-center">
-                <h2 className="font-semibold">Finalize</h2>
-              </div>
-              <p className="text-center text-sm text-gray-400" data-testid="network">
-                Network: {capitalize(network.name)}
-              </p>
-              <Dialog.CloseTrigger aria-label="Close" />
-            </Dialog.Header>
+            <SignPageHeader
+              {...props}
+              network={network}
+              operationsType={operations.type}
+              signer={operations.signer}
+              title="Finalize"
+            />
             <Dialog.Body>
-              <FormLabel className="mbs-6">From</FormLabel>
-              <AddressTile address={operations.sender.address} />
+              <AddressField address={operations.sender.address} label="From" />
 
-              <div className="mbs-3 flex items-center justify-end">
+              <div className="my-3 flex items-center justify-end">
                 <SignPageFee fee={fee} />
               </div>
 
-              <FormLabel className="mbs-6">Withdraw</FormLabel>
+              <FormLabel className="mbs-4">Withdraw</FormLabel>
               <TezTile mutezAmount={finalizableAmount} />
 
               <AdvancedSettingsAccordion />

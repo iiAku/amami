@@ -34,7 +34,7 @@ export const BatchModalBody = ({
         signer={operation.signer}
         title={title}
       />
-      <Dialog.Body className="flex-1 overflow-y-auto min-block-0">
+      <Dialog.Body className="flex-1 overflow-y-auto pe-2 min-block-0">
         <div className="mbs-2 flex flex-col gap-3">
           <AddressField address={operation.sender.address} label="From" />
           {operation.type === "proposal" && (

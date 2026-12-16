@@ -6,7 +6,7 @@ import { type Network } from "@amami/tezos";
 import { useEffect, useRef, useState } from "react";
 
 import { CheckmarkIcon, WarningIcon } from "../../../assets/icons";
-import { FlowPageHeading, HeaderWrapper } from "../FormPageHeader";
+import { FlowPageHeading } from "../FormPageHeader";
 import { OperationProgress } from "../OperationProgress";
 import { OperationResultActions } from "../OperationResultActions";
 import { useOperationProgress } from "../useOperationProgress";
@@ -54,24 +54,22 @@ export const BeaconResultStep = ({
 
   return (
     <Dialog.Positioner>
-      <Dialog.Content className="py-5">
+      <Dialog.Content>
         <Dialog.CloseTrigger aria-label="Close" />
-        <Dialog.Header>
-          <HeaderWrapper compact={true}>
-            <FlowPageHeading
-              icon={
-                status === "pending" ? (
-                  <Spinner className="text-gray-300" />
-                ) : status === "success" ? (
-                  <CheckmarkIcon aria-hidden="true" />
-                ) : (
-                  <WarningIcon aria-hidden="true" />
-                )
-              }
-              subTitle={getMessage()}
-              title="Operation Submitted"
-            />
-          </HeaderWrapper>
+        <Dialog.Header className="mbe-4">
+          <FlowPageHeading
+            icon={
+              status === "pending" ? (
+                <Spinner className="text-gray-300" />
+              ) : status === "success" ? (
+                <CheckmarkIcon aria-hidden="true" />
+              ) : (
+                <WarningIcon aria-hidden="true" />
+              )
+            }
+            subTitle={getMessage()}
+            title="Operation Submitted"
+          />
         </Dialog.Header>
         <Dialog.Body>
           <OperationProgress state={state} />
