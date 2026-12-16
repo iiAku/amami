@@ -6,7 +6,13 @@ import { Fragment } from "react";
 import { OperationRecipient } from "./OperationRecipient";
 import { OperationView } from "./OperationView";
 
-export const BatchOperationList = ({ operations }: { operations: Operation[] }) => (
+export const BatchOperationList = ({
+  operations,
+  pkhDisplayLength,
+}: {
+  operations: Operation[];
+  pkhDisplayLength?: number;
+}) => (
   <div className="flex flex-col" data-testid="batch-operation-list">
     {operations.map((operation, index) => (
       // The list is static while the sign page is open.
@@ -20,7 +26,10 @@ export const BatchOperationList = ({ operations }: { operations: Operation[] }) 
         >
           <OperationView operation={operation} />
           <div className="flex items-center">
-            <OperationRecipient operation={operation} />
+            <OperationRecipient
+              operation={operation}
+              pkhDisplayLength={pkhDisplayLength}
+            />
           </div>
         </div>
       </Fragment>

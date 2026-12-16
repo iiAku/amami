@@ -14,10 +14,13 @@ import {
 } from "@amami/state";
 import { executeParams } from "@amami/test-utils";
 import {
+  formatPkh,
   mockBlsAddress,
   mockBlsAddressB,
   mockBlsProof,
+  mockBlsProofB,
   mockBlsPublicKey,
+  mockBlsPublicKeyB,
   mockBlsSecretKey,
   mockBlsSecretKeyB,
   signBlsMessage,
@@ -110,6 +113,41 @@ describe("<NativeMultisigProposalModal />", () => {
     expect(screen.getByTestId("native-request-id")).toHaveTextContent("request-1");
     expect(screen.getByTestId("fee")).toHaveTextContent("1.234567");
     expect(screen.getByTestId("batch-operation-list")).toBeInTheDocument();
+  });
+
+  it("truncates the addresses to a compact format and keeps the full value in the tooltip", () => {
+    renderModal();
+
+    const account = store.getState().multisigs.items[0] as { address: { pkh: string } };
+    const headerMultisigAddress = formatPkh(account.address.pkh, 10);
+    const participantMultisigAddress = formatPkh(account.address.pkh, 6);
+
+    expect(screen.getAllByText(headerMultisigAddress)).toHaveLength(1);
+    expect(screen.getAllByText(participantMultisigAddress)).toHaveLength(1);
+    expect(screen.queryByText(account.address.pkh)).not.toBeInTheDocument();
+    expect(screen.getAllByTitle(account.address.pkh).length).toBeGreaterThan(0);
+    expect(screen.getByText("tz1UZF…MeJ3Vf")).toBeInTheDocument();
+    expect(screen.getByTitle("tz1UZFB9kGauB6F5c2gfJo4hVcvrD8MeJ3Vf")).toBeInTheDocument();
+  });
+
+  it("hides the signature import controls when every participant is owned", () => {
+    addTestAccount(
+      store,
+      mockBlsSecretKeyAccount("BLS Two", {
+        address: mockBlsAddressB(),
+        pk: mockBlsPublicKeyB,
+        proof: mockBlsProofB,
+      })
+    );
+
+    renderModal();
+
+    expect(screen.queryByTestId("import-signature-share")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add signature share" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId(`sign-request-${mockBlsAddress().pkh}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`sign-request-${mockBlsAddressB().pkh}`)).toBeInTheDocument();
   });
 
   it("signs locally, imports an external share, aggregates and injects", async () => {

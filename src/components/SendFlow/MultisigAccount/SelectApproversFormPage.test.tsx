@@ -176,6 +176,21 @@ describe("SelectApproversFormPage", () => {
       });
     });
 
+    it("renders a selected approver with the full-address tile used by Send", async () => {
+      const user = userEvent.setup();
+      render(fixture(), { store });
+      const address = mockImplicitAccount(0).address.pkh;
+
+      await act(() => user.type(screen.getByLabelText("Select 1st approver"), address));
+
+      expect(screen.getByTestId("selected-address-content")).toHaveClass(
+        "flex-1",
+        "min-inline-0"
+      );
+      expect(screen.getByTestId("address-tile-full-address")).toHaveAttribute("title", address);
+      expect(screen.getByTestId("address-tile-visible-address")).toHaveTextContent(address);
+    });
+
     it("doesn't allow non-tz addresses", async () => {
       const user = userEvent.setup();
       render(fixture(), { store });

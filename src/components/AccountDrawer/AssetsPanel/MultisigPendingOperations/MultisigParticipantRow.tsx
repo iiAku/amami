@@ -8,9 +8,11 @@ import { AddressTileIcon } from "../../../AddressTile/AddressTileIcon";
 export const MultisigParticipantRow = ({
   address,
   children,
+  pkhVisibleChars = 5,
 }: {
   address: ImplicitAddress;
   children: ReactNode;
+  pkhVisibleChars?: number;
 }) => {
   const addressKind = useAddressKind(address);
 
@@ -25,7 +27,9 @@ export const MultisigParticipantRow = ({
           {addressKind.label && (
             <h2 className="truncate text-sm font-semibold">{addressKind.label}</h2>
           )}
-          <p className="font-mono text-xs text-gray-450">{formatPkh(addressKind.pkh)}</p>
+          <p className="font-mono text-xs text-gray-450" title={addressKind.pkh}>
+            {formatPkh(addressKind.pkh, pkhVisibleChars)}
+          </p>
         </div>
       </div>
       {children}

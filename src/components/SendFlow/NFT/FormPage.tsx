@@ -111,7 +111,6 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues> & { nft: NFT
                   isDisabled
                   label="From"
                   labelSize="sm"
-                  showFullAddress={true}
                 />
                 {errors.sender && (
                   <FormErrorMessage data-testid="from-error">
@@ -129,7 +128,6 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues> & { nft: NFT
                   inputName="recipient"
                   label="To"
                   labelSize="sm"
-                  showFullAddress={true}
                 />
                 {errors.recipient && (
                   <FormErrorMessage data-testid="recipient-error">

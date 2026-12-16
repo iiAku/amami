@@ -89,4 +89,5 @@ export const formatUsdAmount = (usd: BigNumber | string | number): string => {
 };
 
 // Generates displayed account address string from public key hash
-export const formatPkh = (pkh: string) => `${pkh.slice(0, 5)}${ELLIPSIS}${pkh.slice(-5)}`;
+export const formatPkh = (pkh: string, visibleChars = 5) =>
+  `${pkh.slice(0, visibleChars)}${ELLIPSIS}${pkh.slice(-visibleChars)}`;

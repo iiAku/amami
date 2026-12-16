@@ -20,8 +20,6 @@ export type BaseProps<T extends FieldValues, U extends Path<T>> = {
   onUpdate?: (value: string) => void;
   validate?: RegisterOptions<T, U>["validate"];
   style?: CSSProperties;
-  size?: "default" | "short";
   labelSize?: "default" | "sm";
   hideBalance?: boolean; // defaults to false
-  showFullAddress?: boolean;
 };

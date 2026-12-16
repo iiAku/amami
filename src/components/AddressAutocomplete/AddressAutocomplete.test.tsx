@@ -25,7 +25,6 @@ const TestComponent = ({
   label = "",
   keepValid,
   suggestionsPlacement,
-  showFullAddress,
 }: {
   defaultDestination?: string;
   contacts?: Contact[];
@@ -33,7 +32,6 @@ const TestComponent = ({
   label?: string;
   keepValid?: boolean;
   suggestionsPlacement?: "bottom" | "top" | "auto";
-  showFullAddress?: boolean;
 }) => {
   const form = useForm<FormFields>({ defaultValues: { destination: defaultDestination } });
 
@@ -45,7 +43,6 @@ const TestComponent = ({
         inputName="destination"
         keepValid={keepValid}
         label={label}
-        showFullAddress={showFullAddress}
         suggestionsPlacement={suggestionsPlacement}
       />
     </FormProvider>
@@ -239,7 +236,7 @@ describe("<AddressAutocomplete />", () => {
 
   it("uses the available width to show the full address in the selected tile", () => {
     const contact = mockImplicitContact(0);
-    render(<TestComponent defaultDestination={contact.pkh} showFullAddress={true} />, { store });
+    render(<TestComponent defaultDestination={contact.pkh} />, { store });
 
     expect(screen.getByTestId("selected-address-content")).toHaveClass("flex-1", "min-inline-0");
     expect(screen.getByTestId("address-tile-visible-address")).toHaveTextContent(contact.pkh);

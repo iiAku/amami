@@ -101,6 +101,9 @@ export const NativeMultisigProposalModal = ({
     const owned = getImplicitAccount(pkh);
     return owned?.type === "secret_key" && owned.curve === "bls" ? owned : undefined;
   };
+  const hasExternalParticipants = account.signers.some(
+    signer => !isOwnedBlsAccount(signer.pkh)
+  );
 
   const saveProposal = (updated: NativeMultisigPendingOperation) =>
     dispatch(multisigsActions.setNativePendingProposal(updated));
@@ -229,7 +232,7 @@ export const NativeMultisigProposalModal = ({
             />
           </div>
           <Dialog.Body className="flex-1 overflow-y-auto pe-2 min-block-0">
-            <AddressField address={account.address} label="Multisig" />
+            <AddressField address={account.address} label="Multisig" pkhVisibleChars={10} />
 
             <div className="mbs-5">
               <DetailRow
@@ -257,7 +260,7 @@ export const NativeMultisigProposalModal = ({
 
             <div className="mbs-5">
               <p className="mbe-1 font-mono text-xs text-gray-400">Operations</p>
-              <BatchOperationList operations={proposal.operations} />
+              <BatchOperationList operations={proposal.operations} pkhDisplayLength={13} />
             </div>
 
             <div className="mbs-5 flex flex-col">
@@ -267,7 +270,11 @@ export const NativeMultisigProposalModal = ({
                 );
                 const owned = isOwnedBlsAccount(participant.pkh);
                 return (
-                  <MultisigParticipantRow address={participant} key={participant.pkh}>
+                  <MultisigParticipantRow
+                    address={participant}
+                    key={participant.pkh}
+                    pkhVisibleChars={6}
+                  >
                     {share ? (
                       <div className="flex items-center gap-2">
                         <div className="
@@ -317,27 +324,29 @@ export const NativeMultisigProposalModal = ({
               >
                 Copy signing request
               </Button>
-              <div className="mbs-4">
-                <Textarea
-                  aria-label="Import signature share"
-                  className="font-mono text-xs min-block-24"
-                  data-testid="import-signature-share"
-                  onChange={event => setImportValue(event.target.value)}
-                  placeholder='{"participant":"tz4...","signature":"BLsig..."}'
-                  value={importValue}
-                />
-                <Button
-                  className="mbs-2 inline-full"
-                  disabled={!importValue.trim()}
-                  loading={isLoading}
-                  onClick={() => void importShare()}
-                  size="lg"
-                  type="button"
-                  variant="tertiary"
-                >
-                  Add signature share
-                </Button>
-              </div>
+              {hasExternalParticipants && (
+                <div className="mbs-4">
+                  <Textarea
+                    aria-label="Import signature share"
+                    className="font-mono text-xs min-block-24"
+                    data-testid="import-signature-share"
+                    onChange={event => setImportValue(event.target.value)}
+                    placeholder='{"participant":"tz4...","signature":"BLsig..."}'
+                    value={importValue}
+                  />
+                  <Button
+                    className="mbs-2 inline-full"
+                    disabled={!importValue.trim()}
+                    loading={isLoading}
+                    onClick={() => void importShare()}
+                    size="lg"
+                    type="button"
+                    variant="tertiary"
+                  >
+                    Add signature share
+                  </Button>
+                </div>
+              )}
             </div>
 
             <Button

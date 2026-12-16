@@ -35,6 +35,7 @@ describe("truncateMiddle", () => {
 
 test("formatPkh uses a single ellipsis between the address ends", () => {
   expect(formatPkh("tz123456789012345")).toBe("tz123…12345");
+  expect(formatPkh("tz123456789012345", 6)).toBe("tz1234…012345");
 });
 
 test("prettyTezAmount trims trailing zeros and keeps up to 6 decimals", () => {

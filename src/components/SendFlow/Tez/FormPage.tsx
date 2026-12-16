@@ -94,7 +94,6 @@ export const FormPage = ({
                   isDisabled={!!props.sender}
                   label="From"
                   labelSize="sm"
-                  showFullAddress={true}
                 />
                 {errors.sender && (
                   <FormErrorMessage data-testid="from-error">
@@ -111,7 +110,6 @@ export const FormPage = ({
                   inputName="recipient"
                   labelSize="sm"
                   label="To"
-                  showFullAddress={true}
                 />
                 {errors.recipient && (
                   <FormErrorMessage data-testid="recipient-error">

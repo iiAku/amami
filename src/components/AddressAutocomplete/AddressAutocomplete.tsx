@@ -34,10 +34,8 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   suggestionsPlacement = "bottom",
   keepValid,
   style,
-  size,
   labelSize,
   hideBalance = false,
-  showFullAddress = false,
 }: BaseProps<T, U> & { contacts: Contact[] }) => {
   const {
     register,
@@ -108,8 +106,6 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
     setHideSuggestions(false);
   };
 
-  const tileWidth = size === "short" ? "inline-84.5" : "min-inline-0 flex-1";
-
   return (
     <div data-testid={`address-autocomplete-${inputName}`}>
       <FormLabel htmlFor={inputId} size={labelSize}>
@@ -121,7 +117,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
             balanceDecimals={ACCOUNT_SELECTOR_BALANCE_DECIMALS}
             labelMaxLength={ACCOUNT_NAME_MAX_LENGTH}
             address={parsePkh(currentRealValue)}
-            showFullAddress={showFullAddress}
+            showFullAddress
           />
         )}
         {state === "selected_tile" && (
@@ -138,13 +134,16 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
               "
               data-testid="clear-selected-button"
             >
-              <div className={tileWidth} data-testid="selected-address-content">
+              <div
+                className="flex-1 min-inline-0"
+                data-testid="selected-address-content"
+              >
                 <AddressTile
                   balanceDecimals={ACCOUNT_SELECTOR_BALANCE_DECIMALS}
                   labelMaxLength={ACCOUNT_NAME_MAX_LENGTH}
                   className="bg-transparent pbs-2"
                   address={parsePkh(currentRealValue)}
-                  showFullAddress={showFullAddress}
+                  showFullAddress
                 />
               </div>
               {keepValid ? (

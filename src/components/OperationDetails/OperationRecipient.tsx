@@ -4,7 +4,13 @@ import { useAccountDelegate } from "@amami/state";
 import { AddressPill } from "../AddressPill/AddressPill";
 import { ArrowDownIcon } from "../../assets/icons";
 
-export const OperationRecipient = ({ operation }: { operation: Operation }) => {
+export const OperationRecipient = ({
+  operation,
+  pkhDisplayLength,
+}: {
+  operation: Operation;
+  pkhDisplayLength?: number;
+}) => {
   let address;
   const senderPkh = "sender" in operation ? operation.sender.pkh : "";
   const delegate = useAccountDelegate(senderPkh);
@@ -45,7 +51,11 @@ export const OperationRecipient = ({ operation }: { operation: Operation }) => {
         aria-hidden="true"
         className="me-1.5 shrink-0 -rotate-90 text-gray-450 block-4 inline-4"
       />
-      <AddressPill address={address} data-testid="recipient" />
+      <AddressPill
+        address={address}
+        data-testid="recipient"
+        pkhDisplayLength={pkhDisplayLength}
+      />
     </>
   );
 };

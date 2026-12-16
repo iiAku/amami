@@ -283,7 +283,6 @@ export const SelectApproversFormPage = (
                           : "th";
                 const ordinal = `${number}${suffix}`;
                 const label = `${index === 0 ? "Select " : ""}${ordinal} approver`;
-                const inputSize = signersCount > 1 ? "short" : "default";
                 const signerValue = signPageExtraData.signers[index]?.val;
                 const showNativeFields =
                   isNative &&
@@ -307,7 +306,6 @@ export const SelectApproversFormPage = (
                           inputName={`signers.${index}.val` as const}
                           label={label}
                           labelSize="sm"
-                          size={inputSize}
                           suggestionsPlacement="auto"
                           style={{ width: "100%" }}
                           validate={signer => {

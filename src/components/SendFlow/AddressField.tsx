@@ -8,10 +8,12 @@ export const AddressField = ({
   address,
   label,
   hideBalance,
+  pkhVisibleChars,
 }: {
   address: Address;
   label: string;
   hideBalance?: boolean;
+  pkhVisibleChars?: number;
 }) => (
   <div>
     <FormLabel size="sm">{label}</FormLabel>
@@ -23,7 +25,8 @@ export const AddressField = ({
         address={address}
         className="bg-transparent! p-0!"
         hideBalance={hideBalance}
-        showFullAddress={true}
+        pkhVisibleChars={pkhVisibleChars}
+        showFullAddress={pkhVisibleChars === undefined}
       />
     </div>
   </div>

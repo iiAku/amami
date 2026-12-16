@@ -25,6 +25,7 @@ export const AddressTile = ({
   labelMaxLength,
   rightElement,
   showFullAddress = false,
+  pkhVisibleChars,
   className,
   ...flexProps
 }: {
@@ -35,6 +36,7 @@ export const AddressTile = ({
   labelMaxLength?: number;
   rightElement?: ReactNode;
   showFullAddress?: boolean;
+  pkhVisibleChars?: number;
 } & ComponentProps<"div">) => {
   const addressKind = useAddressKind(address);
 
@@ -63,6 +65,8 @@ export const AddressTile = ({
           >
             {showFullAddress ? (
               <AddressTileAddress address={address.pkh} />
+            ) : pkhVisibleChars !== undefined ? (
+              <span title={address.pkh}>{formatPkh(address.pkh, pkhVisibleChars)}</span>
             ) : (
               address.pkh
             )}
@@ -110,8 +114,9 @@ export const AddressTile = ({
                     ms-2.5 shrink-0 whitespace-nowrap
                   `
                 )}
+                title={pkhVisibleChars !== undefined ? addressKind.pkh : undefined}
               >
-                {formatPkh(addressKind.pkh)}
+                {formatPkh(addressKind.pkh, pkhVisibleChars)}
               </p>
             )}
           </>
