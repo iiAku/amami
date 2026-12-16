@@ -21,6 +21,26 @@ describe("<LeftIcon />", () => {
     }
   );
 
+  it.each([
+    ["fa1.2", "FA1.2"],
+    ["fa2", "FA2"],
+  ] as const)("renders %s as a typographic label", (type, label) => {
+    render(
+      <LeftIcon
+        addressKind={{
+          type,
+          pkh: mockContractAddress(0).pkh,
+          label: null,
+        }}
+      />
+    );
+
+    const icon = screen.getByTestId(`${type}-icon`);
+    expect(icon.tagName).toBe("SPAN");
+    expect(icon).toHaveTextContent(label);
+    expect(icon).toHaveClass("font-sans", "font-semibold");
+  });
+
   it.each(["ledger", "secret_key", "unknown"])("returns null for %s", type => {
     render(
       <LeftIcon
