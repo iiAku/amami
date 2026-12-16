@@ -51,6 +51,13 @@ describe("LandingView", () => {
     expect(screen.getByRole("heading", { name: "Multi-signature Contracts" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Batch Operations & CSV" })).toBeInTheDocument();
 
+    const featureCard = screen
+      .getByRole("heading", { name: "HD & Hardware Accounts" })
+      .closest("article");
+
+    expect(featureCard).toHaveClass("rounded-xl", "border", "border-gray-700", "bg-gray-900");
+    expect(featureCard?.querySelector(".rounded-full")).toBeNull();
+
     expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/tos");
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
       "href",

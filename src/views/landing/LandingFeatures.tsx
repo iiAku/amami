@@ -6,7 +6,7 @@ import { DiamondIcon } from "../../assets/icons/Diamond";
 import { KeyIcon } from "../../assets/icons/Key";
 import { LockIcon } from "../../assets/icons/Lock";
 import { SlidersIcon } from "../../assets/icons/Sliders";
-import { CircleIcon } from "../web-ui";
+import { LandingCard, LandingCardHeader } from "./LandingCard";
 
 const FEATURES: Array<{
   description: string;
@@ -16,37 +16,37 @@ const FEATURES: Array<{
     {
       description:
         "Derive multiple accounts from a single seed phrase, import secret keys, or sign transactions with a Ledger device over USB.",
-      icon: <SlidersIcon />,
+      icon: <SlidersIcon aria-hidden="true" />,
       title: "HD & Hardware Accounts",
     },
     {
       description:
         "Originate and manage on-chain multi-signature contracts with custom approval thresholds and pending proposal tracking.",
-      icon: <KeyIcon className="block-6 inline-6" />,
+      icon: <KeyIcon aria-hidden="true" className="block-6 inline-6" />,
       title: "Multi-signature Contracts",
     },
     {
       description:
         "Bundle multiple Tez, FA1.2, and FA2 transfers or delegations into a single operation, or load batch transfers from a CSV file.",
-      icon: <BatchIcon className="block-6 inline-6" />,
+      icon: <BatchIcon aria-hidden="true" className="block-6 inline-6" />,
       title: "Batch Operations & CSV",
     },
     {
       description:
         "Delegate to Tezos bakers, stake and unstake balances, and finalize unstake requests directly from each account.",
-      icon: <BakerIcon className="block-6 inline-6" />,
+      icon: <BakerIcon aria-hidden="true" className="block-6 inline-6" />,
       title: "Staking & Delegation",
     },
     {
       description:
         "Inspect FA1.2 and FA2 token balances and browse your NFT collection with full metadata, attributes, and properties.",
-      icon: <DiamondIcon className="block-6 inline-6" />,
+      icon: <DiamondIcon aria-hidden="true" className="block-6 inline-6" />,
       title: "Tokens & NFT Gallery",
     },
     {
       description:
         "Connect to Tezos dApps.",
-      icon: <LockIcon className="block-6 inline-6" />,
+      icon: <LockIcon aria-hidden="true" className="block-6 inline-6" />,
       title: "DApps & Local Security",
     },
   ];
@@ -71,18 +71,13 @@ export const LandingFeatures = () => (
       lg:grid-cols-3
     ">
       {FEATURES.map(feature => (
-        <article
-          className="rounded-lg bg-gray-900 p-6"
-          key={feature.title}
-        >
-          <div className="mbe-4 flex items-center gap-3.5">
-            <div className="shrink-0">
-              <CircleIcon icon={feature.icon} size="44px" />
-            </div>
-            <h3 className="text-base font-semibold text-white">{feature.title}</h3>
-          </div>
-          <p className="text-sm/6 text-gray-400">{feature.description}</p>
-        </article>
+        <LandingCard as="article" key={feature.title}>
+          <LandingCardHeader
+            icon={feature.icon}
+            subtitle={feature.description}
+            title={feature.title}
+          />
+        </LandingCard>
       ))}
     </div>
   </section>

@@ -75,6 +75,13 @@ describe("LandingDownloads", () => {
       "text-green-light"
     );
 
+    const detectedCard = screen
+      .getByRole("heading", { level: 3, name: "Windows" })
+      .closest("article");
+
+    expect(detectedCard).toHaveClass("rounded-xl", "border-green/50", "bg-gray-900");
+    expect(detectedCard?.querySelector(".rounded-full")).toBeNull();
+
     const cardHeadings = screen
       .getAllByRole("heading", { level: 3 })
       .map(heading => heading.textContent);

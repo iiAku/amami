@@ -4,13 +4,14 @@ import { AppleIcon } from "../../assets/icons/Apple";
 import { DownloadIcon } from "../../assets/icons/Download";
 import { LinuxIcon } from "../../assets/icons/Linux";
 import { WindowsIcon } from "../../assets/icons/Windows";
-import { Button, ButtonLink, Capsule, cn } from "../web-ui";
+import { Button, ButtonLink, Capsule } from "../web-ui";
 import {
   type DownloadAssetKey,
   type DownloadPlatform,
   type LatestReleaseDownloads,
   type MacArchitecture,
 } from "./downloads";
+import { LandingCard, LandingCardHeader } from "./LandingCard";
 import { useDetectedPlatform } from "./useDetectedPlatform";
 import { useLatestReleaseDownloads } from "./useLatestReleaseDownloads";
 
@@ -41,7 +42,7 @@ const getPlatformCards = (
   return [
     {
       description: "Windows 10 or 11 · 64-bit installer",
-      icon: <WindowsIcon className="block-5 inline-5" stroke="currentColor" />,
+      icon: <WindowsIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "windows",
       primaryHref: getDownloadHref(links, "windows"),
       primaryLabel: "Download for Windows",
@@ -49,7 +50,7 @@ const getPlatformCards = (
     },
     {
       description: "macOS disk image",
-      icon: <AppleIcon className="block-5 inline-5" stroke="currentColor" />,
+      icon: <AppleIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "macos",
       primaryHref: getDownloadHref(links, macPrefersIntel ? "macosX64" : "macosArm64"),
       primaryLabel: "Download for macOS",
@@ -61,7 +62,7 @@ const getPlatformCards = (
     },
     {
       description: "Debian, Ubuntu, Fedora · .deb and .rpm",
-      icon: <LinuxIcon className="block-5 inline-5" stroke="currentColor" />,
+      icon: <LinuxIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "linux",
       primaryHref: getDownloadHref(links, "linuxDeb"),
       primaryLabel: "Download for Linux",
@@ -136,87 +137,76 @@ export const LandingDownloads = () => {
           );
 
           return (
-            <div
-              className={cn(
-                "flex flex-col rounded-lg border bg-gray-900 p-5",
-                isDetected ? "border-green/50" : "border-gray-800"
-              )}
+            <LandingCard
+              as="article"
+              className="flex flex-col"
+              highlighted={isDetected}
               key={platform.id}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      `
-                        grid shrink-0 place-items-center rounded-full block-10
-                        inline-10
-                      `,
-                      isDetected
-                        ? "bg-green/10 text-green-light"
-                        : "bg-gray-700 text-gray-300"
-                    )}
+              <LandingCardHeader
+                action={
+                  isDetected ? (
+                    <Capsule className="
+                      shrink-0 rounded-md border border-green/40 bg-green/10
+                      px-2 py-0.5 text-green-light
+                    ">
+                      Your system
+                    </Capsule>
+                  ) : undefined
+                }
+                icon={platform.icon}
+                iconTone={isDetected ? "accent" : "neutral"}
+                subtitle={platform.description}
+                title={platform.title}
+              />
+
+              <div className="mbs-6 flex flex-1 flex-col justify-end">
+                {platform.primaryHref ? (
+                  <ButtonLink
+                    className="inline-full"
+                    href={platform.primaryHref}
+                    leftIcon={downloadIcon}
+                    size="lg"
+                    variant={isDetected ? "primary" : "secondary"}
                   >
-                    {platform.icon}
-                  </span>
-                  <h3 className="text-base font-semibold text-white">{platform.title}</h3>
+                    {platform.primaryLabel}
+                  </ButtonLink>
+                ) : (
+                  <Button
+                    className="inline-full"
+                    disabled
+                    leftIcon={downloadIcon}
+                    size="lg"
+                    variant={isDetected ? "primary" : "secondary"}
+                  >
+                    {platform.primaryLabel}
+                  </Button>
+                )}
+
+                <div className="
+                  mbs-3 flex items-center justify-center text-xs block-4
+                ">
+                  {platform.secondary?.href && (
+                    <a
+                      className="
+                        text-green underline underline-offset-2
+                        hover:text-green-light
+                      "
+                      href={platform.secondary.href}
+                    >
+                      {platform.secondary.label}
+                    </a>
+                  )}
                 </div>
-                {isDetected && (
-                  <Capsule className="
-                    shrink-0 rounded-md border border-green/40 bg-green/10 px-2
-                    py-0.5 text-green-light
-                  ">
-                    Your system
-                  </Capsule>
-                )}
               </div>
-
-              <p className="mbs-3 flex-1 text-sm/6 text-gray-400">{platform.description}</p>
-
-              {platform.primaryHref ? (
-                <ButtonLink
-                  className="mbs-4 inline-full"
-                  href={platform.primaryHref}
-                  leftIcon={downloadIcon}
-                  size="lg"
-                  variant={isDetected ? "primary" : "secondary"}
-                >
-                  {platform.primaryLabel}
-                </ButtonLink>
-              ) : (
-                <Button
-                  className="mbs-4 inline-full"
-                  disabled
-                  leftIcon={downloadIcon}
-                  size="lg"
-                  variant={isDetected ? "primary" : "secondary"}
-                >
-                  {platform.primaryLabel}
-                </Button>
-              )}
-
-              <div className="
-                mbs-3 flex items-center justify-center text-xs block-4
-              ">
-                {platform.secondary?.href && (
-                  <a
-                    className="
-                      text-green underline underline-offset-2
-                      hover:text-green-light
-                    "
-                    href={platform.secondary.href}
-                  >
-                    {platform.secondary.label}
-                  </a>
-                )}
-              </div>
-            </div>
+            </LandingCard>
           );
         })}
       </div>
 
       {status === "error" && (
         <div className="
-          mbs-4 flex flex-wrap items-center justify-between gap-3 rounded-lg
+          mbs-4 flex flex-wrap items-center justify-between gap-3 rounded-xl
           border border-orange/40 bg-orange/10 px-4 py-3 text-xs
           text-orange-light
         ">

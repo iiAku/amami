@@ -10,7 +10,6 @@ export { cn } from "../../libs/components/src/ui/utils";
 export { hashString } from "../../libs/components/src/utils/hash";
 export { AccountTileBase, gradientFromColor } from "../components/AccountTile/AccountTileBase";
 export { AppVersion } from "../components/AppVersion";
-export { CircleIcon } from "../components/CircleIcon";
 
 export const networkGradient = (rgb: string) =>
   `linear-gradient(180deg, rgba(${rgb}, 0.35) -41.53%, rgba(${rgb}, 0.00) 34.71%)`;
