@@ -1,6 +1,6 @@
-import { Button } from "@amami/components";
+import { IconButton } from "@amami/components";
 
-import { ExitArrowIcon } from "../assets/icons";
+import { XMarkIcon } from "../assets/icons";
 
 export const CloseDrawerButton = ({
   ariaLabel = "Close drawer",
@@ -9,13 +9,16 @@ export const CloseDrawerButton = ({
   ariaLabel?: string;
   onClose: () => void;
 }) => (
-  <Button
+  <IconButton
     aria-label={ariaLabel}
-    className="p-0! min-inline-6"
+    className="
+      rounded-md bg-transparent p-0 text-gray-400 block-8 inline-8
+      hover:bg-gray-800/70 hover:text-white
+    "
     data-testid="close-drawer-button"
     onClick={onClose}
-    variant="CTAWithIcon"
+    variant="unstyled"
   >
-    <ExitArrowIcon stroke="currentcolor" />
-  </Button>
+    <XMarkIcon className="block-6 inline-6" stroke="currentColor" />
+  </IconButton>
 );
