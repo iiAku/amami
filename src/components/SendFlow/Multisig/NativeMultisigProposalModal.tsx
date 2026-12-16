@@ -182,6 +182,7 @@ export const NativeMultisigProposalModal = ({
         multisigAddress: proposal.multisigAddress,
         multisigPublicKey: account.publicKey,
         networkName: proposal.networkName,
+        participants: account.signers.map(({ pkh }) => pkh),
         watermarkedBytes: proposal.watermarkedBytes,
         unsignedBytes: proposal.unsignedBytes,
         branch: proposal.branch,

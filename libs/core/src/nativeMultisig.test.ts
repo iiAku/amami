@@ -19,6 +19,7 @@ import {
   estimateNativeMultisig,
   injectNativeMultisigProposal,
   parseNativeMultisigProofRequest,
+  parseNativeMultisigSigningRequest,
 } from "./nativeMultisig";
 import {
   mockImplicitAccount,
@@ -228,6 +229,53 @@ describe("nativeMultisig", () => {
       ],
     ])("rejects %s", (_, raw, message) => {
       expect(() => parseNativeMultisigProofRequest(raw)).toThrow(message);
+    });
+  });
+
+  describe("native multisig signing requests", () => {
+    const request = {
+      type: "native-multisig-request",
+      version: 1,
+      id: "request-1",
+      multisigAddress: multisig.address.pkh,
+      multisigPublicKey: multisig.publicKey,
+      networkName: MAINNET.name,
+      participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+      watermarkedBytes: "03aabbcc",
+    };
+
+    it("parses the signing data and ignores extra fields", () => {
+      expect(
+        parseNativeMultisigSigningRequest(
+          JSON.stringify({ ...request, operations: [], estimates: [] })
+        )
+      ).toEqual(request);
+    });
+
+    it.each([
+      ["invalid JSON", "not json", "Paste a valid signing request JSON"],
+      [
+        "unsupported type",
+        JSON.stringify({ ...request, type: "other" }),
+        "Unsupported signing request",
+      ],
+      [
+        "invalid ID",
+        JSON.stringify({ ...request, id: "" }),
+        "The signing request has an invalid ID",
+      ],
+      [
+        "invalid bytes",
+        JSON.stringify({ ...request, watermarkedBytes: "zz" }),
+        "The signing request has invalid bytes",
+      ],
+      [
+        "mismatched public key",
+        JSON.stringify({ ...request, multisigPublicKey: mockBlsPublicKeyB }),
+        "The signing request public key does not match the multisig address",
+      ],
+    ])("rejects %s", (_, raw, message) => {
+      expect(() => parseNativeMultisigSigningRequest(raw)).toThrow(message);
     });
   });
 

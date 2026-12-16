@@ -17,6 +17,7 @@ import {
   type NativeMultisigAccount,
   type NativeMultisigPendingOperation,
   type NativeMultisigProofRequest,
+  type NativeMultisigSigningRequest,
 } from "./NativeMultisigTypes";
 import { estimateToEstimation } from "./estimateUtils";
 import { operationsToBatchParams, operationsToWalletParams } from "./helpers";
@@ -134,45 +135,48 @@ export const createNativeMultisigProofRequest = (
   participants: account.signers.map(({ pkh }) => pkh),
 });
 
-export const parseNativeMultisigProofRequest = (raw: string): NativeMultisigProofRequest => {
+const parseJsonObject = (raw: string, errorMessage: string): Record<string, unknown> => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new CustomError("Paste a valid reveal proof request JSON");
+    throw new CustomError(errorMessage);
   }
 
   if (typeof parsed !== "object" || parsed === null) {
-    throw new CustomError("Paste a valid reveal proof request JSON");
+    throw new CustomError(errorMessage);
   }
 
-  const request = parsed as Record<string, unknown>;
-  if (request.type !== "native-multisig-proof-request" || request.version !== 1) {
-    throw new CustomError("Unsupported reveal proof request");
-  }
+  return parsed as Record<string, unknown>;
+};
 
+const parseMultisigTarget = (
+  request: Record<string, unknown>,
+  label: string
+): Pick<
+  NativeMultisigProofRequest,
+  "multisigAddress" | "multisigPublicKey" | "networkName" | "participants"
+> => {
   const { multisigAddress, multisigPublicKey, networkName, participants } = request;
   if (typeof multisigAddress !== "string" || !isValidTz4Pkh(multisigAddress)) {
-    throw new CustomError("The reveal proof request has an invalid multisig address");
+    throw new CustomError(`The ${label} has an invalid multisig address`);
   }
   if (typeof multisigPublicKey !== "string" || !multisigPublicKey) {
-    throw new CustomError("The reveal proof request has an invalid multisig public key");
+    throw new CustomError(`The ${label} has an invalid multisig public key`);
   }
 
   let publicKeyAddress: string;
   try {
     publicKeyAddress = getPkhfromPk(multisigPublicKey);
   } catch {
-    throw new CustomError("The reveal proof request has an invalid multisig public key");
+    throw new CustomError(`The ${label} has an invalid multisig public key`);
   }
   if (publicKeyAddress !== multisigAddress) {
-    throw new CustomError(
-      "The reveal proof request public key does not match the multisig address"
-    );
+    throw new CustomError(`The ${label} public key does not match the multisig address`);
   }
 
   if (typeof networkName !== "string" || !networkName.trim()) {
-    throw new CustomError("The reveal proof request has an invalid network");
+    throw new CustomError(`The ${label} has an invalid network`);
   }
   if (
     !Array.isArray(participants) ||
@@ -181,19 +185,58 @@ export const parseNativeMultisigProofRequest = (raw: string): NativeMultisigProo
       participant => typeof participant === "string" && isValidTz4Pkh(participant)
     )
   ) {
-    throw new CustomError("The reveal proof request has invalid participants");
+    throw new CustomError(`The ${label} has invalid participants`);
   }
   if (new Set(participants).size !== participants.length) {
-    throw new CustomError("The reveal proof request has duplicate participants");
+    throw new CustomError(`The ${label} has duplicate participants`);
+  }
+
+  return {
+    multisigAddress,
+    multisigPublicKey,
+    networkName,
+    participants: participants as string[],
+  };
+};
+
+export const parseNativeMultisigProofRequest = (raw: string): NativeMultisigProofRequest => {
+  const request = parseJsonObject(raw, "Paste a valid reveal proof request JSON");
+  if (request.type !== "native-multisig-proof-request" || request.version !== 1) {
+    throw new CustomError("Unsupported reveal proof request");
   }
 
   return {
     type: "native-multisig-proof-request",
     version: 1,
-    multisigAddress,
-    multisigPublicKey,
-    networkName,
-    participants: participants as string[],
+    ...parseMultisigTarget(request, "reveal proof request"),
+  };
+};
+
+export const parseNativeMultisigSigningRequest = (
+  raw: string
+): NativeMultisigSigningRequest => {
+  const request = parseJsonObject(raw, "Paste a valid signing request JSON");
+  if (request.type !== "native-multisig-request" || request.version !== 1) {
+    throw new CustomError("Unsupported signing request");
+  }
+
+  const { id, watermarkedBytes } = request;
+  if (typeof id !== "string" || !id.trim()) {
+    throw new CustomError("The signing request has an invalid ID");
+  }
+  if (
+    typeof watermarkedBytes !== "string" ||
+    !/^(?:[0-9a-fA-F]{2})+$/.test(watermarkedBytes)
+  ) {
+    throw new CustomError("The signing request has invalid bytes");
+  }
+
+  return {
+    type: "native-multisig-request",
+    version: 1,
+    id,
+    watermarkedBytes,
+    ...parseMultisigTarget(request, "signing request"),
   };
 };
 

@@ -16,6 +16,7 @@ import {
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
 import { NativeMultisigProofRequestModal } from "../SendFlow/Multisig/NativeMultisigProofRequestModal";
+import { NativeMultisigSigningRequestModal } from "../SendFlow/Multisig/NativeMultisigSigningRequestModal";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import {
   act,
@@ -166,6 +167,21 @@ describe("<RenameRemoveMenuSwitch />", () => {
     );
   });
 
+  it("offers sign operation request for tz4 accounts", async () => {
+    const user = userEvent.setup();
+    const account = mockBlsSecretKeyAccount("BLS One");
+    dynamicModalContextMock.openWith.mockClear();
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    await act(() => user.click(screen.getByText("Sign operation request")));
+
+    expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
+      <NativeMultisigSigningRequestModal account={account} />
+    );
+  });
+
   it("does not offer sign reveal proof for non-BLS accounts", async () => {
     const user = userEvent.setup();
     const account = mockSecretKeyAccount(0);
@@ -175,6 +191,7 @@ describe("<RenameRemoveMenuSwitch />", () => {
     await act(() => user.click(screen.getByTestId("popover-cta")));
 
     expect(screen.queryByText("Sign reveal proof")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sign operation request")).not.toBeInTheDocument();
   });
 
   it("cleans up while keeping settings when removing the last account", async () => {

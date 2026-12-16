@@ -36,6 +36,17 @@ export type NativeMultisigProofRequest = {
   participants: RawPkh[];
 };
 
+export type NativeMultisigSigningRequest = {
+  type: "native-multisig-request";
+  version: 1;
+  id: string;
+  multisigAddress: RawPkh;
+  multisigPublicKey: string;
+  networkName: string;
+  participants: RawPkh[];
+  watermarkedBytes: string;
+};
+
 export type NativeMultisigSignatureShare = {
   participant: RawPkh;
   signature: string;

@@ -63,6 +63,13 @@ export const Tz4View = () => (
         password and copies the generated fragment. The coordinator pastes the fragments in Reveal
         Multisig and saves the aggregated reveal proof.
       </p>
+      <p>
+        Signing requests for operations follow the same manual coordination: the coordinator copies
+        a signing request from a native multisig proposal. Each participant opens the menu on their
+        own <code>tz4</code> account, selects Sign operation request, pastes the request, enters
+        their password and copies the resulting signature share JSON back to the coordinator, who
+        adds it before submitting the operation.
+      </p>
     </LegalSection>
 
     <LegalSection title="Keys, addresses and backups">

@@ -150,6 +150,31 @@ describe("<NativeMultisigProposalModal />", () => {
     expect(screen.getByTestId(`sign-request-${mockBlsAddressB().pkh}`)).toBeInTheDocument();
   });
 
+  it("copies a signing request that includes the participants", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    renderModal();
+
+    await act(() => user.click(screen.getByRole("button", { name: "Copy signing request" })));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+
+    expect(JSON.parse(writeText.mock.calls[0][0])).toEqual(
+      expect.objectContaining({
+        type: "native-multisig-request",
+        version: 1,
+        multisigAddress: mockBlsAddress().pkh,
+        multisigPublicKey: mockBlsPublicKey,
+        networkName: "mainnet",
+        participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+        watermarkedBytes,
+      })
+    );
+  });
+
   it("signs locally, imports an external share, aggregates and injects", async () => {
     const user = userEvent.setup();
     const externalShare = await signBlsMessage(mockBlsSecretKeyB, watermarkedBytes);
