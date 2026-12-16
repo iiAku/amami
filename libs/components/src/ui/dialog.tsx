@@ -404,6 +404,16 @@ const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">
       let previousSize: { width: number; height: number } | undefined;
       let activeAnimation: Animation | undefined;
       let previousOverflowY: string | undefined;
+      const awaitedAnimations = new WeakSet<Animation>();
+
+      const hideOverflowY = () => {
+        if (previousOverflowY === undefined) {
+          previousOverflowY = content.style.overflowY;
+        }
+
+        content.style.overflowY = "hidden";
+      };
+
       const restoreOverflowY = () => {
         if (previousOverflowY === undefined) {
           return;
@@ -411,6 +421,24 @@ const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">
 
         content.style.overflowY = previousOverflowY;
         previousOverflowY = undefined;
+      };
+
+      const getRunningChildAnimations = () =>
+        typeof content.getAnimations === "function"
+          ? content
+              .getAnimations({ subtree: true })
+              .filter(
+                animation =>
+                  animation !== activeAnimation && animation.playState === "running"
+              )
+          : [];
+
+      const restoreOverflowIfSettled = () => {
+        if (activeAnimation || getRunningChildAnimations().length > 0) {
+          return;
+        }
+
+        restoreOverflowY();
       };
 
       const resizeObserver = new ResizeObserver(() => {
@@ -435,8 +463,40 @@ const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">
           return;
         }
 
-        previousOverflowY = content.style.overflowY;
-        content.style.overflowY = "hidden";
+        // Let child transitions (e.g. accordions) drive the size change;
+        // competing height animations would snap when the child finishes.
+        const childAnimations = getRunningChildAnimations();
+        if (childAnimations.length > 0) {
+          hideOverflowY();
+
+          for (const childAnimation of childAnimations) {
+            if (awaitedAnimations.has(childAnimation)) {
+              continue;
+            }
+
+            awaitedAnimations.add(childAnimation);
+            void childAnimation.finished
+              .catch(() => undefined)
+              .then(() => {
+                if (
+                  activeAnimation ||
+                  getRunningChildAnimations().length > 0
+                ) {
+                  return;
+                }
+
+                // The child animation already moved the dialog to its final
+                // size; don't animate the residual ResizeObserver delta.
+                const finalRect = content.getBoundingClientRect();
+                previousSize = { width: finalRect.width, height: finalRect.height };
+                restoreOverflowY();
+              });
+          }
+
+          return;
+        }
+
+        hideOverflowY();
 
         const animation = content.animate(
           [
@@ -447,8 +507,6 @@ const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">
         );
         activeAnimation = animation;
         animation.onfinish = () => {
-          restoreOverflowY();
-
           if (activeAnimation !== animation) {
             return;
           }
@@ -456,13 +514,14 @@ const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">
           activeAnimation = undefined;
           const finalRect = content.getBoundingClientRect();
           previousSize = { width: finalRect.width, height: finalRect.height };
+          restoreOverflowIfSettled();
         };
         animation.oncancel = () => {
-          restoreOverflowY();
-
           if (activeAnimation === animation) {
             activeAnimation = undefined;
           }
+
+          restoreOverflowIfSettled();
         };
       });
 

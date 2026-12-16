@@ -259,6 +259,44 @@ describe("Dialog resize animation", () => {
     expect(content.style.overflowY).toBe("");
   });
 
+  it("leaves size changes to running child animations and hides overflow meanwhile", async () => {
+    document.documentElement.dataset.motion = "full";
+    const { animate, content, resize, setSize } = setupResizableDialog();
+    let finishAnimation!: () => void;
+    const childAnimation = {
+      finished: new Promise<void>(resolve => {
+        finishAnimation = resolve;
+      }),
+      playState: "running",
+    } as unknown as Animation;
+    Object.defineProperty(content, "getAnimations", {
+      configurable: true,
+      value: () => [childAnimation],
+    });
+
+    act(resize);
+    setSize({ width: 220, height: 140 });
+    act(resize);
+
+    expect(animate).not.toHaveBeenCalled();
+    expect(content.style.overflowY).toBe("hidden");
+
+    Object.defineProperty(content, "getAnimations", {
+      configurable: true,
+      value: () => [],
+    });
+    await act(async () => {
+      finishAnimation();
+      await Promise.resolve();
+    });
+
+    expect(content.style.overflowY).toBe("");
+
+    act(resize);
+
+    expect(animate).not.toHaveBeenCalled();
+  });
+
   it("does not animate content size changes when motion is reduced", () => {
     document.documentElement.dataset.motion = "reduced";
     const { animate, resize, setSize } = setupResizableDialog();
