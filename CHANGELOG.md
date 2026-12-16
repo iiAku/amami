@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.16.0](https://github.com/melon-dog/amami/compare/v0.15.0...v0.16.0) (2026-12-16)
+
+
+### Features
+
+* **landing:** align design with app and add direct downloads ([f9c6821](https://github.com/melon-dog/amami/commit/f9c6821abb231f61400946fadb93d667adcdfbfe21ee29ba2fd12642f02a1653))
+* **web:** add SEO metadata and social preview assets ([9b50aaf](https://github.com/melon-dog/amami/commit/9b50aafa44423a1e5b703ee948a0afde14d5eef654616f5176ce2cd7f83b8c4b))
+
+
+### Bug Fixes
+
+* **ui:** contain the batch signing modal and pad its operations list ([277fb50](https://github.com/melon-dog/amami/commit/277fb50601ec74ec06ab241690dcf834d6457b319c3be78468b99cfe2d434f7f))
+* **ui:** stabilize dialog resizing during child animations ([8a16e05](https://github.com/melon-dog/amami/commit/8a16e054d70e9fe1be2700a231a73ef0db018f47f059c3ac858b08507e6322f0))
+* **ui:** tighten the inline Send button typography and icon ([79600e9](https://github.com/melon-dog/amami/commit/79600e939dae9fb63296403d369a9886729e49155c279c7129486068b4716bf6))
+
+
+### Refactors
+
+* **accounts:** align rewards, tokens and batch headers with Home ([9ffb645](https://github.com/melon-dog/amami/commit/9ffb64530e17bfaea54bb7df272a2de8d0849b6506196bfa997d18bf152df005))
+* **beacon:** align the request modals with the shared modal header ([7a7d57e](https://github.com/melon-dog/amami/commit/7a7d57ec6eec26441819673bc35300294d6d79732fc5dcaf521bb976bdfa87fe))
+* **landing:** restructure cards with modal layouts ([2dd1efb](https://github.com/melon-dog/amami/commit/2dd1efb872f4669a7552fa8bf36829e43522129ece86491e31aeead563c9fdbe))
+* **ui:** align drawer close controls with modal close buttons ([9fff30d](https://github.com/melon-dog/amami/commit/9fff30dbd6b48fcd77101ab32340eb38e7b28a72204cce204eda5add5a696721))
+* **ui:** align sign and result headers with shared layouts ([8e0cc96](https://github.com/melon-dog/amami/commit/8e0cc9682ef68e1c750d64a2a5df030524648096df49b9195baf249be2c007a7))
+* **ui:** modernize the remaining form and confirmation dialogs ([c9cdcea](https://github.com/melon-dog/amami/commit/c9cdcea3f5283961a072e876f2ccec8735b105f33d3bbc0457e95aca71b89927))
+* **ui:** render FA standard labels as typography ([d80327e](https://github.com/melon-dog/amami/commit/d80327e44000598fbeaf14632241cc3f4f2a8c99f7347729f235f79e19c55a60))
+* **ui:** share the modal header across dialogs ([bea9af5](https://github.com/melon-dog/amami/commit/bea9af546e73e18665d68f006db9763f7446c524a609f9962a9524f057229ba0))
+* **ui:** use Geist Mono for contract standard labels ([685f586](https://github.com/melon-dog/amami/commit/685f586ef193cc4033a5d16dc5578861daad2f53a6cd45f5704f507b91fb633c))
+
 ## [0.15.0](https://github.com/melon-dog/amami/compare/v0.14.1...v0.15.0) (2026-12-15)
 
 
