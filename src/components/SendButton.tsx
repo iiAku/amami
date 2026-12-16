@@ -14,7 +14,7 @@ export const SendButton = ({
     {...buttonProps}
     className={cn("min-inline-15", className)}
   >
-    <OutgoingArrow stroke="currentcolor" />
-    <p className="ms-1">Send</p>
+    <OutgoingArrow className="block-4 inline-4" stroke="currentcolor" />
+    <p className="text-sm font-medium">Send</p>
   </Button>
 );
