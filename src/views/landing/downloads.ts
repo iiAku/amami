@@ -1,3 +1,5 @@
+import { version as appVersion } from "../../../package.json";
+
 export type DownloadPlatform = "windows" | "macos" | "linux";
 export type MacArchitecture = "arm64" | "x64";
 export type LinuxPackageFormat = "deb" | "rpm";
@@ -14,21 +16,10 @@ export type DownloadAssetKey =
   | "linuxDeb"
   | "linuxRpm";
 
-export type LatestReleaseDownloads = Record<DownloadAssetKey, string | null>;
-
-type GitHubReleaseAsset = {
-  browser_download_url?: string;
-  name?: string;
-};
-
-export type GitHubRelease = {
-  assets?: GitHubReleaseAsset[];
-  tag_name?: string;
-};
+export type LatestReleaseDownloads = Record<DownloadAssetKey, string>;
 
 export const GITHUB_REPOSITORY_URL = "https://github.com/melon-dog/amami";
-export const LATEST_RELEASE_API_URL =
-  "https://api.github.com/repos/melon-dog/amami/releases/latest";
+const RELEASES_URL = `${GITHUB_REPOSITORY_URL}/releases`;
 
 export const DOWNLOAD_REQUESTS: Record<DownloadAssetKey, DownloadRequest> = {
   linuxDeb: { format: "deb", platform: "linux" },
@@ -53,51 +44,24 @@ export const getReleaseAssetName = (request: DownloadRequest, version: string): 
   }
 };
 
-export const parseLatestReleaseDownloads = (
-  release: GitHubRelease
-): LatestReleaseDownloads | null => {
-  const { assets, tag_name: tagName } = release;
+const normalizeVersion = (version: string): string => version.replace(/^v/, "");
 
-  if (!tagName || !assets) {
-    return null;
-  }
+export const getLatestReleaseDownloads = (
+  version: string = appVersion
+): LatestReleaseDownloads => {
+  const normalizedVersion = normalizeVersion(version);
 
-  const version = tagName.replace(/^v/, "");
+  const getDownloadUrl = (key: DownloadAssetKey): string => {
+    const assetName = getReleaseAssetName(DOWNLOAD_REQUESTS[key], normalizedVersion);
 
-  const findDownloadUrl = (key: DownloadAssetKey): string | null => {
-    const assetName = getReleaseAssetName(DOWNLOAD_REQUESTS[key], version);
-    const asset = assets.find(({ name }) => name === assetName);
-
-    return asset?.browser_download_url ?? null;
+    return `${RELEASES_URL}/download/v${normalizedVersion}/${assetName}`;
   };
 
   return {
-    linuxDeb: findDownloadUrl("linuxDeb"),
-    linuxRpm: findDownloadUrl("linuxRpm"),
-    macosArm64: findDownloadUrl("macosArm64"),
-    macosX64: findDownloadUrl("macosX64"),
-    windows: findDownloadUrl("windows"),
+    linuxDeb: getDownloadUrl("linuxDeb"),
+    linuxRpm: getDownloadUrl("linuxRpm"),
+    macosArm64: getDownloadUrl("macosArm64"),
+    macosX64: getDownloadUrl("macosX64"),
+    windows: getDownloadUrl("windows"),
   };
-};
-
-type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
-
-export const fetchLatestReleaseDownloads = async (
-  fetcher: Fetcher = fetch,
-  signal?: AbortSignal
-): Promise<LatestReleaseDownloads> => {
-  const response = await fetcher(LATEST_RELEASE_API_URL, { signal });
-
-  if (!response.ok) {
-    throw new Error(`GitHub API responded with ${response.status}`);
-  }
-
-  const release = (await response.json()) as GitHubRelease;
-  const downloads = parseLatestReleaseDownloads(release);
-
-  if (!downloads || Object.values(downloads).some(downloadUrl => !downloadUrl)) {
-    throw new Error("Unexpected GitHub release payload");
-  }
-
-  return downloads;
 };

@@ -4,38 +4,32 @@ import { AppleIcon } from "../../assets/icons/Apple";
 import { DownloadIcon } from "../../assets/icons/Download";
 import { LinuxIcon } from "../../assets/icons/Linux";
 import { WindowsIcon } from "../../assets/icons/Windows";
-import { Button, ButtonLink, Capsule } from "../web-ui";
+import { ButtonLink, Capsule } from "../web-ui";
 import {
-  type DownloadAssetKey,
   type DownloadPlatform,
   type LatestReleaseDownloads,
   type MacArchitecture,
+  getLatestReleaseDownloads,
 } from "./downloads";
 import { LandingCard, LandingCardHeader } from "./LandingCard";
 import { useDetectedPlatform } from "./useDetectedPlatform";
-import { useLatestReleaseDownloads } from "./useLatestReleaseDownloads";
 
 type PlatformCard = {
   description: string;
   icon: ReactNode;
   id: DownloadPlatform;
-  primaryHref: string | null;
+  primaryHref: string;
   primaryLabel: string;
   secondary?: {
-    href: string | null;
+    href: string;
     label: string;
   };
   title: string;
 };
 
-const getDownloadHref = (
-  links: LatestReleaseDownloads | null,
-  key: DownloadAssetKey
-) => links?.[key] ?? null;
-
 const getPlatformCards = (
   macArchitecture: MacArchitecture | null,
-  links: LatestReleaseDownloads | null
+  links: LatestReleaseDownloads
 ): PlatformCard[] => {
   const macPrefersIntel = macArchitecture === "x64";
 
@@ -44,7 +38,7 @@ const getPlatformCards = (
       description: "Windows 10 or 11 · 64-bit installer",
       icon: <WindowsIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "windows",
-      primaryHref: getDownloadHref(links, "windows"),
+      primaryHref: links.windows,
       primaryLabel: "Download for Windows",
       title: "Windows",
     },
@@ -52,10 +46,10 @@ const getPlatformCards = (
       description: "macOS disk image",
       icon: <AppleIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "macos",
-      primaryHref: getDownloadHref(links, macPrefersIntel ? "macosX64" : "macosArm64"),
+      primaryHref: macPrefersIntel ? links.macosX64 : links.macosArm64,
       primaryLabel: "Download for macOS",
       secondary: {
-        href: getDownloadHref(links, macPrefersIntel ? "macosArm64" : "macosX64"),
+        href: macPrefersIntel ? links.macosArm64 : links.macosX64,
         label: macPrefersIntel ? "Apple Silicon" : "Intel Mac",
       },
       title: "macOS",
@@ -64,10 +58,10 @@ const getPlatformCards = (
       description: "Debian, Ubuntu, Fedora · .deb and .rpm",
       icon: <LinuxIcon aria-hidden="true" className="block-6 inline-6" stroke="currentColor" />,
       id: "linux",
-      primaryHref: getDownloadHref(links, "linuxDeb"),
+      primaryHref: links.linuxDeb,
       primaryLabel: "Download for Linux",
       secondary: {
-        href: getDownloadHref(links, "linuxRpm"),
+        href: links.linuxRpm,
         label: "RPM package",
       },
       title: "Linux",
@@ -76,6 +70,7 @@ const getPlatformCards = (
 };
 
 const DETECTED_PLATFORM_INDEX = 1;
+const LATEST_RELEASE_DOWNLOADS = getLatestReleaseDownloads();
 
 const withDetectedPlatformInMiddle = (
   cards: PlatformCard[],
@@ -101,10 +96,8 @@ const withDetectedPlatformInMiddle = (
 
 export const LandingDownloads = () => {
   const { macArchitecture, os } = useDetectedPlatform();
-  const { links, reload, status } = useLatestReleaseDownloads();
-  const isLoading = status === "loading";
   const cards = withDetectedPlatformInMiddle(
-    getPlatformCards(macArchitecture, links),
+    getPlatformCards(macArchitecture, LATEST_RELEASE_DOWNLOADS),
     os
   );
 
@@ -118,11 +111,7 @@ export const LandingDownloads = () => {
           hidden font-standard text-xs text-gray-450
           sm:block
         ">
-          {isLoading
-            ? "Loading latest release…"
-            : status === "error"
-            ? "Latest release unavailable"
-            : "Latest release · Direct download"}
+          Latest release · Direct download
         </p>
       </div>
 
@@ -161,32 +150,20 @@ export const LandingDownloads = () => {
               />
 
               <div className="mbs-6 flex flex-1 flex-col justify-end">
-                {platform.primaryHref ? (
-                  <ButtonLink
-                    className="inline-full"
-                    href={platform.primaryHref}
-                    leftIcon={downloadIcon}
-                    size="lg"
-                    variant={isDetected ? "primary" : "secondary"}
-                  >
-                    {platform.primaryLabel}
-                  </ButtonLink>
-                ) : (
-                  <Button
-                    className="inline-full"
-                    disabled
-                    leftIcon={downloadIcon}
-                    size="lg"
-                    variant={isDetected ? "primary" : "secondary"}
-                  >
-                    {platform.primaryLabel}
-                  </Button>
-                )}
+                <ButtonLink
+                  className="inline-full"
+                  href={platform.primaryHref}
+                  leftIcon={downloadIcon}
+                  size="lg"
+                  variant={isDetected ? "primary" : "secondary"}
+                >
+                  {platform.primaryLabel}
+                </ButtonLink>
 
                 <div className="
                   mbs-3 flex items-center justify-center text-xs block-4
                 ">
-                  {platform.secondary?.href && (
+                  {platform.secondary && (
                     <a
                       className="
                         text-green underline underline-offset-2
@@ -203,19 +180,6 @@ export const LandingDownloads = () => {
           );
         })}
       </div>
-
-      {status === "error" && (
-        <div className="
-          mbs-4 flex flex-wrap items-center justify-between gap-3 rounded-xl
-          border border-orange/40 bg-orange/10 px-4 py-3 text-xs
-          text-orange-light
-        ">
-          <p>Could not load the latest release. Check your connection and try again.</p>
-          <Button onClick={reload} size="sm" variant="secondary">
-            Retry
-          </Button>
-        </div>
-      )}
     </section>
   );
 };

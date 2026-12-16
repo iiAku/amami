@@ -1,11 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
-import { LATEST_RELEASE_API_URL } from "./downloads";
-import {
-  RELEASE_URLS,
-  latestReleaseFixture,
-  mockLatestReleaseFetch,
-} from "./latestReleaseTestUtils";
+import { RELEASE_URLS } from "./latestReleaseTestUtils";
 import { LandingDownloads } from "./LandingDownloads";
 
 type NavigatorWithUserAgentData = Navigator & {
@@ -22,15 +17,16 @@ afterEach(() => {
 });
 
 describe("LandingDownloads", () => {
-  it("loads the latest release and links each platform button to its asset", async () => {
+  it("links each platform button to its release asset without calling the GitHub API", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0");
-    const fetchMock = mockLatestReleaseFetch();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
 
     render(<LandingDownloads />);
 
     expect(screen.getByRole("heading", { name: "Download Amami" })).toBeInTheDocument();
 
-    expect(await screen.findByRole("link", { name: /download for windows/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /download for windows/i })).toHaveAttribute(
       "href",
       RELEASE_URLS.windows
     );
@@ -51,7 +47,7 @@ describe("LandingDownloads", () => {
       RELEASE_URLS.linuxRpm
     );
 
-    expect(fetchMock).toHaveBeenCalledWith(LATEST_RELEASE_API_URL, expect.any(Object));
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText("Your system")).not.toBeInTheDocument();
 
     for (const link of screen.getAllByRole("link")) {
@@ -59,15 +55,14 @@ describe("LandingDownloads", () => {
     }
   });
 
-  it("highlights the detected operating system and places it in the middle", async () => {
+  it("highlights the detected operating system and places it in the middle", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     );
-    mockLatestReleaseFetch();
 
     render(<LandingDownloads />);
 
-    expect(await screen.findByRole("link", { name: /download for windows/i })).toHaveClass(
+    expect(screen.getByRole("link", { name: /download for windows/i })).toHaveClass(
       "text-green-light"
     );
     expect(screen.getByText("Your system")).toBeInTheDocument();
@@ -93,7 +88,6 @@ describe("LandingDownloads", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (X11; Linux x86_64)"
     );
-    mockLatestReleaseFetch();
 
     render(<LandingDownloads />);
 
@@ -111,42 +105,15 @@ describe("LandingDownloads", () => {
         platform: "macOS",
       },
     });
-    mockLatestReleaseFetch();
 
     render(<LandingDownloads />);
 
-    const primaryMacLink = await screen.findByRole("link", { name: /download for macos/i });
+    const primaryMacLink = screen.getByRole("link", { name: /download for macos/i });
 
     await waitFor(() => expect(primaryMacLink).toHaveAttribute("href", RELEASE_URLS.macosX64));
     expect(screen.getByRole("link", { name: "Apple Silicon" })).toHaveAttribute(
       "href",
       RELEASE_URLS.macosArm64
     );
-  });
-
-  it("shows a retry action when the latest release cannot be loaded", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 500 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(latestReleaseFixture), { status: 200 })
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    render(<LandingDownloads />);
-
-    expect(
-      await screen.findByText(/could not load the latest release/i)
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Download for Windows" })).toBeDisabled();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-
-    expect(await screen.findByRole("link", { name: /download for windows/i })).toHaveAttribute(
-      "href",
-      RELEASE_URLS.windows
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import { RELEASE_URLS, mockLatestReleaseFetch } from "./latestReleaseTestUtils";
+import { RELEASE_URLS } from "./latestReleaseTestUtils";
 import { LandingView } from "./LandingView";
 
 afterEach(() => {
@@ -9,8 +9,7 @@ afterEach(() => {
 });
 
 describe("LandingView", () => {
-  it("shows the download call to action, platform buttons, preview, features and legal links", async () => {
-    mockLatestReleaseFetch();
+  it("shows the download call to action, platform buttons, preview, features and legal links", () => {
     render(<LandingView />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Amami" })).toBeInTheDocument();
@@ -22,7 +21,7 @@ describe("LandingView", () => {
       "#download"
     );
 
-    expect(await screen.findByRole("link", { name: /download for windows/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /download for windows/i })).toHaveAttribute(
       "href",
       RELEASE_URLS.windows
     );
