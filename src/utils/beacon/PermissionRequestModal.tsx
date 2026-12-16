@@ -11,15 +11,17 @@ import {
   useGetImplicitAccount,
 } from "@amami/state";
 
-import { capitalize } from "@amami/utils";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { useToast } from "../../hooks/useToast";
+import { WindowLinkIcon } from "../../assets/icons/WindowLink";
 import { OwnedImplicitAccountsAutocomplete } from "../../components/AddressAutocomplete";
+import { ModalHeader } from "../../components/ModalHeader";
 import { DappInfoCard } from "./DappInfoCard";
 import { PermissionRequestDetails } from "./PermissionRequestDetails";
 import { PermissionScopeList } from "./PermissionScopeList";
 import { beaconNetworkName } from "./beacon-network";
+import { NetworkLabel } from "../../components/SendFlow/FormPageHeader";
 
 export const PermissionRequestModal = ({
   request,
@@ -72,14 +74,14 @@ export const PermissionRequestModal = ({
 
   return (
     <Dialog.Positioner>
-      <Dialog.Content className="flex flex-col max-block-[calc(100vh-4rem)]">
-        <Dialog.Header className="mbe-6 shrink-0">
-          <h2 className="text-center text-2xl font-semibold">Permission Request</h2>
-          <p className="mbs-2.5 text-center text-sm text-gray-400">
-            {request.appMetadata.name} wants to connect to your wallet.
-          </p>
-        </Dialog.Header>
+      <Dialog.Content className="flex flex-col max-block-[calc(100dvh-2rem)]">
         <Dialog.CloseTrigger aria-label="Close" />
+        <ModalHeader
+          className="mbe-6 shrink-0"
+          icon={<WindowLinkIcon aria-hidden="true" className="block-6 inline-6" />}
+          subtitle={`${request.appMetadata.name} wants to connect to your wallet.`}
+          title="Permission Request"
+        />
         <Dialog.Body
           className="flex-1 overflow-y-auto pe-2 min-block-0"
           data-testid="beacon-request-body"
@@ -87,8 +89,8 @@ export const PermissionRequestModal = ({
           <DappInfoCard
             icon={request.appMetadata.icon}
             name={request.appMetadata.name}
-            networkName={capitalize(beaconNetworkName(request.network))}
           />
+          <NetworkLabel network={{ name: beaconNetworkName(request.network) }} />
 
           <PermissionScopeList className="mbs-6" scopes={request.scopes} />
 

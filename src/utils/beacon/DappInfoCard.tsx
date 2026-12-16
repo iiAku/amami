@@ -1,4 +1,4 @@
-import { AspectRatio, Capsule, Image } from "@amami/components";
+import { AspectRatio, Image } from "@amami/components";
 
 import { memo, useState } from "react";
 
@@ -7,11 +7,9 @@ import { WindowLinkIcon } from "../../assets/icons/WindowLink";
 export const DappInfoCard = memo(function DappInfoCard({
   icon,
   name,
-  networkName,
 }: {
   icon?: string;
   name: string;
-  networkName?: string;
 }) {
   const [isIconBroken, setIsIconBroken] = useState(false);
   const showFallback = !icon || isIconBroken;
@@ -33,23 +31,10 @@ export const DappInfoCard = memo(function DappInfoCard({
           />
         )}
       </AspectRatio>
-      <div className="
-        flex flex-1 items-center justify-between gap-3 min-inline-0
-      ">
+      <div className="flex flex-1 items-center min-inline-0">
         <h2 className="truncate text-base font-semibold" title={name}>
           {name}
         </h2>
-        {networkName && (
-          <Capsule className="
-            flex shrink-0 items-center gap-1.5 rounded-full bg-gray-700 px-2.5
-            py-1 text-gray-400
-          ">
-            <span aria-hidden="true" className="
-              rounded-full bg-gray-450 block-1.5 inline-1.5
-            " />
-            {networkName}
-          </Capsule>
-        )}
       </div>
     </div>
   );

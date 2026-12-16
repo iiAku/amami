@@ -11,6 +11,8 @@ import { type TezosToolkit } from "@taquito/taquito";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { useToast } from "../../hooks/useToast";
+import { DocumentIcon } from "../../assets/icons";
+import { ModalHeader } from "../../components/ModalHeader";
 import { SignButton } from "../../components/SendFlow/SignButton";
 import { BeaconPayloadPreview } from "./BeaconPayloadPreview";
 import { DappInfoCard } from "./DappInfoCard";
@@ -54,15 +56,15 @@ export const SignPayloadRequestModal = ({
     <FormProvider {...form}>
       <Dialog.Positioner>
         <Dialog.Content className="flex flex-col max-block-[calc(100dvh-2rem)]">
-          <Dialog.Header className="mbe-5 shrink-0 text-center">
-            <h2 className="text-2xl font-semibold">Signature request</h2>
-            <p className="mbs-2 text-sm text-gray-400">
-              Review what this app wants you to sign.
-            </p>
-          </Dialog.Header>
           <Dialog.CloseTrigger aria-label="Close" />
+          <ModalHeader
+            className="mbe-6 shrink-0"
+            icon={<DocumentIcon aria-hidden="true" className="block-6 inline-6" />}
+            subtitle="Review what this app wants you to sign."
+            title="Signature request"
+          />
 
-          <Dialog.Body className="flex-1 overflow-y-auto min-block-0">
+          <Dialog.Body className="flex-1 overflow-y-auto pe-2 min-block-0">
             <DappInfoCard icon={request.appMetadata.icon} name={request.appMetadata.name} />
             <div className="mbs-6">
               <BeaconPayloadPreview
@@ -73,7 +75,7 @@ export const SignPayloadRequestModal = ({
             </div>
           </Dialog.Body>
 
-          <Dialog.Footer className="shrink-0 p-[16px_0_0_0]">
+          <Dialog.Footer className="shrink-0 pbs-4!">
             <SignButton
               isDisabled={!!parsingError}
               onSubmit={sign}
