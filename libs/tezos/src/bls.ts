@@ -3,6 +3,7 @@ import { TezosToolkit } from "@taquito/taquito";
 import {
   PrefixV2,
   b58DecodeAndCheckPrefix,
+  b58Encode,
   buf2hex,
   verifySignature,
 } from "@taquito/utils";
@@ -72,6 +73,29 @@ export const aggregateBlsSignatures = async (
   }
 
   return signature;
+};
+
+const BLS12_381_SCALAR_ORDER =
+  0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001n;
+
+const isValidBlsScalar = (bytes: Uint8Array) => {
+  const value = bytes.reduce((acc, byte) => (acc << 8n) | BigInt(byte), 0n);
+  return value > 0n && value < BLS12_381_SCALAR_ORDER;
+};
+
+/**
+ * Generates a fresh BLS12-381 secret key using the platform CSPRNG.
+ * Random 256-bit candidates outside the valid scalar range are rejected to
+ * avoid modulo bias. BLsk encodes the scalar in little-endian order, as
+ * expected by Octez and Taquito.
+ */
+export const generateBlsSecretKey = (): string => {
+  const entropy = new Uint8Array(32);
+  do {
+    globalThis.crypto.getRandomValues(entropy);
+  } while (!isValidBlsScalar(entropy));
+
+  return b58Encode(Uint8Array.from(entropy).reverse(), PrefixV2.BLS12_381SecretKey);
 };
 
 /** Sign a hex message using a BLS key through Taquito. */

@@ -7,7 +7,12 @@ import {
   mockBlsSecretKey,
 } from "@amami/tezos";
 
-import { getCurve, isBlsSecretKey, restoreFromSecretKey } from "./secretKeyAccount";
+import {
+  generateBlsAccount,
+  getCurve,
+  isBlsSecretKey,
+  restoreFromSecretKey,
+} from "./secretKeyAccount";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccount } from "../testUtils";
 
@@ -118,6 +123,30 @@ describe("secretKeyAccount", () => {
 
       const encrypted = store.getState().accounts.secretKeys[mockBlsAddress().pkh] as EncryptedData;
       expect(await decrypt(encrypted, password)).toEqual(mockBlsSecretKey);
+    });
+  });
+
+  describe("generateBlsAccount", () => {
+    it("creates a new encrypted tz4 account and returns the secret key for backup", async () => {
+      const label = "tz4 Address";
+      const password = "12345678";
+
+      const { secretKey } = await store.dispatch(generateBlsAccount({ label, password }));
+
+      expect(secretKey.startsWith("BLsk")).toBe(true);
+      const [account] = store.getState().accounts.items;
+      expect(account.type).toBe("secret_key");
+      if (account.type !== "secret_key") {
+        throw new Error("Expected a secret key account");
+      }
+      expect(account.label).toBe(label);
+      expect(account.curve).toBe("bls");
+      expect(account.pk.startsWith("BLpk")).toBe(true);
+      expect(account.address.pkh.startsWith("tz4")).toBe(true);
+      expect(account.proof?.startsWith("BLsig")).toBe(true);
+
+      const encrypted = store.getState().accounts.secretKeys[account.address.pkh] as EncryptedData;
+      expect(await decrypt(encrypted, password)).toBe(secretKey);
     });
   });
 

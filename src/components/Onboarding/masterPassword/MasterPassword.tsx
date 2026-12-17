@@ -1,5 +1,6 @@
 import {
   useAsyncActionHandler,
+  useGenerateBlsAccount,
   useIsPasswordSet,
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
@@ -8,7 +9,7 @@ import {
 import { CustomError } from "@amami/utils";
 
 import { useToast } from "../../../hooks/useToast";
-import { type MasterPasswordStep } from "../OnboardingStep";
+import { type MasterPasswordStep, type OnboardingStep } from "../OnboardingStep";
 import { EnterAndConfirmPassword } from "./password/EnterAndConfirmPassword";
 import { EnterPassword } from "./password/EnterPassword";
 
@@ -16,13 +17,16 @@ export const MasterPassword = ({
   account,
   onClose,
   onVerify,
+  goToStep,
 }: {
   account?: MasterPasswordStep["account"];
   onClose?: () => void;
   onVerify?: (password: string) => void | Promise<void>;
+  goToStep?: (step: OnboardingStep) => void;
 }) => {
   const restoreFromMnemonic = useRestoreFromMnemonic();
   const restoreFromSecretKey = useRestoreFromSecretKey();
+  const generateBlsAccount = useGenerateBlsAccount();
   const checkPassword = useValidateMasterPassword();
   const passwordHasBeenSet = useIsPasswordSet();
 
@@ -39,6 +43,18 @@ export const MasterPassword = ({
 
       if (!account) {
         throw new CustomError("No account data provided.");
+      }
+
+      if (account.type === "generated_tz4") {
+        if (!goToStep) {
+          throw new CustomError("Cannot continue without onboarding navigation.");
+        }
+        const { secretKey } = await generateBlsAccount({
+          label: account.label,
+          password,
+        });
+        goToStep({ type: "showTz4Backup", secretKey });
+        return;
       }
 
       switch (account.type) {

@@ -34,7 +34,7 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
   },
   [TZ4_PATH]: {
     description:
-      "What Tezos tz4 (BLS) accounts are, what Amami can do with them today, and why generating tz4 keys is not supported yet.",
+      "What Tezos tz4 (BLS) accounts are, how Amami generates, imports, backs up and uses them, and which limitations remain.",
     path: TZ4_PATH,
     title: "tz4 accounts — Amami",
   },

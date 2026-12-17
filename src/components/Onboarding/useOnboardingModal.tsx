@@ -17,6 +17,7 @@ import { RestoreLedger } from "./restoreLedger/RestoreLedger";
 import { RestoreMnemonic } from "./restoreMnemonic/RestoreMnemonic";
 import { RestoreSecretKey } from "./restoreSecretKey/RestoreSecretKey";
 import { ShowSeedphrase } from "./showSeedphrase/ShowSeedphrase";
+import { ShowTz4Backup } from "./showTz4Backup/ShowTz4Backup";
 import { VerifySeedphrase } from "./verifySeedphrase/VerifySeedphrase";
 
 export const useOnboardingModal = (onModalClose?: () => void) => {
@@ -78,7 +79,9 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
       case "restoreLedger":
         return <RestoreLedger closeModal={closeModal} {...currentStep} />;
       case "masterPassword":
-        return <MasterPassword onClose={closeModal} {...currentStep} />;
+        return <MasterPassword goToStep={safeGoToStep} onClose={closeModal} {...currentStep} />;
+      case "showTz4Backup":
+        return <ShowTz4Backup onClose={closeModal} secretKey={currentStep.secretKey} />;
       case "fakeAccount":
         return <FakeAccount onClose={onClose} />;
       case "restoreSecretKey":
@@ -86,13 +89,16 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
     }
   };
 
+  const isTz4BackupStep = currentStep.type === "showTz4Backup";
+  const isCloseBlocked = restoreCompleted || isTz4BackupStep;
+
   return {
     modalElement: (
       <Dialog.Root
-        closeOnEscape={!restoreCompleted}
+        closeOnEscape={!isCloseBlocked}
         closeOnInteractOutside={false}
         onOpenChange={e => {
-          if (!e.open && !restoreCompleted) {
+          if (!e.open && !isCloseBlocked) {
             closeModal();
           }
         }}
@@ -103,10 +109,10 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
           {hasAccounts && <Dialog.Backdrop />}
           <Dialog.Positioner>
             <Dialog.Content>
-              {!restoreCompleted && !history.atInitialStep && (
+              {!isCloseBlocked && !history.atInitialStep && (
                 <ModalBackButton onClick={history.goBack} />
               )}
-              {!restoreCompleted && (
+              {!isCloseBlocked && (
                 <Dialog.CloseTrigger aria-label="Close" onClick={closeModal} />
               )}
               {getStepPage()}

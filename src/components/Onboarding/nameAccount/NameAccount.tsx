@@ -4,12 +4,15 @@ import { useGetNextAvailableAccountLabels } from "@amami/state";
 import { NameAccountDisplay } from "./NameAccountDisplay";
 import { type NameAccountStep, type OnboardingStep } from "../OnboardingStep";
 
+const DEFAULT_TZ4_ADDRESS_LABEL = "tz4 Address";
+
 /**
  * This component is used to add a label to a newly created account.
  *
  * The step is used for creating
  *   - ledger accounts
  *   - secret key accounts
+ *   - generated tz4 accounts
  *   - mnemonic account groups
  *
  * If the label is not provided by the user, the default name will be used.
@@ -27,11 +30,14 @@ export const NameAccount = ({
 }) => {
   const getNextAvailableAccountLabels = useGetNextAvailableAccountLabels();
   const onSubmit = (p: { accountName: string }) => {
-    const baseLabel = p.accountName.trim() || DEFAULT_ACCOUNT_LABEL;
+    const defaultLabel =
+      account.type === "generated_tz4" ? DEFAULT_TZ4_ADDRESS_LABEL : DEFAULT_ACCOUNT_LABEL;
+    const baseLabel = p.accountName.trim() || defaultLabel;
     const uniqueLabel = getNextAvailableAccountLabels(baseLabel)[0];
 
     switch (account.type) {
       case "secret_key":
+      case "generated_tz4":
         return goToStep({
           type: "masterPassword",
           account: { ...account, label: uniqueLabel },

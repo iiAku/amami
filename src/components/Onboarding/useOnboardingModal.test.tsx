@@ -25,7 +25,24 @@ vi.mock("./connectOrCreate/ConnectOrCreate", () => ({
       >
         Restore backup
       </button>
+      <button
+        onClick={() => goToStep({ type: "showTz4Backup", secretKey: "BLsk123" })}
+        type="button"
+      >
+        Show tz4 backup
+      </button>
     </>
+  ),
+}));
+
+vi.mock("./showTz4Backup/ShowTz4Backup", () => ({
+  ShowTz4Backup: ({ onClose }: { onClose: () => void }) => (
+    <div>
+      <span>Tz4 backup step</span>
+      <button onClick={onClose} type="button">
+        Confirm tz4 backup
+      </button>
+    </div>
   ),
 }));
 
@@ -114,5 +131,21 @@ describe("useOnboardingModal", () => {
     expect(screen.getByText("Restore step")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+  });
+
+  it("blocks closing on the tz4 backup step until the user confirms", async () => {
+    const user = userEvent.setup();
+    render(<Harness />, { store });
+
+    await act(() => user.click(screen.getByRole("button", { name: "Open onboarding" })));
+    await act(() => user.click(screen.getByRole("button", { name: "Show tz4 backup" })));
+
+    expect(screen.getByText("Tz4 backup step")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+
+    await act(() => user.click(screen.getByRole("button", { name: "Confirm tz4 backup" })));
+
+    expect(screen.queryByText("Tz4 backup step")).not.toBeInTheDocument();
   });
 });

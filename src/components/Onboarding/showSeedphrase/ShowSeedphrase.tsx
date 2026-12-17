@@ -1,13 +1,11 @@
-import { Button, Popover, useDisclosure } from "@amami/components";
+import { Button } from "@amami/components";
 import { useState } from "react";
 
-import { EyeIcon, EyeSlashIcon, FileCopyIcon, KeyIcon } from "../../../assets/icons";
+import { EyeIcon, EyeSlashIcon, KeyIcon } from "../../../assets/icons";
 import { MnemonicWordIndex } from "../MnemonicWordIndex";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep, type ShowSeedphraseStep } from "../OnboardingStep";
-
-const COPY_TIMEOUT = 30_000;
-const COPIED_POPUP_DURATION = 2000;
+import { SecretCopyButton } from "../SecretCopyButton";
 
 export const ShowSeedphrase = ({
   goToStep,
@@ -17,24 +15,6 @@ export const ShowSeedphrase = ({
   account: ShowSeedphraseStep["account"];
 }) => {
   const [isHidden, setIsHidden] = useState(true);
-  const {
-    open: isPopoverOpen,
-    onOpen: setIsPopoverOpen,
-    onClose: setIsPopoverClose,
-  } = useDisclosure();
-
-  const handleCopy = () => {
-    window.electronAPI.clipboardWriteText(account.mnemonic);
-    setIsPopoverOpen();
-
-    setTimeout(() => {
-      setIsPopoverClose();
-    }, COPIED_POPUP_DURATION);
-
-    setTimeout(() => {
-      window.electronAPI.clipboardClear();
-    }, COPY_TIMEOUT);
-  };
 
   return (
     <ModalContentWrapper
@@ -77,27 +57,7 @@ export const ShowSeedphrase = ({
             {isHidden ? <EyeSlashIcon /> : <EyeIcon />}
             {isHidden ? "Show" : "Hide"}seed phrase
           </Button>
-          <Popover.Root
-            autoFocus={false}
-            closeOnInteractOutside={false}
-            open={isPopoverOpen}
-            positioning={{ placement: "bottom" }}
-          >
-            <Popover.Trigger asChild>
-              <Button className="inline-full" onClick={handleCopy} variant="outline">
-                <FileCopyIcon className="stroke-gray-450" />
-                Copy to clipboard
-              </Button>
-            </Popover.Trigger>
-            <Popover.Positioner>
-              <Popover.Content className="bg-white">
-                <Popover.Arrow className="bg-white" />
-                <Popover.Body className="p-[8px_12px]">
-                  <p className="text-sm font-medium text-black">Copied!</p>
-                </Popover.Body>
-              </Popover.Content>
-            </Popover.Positioner>
-          </Popover.Root>
+          <SecretCopyButton value={account.mnemonic} />
         </div>
         <Button
           className="mbs-2 inline-full"

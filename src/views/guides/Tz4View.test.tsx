@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { Tz4View } from "./Tz4View";
 
 describe("Tz4View", () => {
-  it("explains tz4 accounts, Amami's support and the current limitations", () => {
+  it("explains tz4 accounts, generation, backups and current limitations", () => {
     render(<Tz4View />);
 
     expect(screen.getByRole("heading", { level: 1, name: "tz4 accounts" })).toBeInTheDocument();
@@ -14,24 +14,28 @@ describe("Tz4View", () => {
       screen.getByRole("heading", { name: "Native multisig accounts" })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "What Amami supports today" })
+      screen.getByRole("heading", { name: "Keys, addresses and backups" })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Why Amami cannot generate tz4 keys yet" })
+      screen.getByRole("heading", { name: "Generating tz4 addresses in Amami" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "What Amami supports today" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Current limitations" })
     ).toBeInTheDocument();
 
+    expect(screen.getByText("Generate tz4 address")).toBeInTheDocument();
     expect(
       screen.getByText("octez-client gen keys <alias> --sig bls")
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Taquito issue tracker" })
-    ).toHaveAttribute("href", "https://github.com/ecadlabs/taquito/issues");
+      screen.getByText(/Tezos does not define a standard HD derivation path from a mnemonic/)
+    ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Taquito repository" })
-    ).toHaveAttribute("href", "https://github.com/ecadlabs/taquito");
+      screen.queryByRole("heading", { name: "Why Amami cannot generate tz4 keys yet" })
+    ).not.toBeInTheDocument();
     expect(document.title).toBe("tz4 accounts — Amami");
   });
 });

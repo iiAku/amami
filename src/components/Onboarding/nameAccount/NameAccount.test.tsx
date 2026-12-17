@@ -220,4 +220,36 @@ describe("<NameAccount />", () => {
       });
     });
   });
+
+  describe("for generated tz4", () => {
+    const account = { type: "generated_tz4" as const };
+
+    it("uses a unique tz4 Address label by default", async () => {
+      const user = userEvent.setup();
+      goToStepMock.mockClear();
+      addTestAccount(store, mockSecretKeyAccount(0, "tz4 Address"));
+      render(fixture(account), { store });
+
+      await act(() => user.click(getConfirmBtn()));
+
+      expect(goToStepMock).toHaveBeenCalledWith({
+        type: "masterPassword",
+        account: { type: "generated_tz4", label: "tz4 Address 2" },
+      });
+    });
+
+    it("uses the name provided by the user", async () => {
+      const user = userEvent.setup();
+      goToStepMock.mockClear();
+      render(fixture(account), { store });
+
+      await act(() => user.type(getNameInput(), "My BLS account"));
+      await act(() => user.click(getConfirmBtn()));
+
+      expect(goToStepMock).toHaveBeenCalledWith({
+        type: "masterPassword",
+        account: { type: "generated_tz4", label: "My BLS account" },
+      });
+    });
+  });
 });

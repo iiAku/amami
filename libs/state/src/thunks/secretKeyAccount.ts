@@ -1,6 +1,11 @@
 import { type SecretKeyCurve } from "@amami/core";
 import { encrypt } from "@amami/crypto";
-import { getBlsProofFromSk, getPublicKeyPairFromSk, parseImplicitPkh } from "@amami/tezos";
+import {
+  generateBlsSecretKey,
+  getBlsProofFromSk,
+  getPublicKeyPairFromSk,
+  parseImplicitPkh,
+} from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 import { PrefixV2 } from "@taquito/utils";
 
@@ -68,14 +73,35 @@ export const makeSecretKeyAccount = async ({
   };
 };
 
+const saveSecretKeyAccount = (
+  dispatch: AppDispatch,
+  { account, encryptedSecretKey }: Awaited<ReturnType<typeof makeSecretKeyAccount>>
+) => {
+  dispatch(accountsActions.addAccount(account));
+  dispatch(accountsActions.addSecretKey({ pkh: account.address.pkh, encryptedSecretKey }));
+};
+
 export const restoreFromSecretKey =
   ({ secretKey, label, password }: { secretKey: string; label: string; password: string }) =>
     async (dispatch: AppDispatch) => {
-      const { account, encryptedSecretKey } = await makeSecretKeyAccount({
+      const secretKeyAccount = await makeSecretKeyAccount({
         secretKey,
         label,
         password,
       });
-      dispatch(accountsActions.addAccount(account));
-      dispatch(accountsActions.addSecretKey({ pkh: account.address.pkh, encryptedSecretKey }));
+      saveSecretKeyAccount(dispatch, secretKeyAccount);
+    };
+
+export const generateBlsAccount =
+  ({ label, password }: { label: string; password: string }) =>
+    async (dispatch: AppDispatch) => {
+      const secretKey = generateBlsSecretKey();
+      const secretKeyAccount = await makeSecretKeyAccount({
+        secretKey,
+        label,
+        password,
+      });
+      saveSecretKeyAccount(dispatch, secretKeyAccount);
+
+      return { account: secretKeyAccount.account, secretKey };
     };

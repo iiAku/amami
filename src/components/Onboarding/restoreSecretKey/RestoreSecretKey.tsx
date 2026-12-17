@@ -84,8 +84,8 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
               data-testid="tz4-import-notice"
             >
               <p>
-                This is a tz4 (BLS) secret key. Amami can import and use it, but cannot generate
-                tz4 keys yet.
+                This is a tz4 (BLS) secret key. Amami can import and use it. To create a new tz4
+                address instead, use Generate tz4 address in Add Account.
               </p>
               <Tz4LearnMoreLink className="mbs-2" />
             </div>

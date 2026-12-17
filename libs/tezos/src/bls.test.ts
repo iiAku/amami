@@ -1,9 +1,12 @@
+import { InMemorySigner } from "@taquito/signer";
+
 import { MAINNET } from "./Network";
 import {
   aggregateBlsProofs,
   aggregateBlsPublicKeys,
   aggregateBlsSignatures,
   encodeBlsSignedOperation,
+  generateBlsSecretKey,
   proveBlsPossession,
   signBlsMessage,
   verifyBlsOperationSignature,
@@ -31,6 +34,28 @@ vi.mock("@taquito/taquito", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const mockRandomValues = (values: (Uint8Array | undefined)[]) => {
+  let call = 0;
+
+  return vi.spyOn(globalThis.crypto, "getRandomValues").mockImplementation(<
+    T extends ArrayBufferView | null,
+  >(
+    array: T
+  ): T => {
+    const bytes = values[call];
+    call += 1;
+    if (!bytes) {
+      throw new Error("Unexpected random values request");
+    }
+    (array as unknown as { set: (bytes: Uint8Array) => void }).set(bytes);
+    return array;
+  });
+};
 
 describe("bls", () => {
   describe("aggregateBlsPublicKeys", () => {
@@ -129,5 +154,30 @@ describe("bls", () => {
     const proof = await proveBlsPossession(mockBlsSecretKey);
 
     expect(proof).toEqual(mockBlsProof);
+  });
+
+  describe("generateBlsSecretKey", () => {
+    const validScalar = new Uint8Array(32);
+    validScalar[31] = 1;
+
+    it("rejects out-of-range and zero candidates and encodes the scalar as BLsk", async () => {
+      const spy = mockRandomValues([
+        new Uint8Array(32).fill(0xff),
+        new Uint8Array(32),
+        validScalar,
+      ]);
+
+      const secretKey = generateBlsSecretKey();
+
+      expect(spy).toHaveBeenCalledTimes(3);
+      expect(secretKey).toBe("BLsk1WMPAhZeJzXkiXyaxiYoy72Kq4QwFN6pWPAzB7daYE8Zm22RA9");
+      spy.mockRestore();
+
+      const signer = new InMemorySigner(secretKey);
+      await expect(signer.publicKey()).resolves.toBe(
+        "BLpk1rPfngULBtgaEaGYT3ympFNz5cRY4gQFqEjfJVLX4Y9FC3KpdbgcdGsFSGNqUEuV7JUaFLDc"
+      );
+      await expect(signer.publicKeyHash()).resolves.toBe("tz4AihNkfQ47MAyv5nXTAiFsxvGqAMGFk9wX");
+    });
   });
 });

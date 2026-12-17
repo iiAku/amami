@@ -12,6 +12,7 @@ export type OnboardingStep =
   | RestoreLedgerStep
   | RestoreBackupStep
   | MasterPasswordStep
+  | ShowTz4BackupStep
   | FakeAccountStep;
 
 type EulaStep = { type: "eula" };
@@ -39,7 +40,8 @@ export type NameAccountStep = {
   account:
   | { type: "mnemonic"; mnemonic: string }
   | { type: "ledger" }
-  | { type: "secret_key"; secretKey: string };
+  | { type: "secret_key"; secretKey: string }
+  | { type: "generated_tz4" };
 };
 export type DerivationPathStep = {
   type: "derivationPath";
@@ -67,6 +69,11 @@ export type MasterPasswordStep = {
     label: string;
     derivationPathTemplate: string;
   }
-  | { type: "secret_key"; secretKey: string; label: string };
+  | { type: "secret_key"; secretKey: string; label: string }
+  | { type: "generated_tz4"; label: string };
+};
+export type ShowTz4BackupStep = {
+  type: "showTz4Backup";
+  secretKey: string;
 };
 type FakeAccountStep = { type: "fakeAccount" };

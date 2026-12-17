@@ -7,14 +7,12 @@ import {
 } from "../legal/legal-components";
 
 const TEZOS_ACCOUNTS_DOCS_URL = "https://octez.tezos.com/docs/active/accounts.html#tz4-bls";
-const TAQUITO_REPOSITORY_URL = "https://github.com/ecadlabs/taquito";
-const TAQUITO_ISSUES_URL = `${TAQUITO_REPOSITORY_URL}/issues`;
 const OCTEZ_GENERATE_KEY_COMMAND = "octez-client gen keys <alias> --sig bls";
 
 export const Tz4View = () => (
   <LegalPage
     showLastUpdated={false}
-    subtitle="What tz4 (BLS) accounts are, what Amami can do with them today, and which limitations remain."
+    subtitle="What tz4 (BLS) accounts are, how Amami creates and backs them up, and which limitations remain."
     title="tz4 accounts"
   >
     <LegalSection title="What is a tz4 account?">
@@ -84,15 +82,37 @@ export const Tz4View = () => (
             proofs of possession, and <code>tz4...</code> is the address derived from the public
             key.
           </>,
-          "A tz4 key is a standalone key. Tezos does not define a standard HD derivation path from a mnemonic for BLS keys, so there is no seed phrase that restores it: keep an encrypted backup of the secret key.",
+          "Tezos does not define a standard HD derivation path from a mnemonic for BLS keys. A tz4 key is a standalone key: your seed phrase does not restore it, so keep a backup of its secret key or of your encrypted Amami backup.",
           "Ledger hardware wallets do not support tz4 accounts.",
         ]}
       />
     </LegalSection>
 
+    <LegalSection title="Generating tz4 addresses in Amami">
+      <p>
+        Amami can generate a fresh <code>tz4</code> keypair locally using secure randomness. The
+        key is independent of any seed phrase: it is not derived from your 24 words. Amami
+        encrypts the secret key with your master password and includes it in encrypted backups.
+      </p>
+      <p>
+        To create one, open <code>Add Account</code> (or the initial onboarding) and choose{" "}
+        <code>Generate tz4 address</code>. Pick a name and your master password; Amami creates the
+        address, displays its <code>BLsk</code> secret key once so you can save it, and confirms
+        when you have recorded it. Because the key is shown only once and is not part of your seed
+        phrase, store it safely or keep an encrypted Amami backup.
+      </p>
+      <p>
+        To restore a generated tz4 address, import its <code>BLsk</code>/<code>BLesk</code> key
+        through <code>Import with Secret Key</code> or restore an Amami backup. You can still
+        create keys outside Amami, for example with Octez, and import them:
+      </p>
+      <CodeSample>{OCTEZ_GENERATE_KEY_COMMAND}</CodeSample>
+    </LegalSection>
+
     <LegalSection title="What Amami supports today">
       <LegalList
         items={[
+          "Generate a fresh tz4 keypair locally with Generate tz4 address, and back up its BLsk key once at creation.",
           "Import an existing tz4 secret key (BLsk or BLesk) through Import with Secret Key.",
           "Receive funds, reveal the account with its proof of possession, send tez, FA1.2/FA2 tokens and NFTs, delegate, stake, unstake and finalize unstakes.",
           "Create a native N-of-N multisig from existing tz4 accounts by aggregating their public keys through the Tezos node BLS endpoints.",
@@ -102,34 +122,10 @@ export const Tz4View = () => (
       />
     </LegalSection>
 
-    <LegalSection title="Why Amami cannot generate tz4 keys yet">
-      <p>
-        Amami delegates cryptography to Taquito and the Tezos ecosystem instead of implementing its
-        own cryptographic primitives. Taquito supports using and signing with existing BLS keys,
-        generating proofs of possession and calling the BLS aggregation endpoints, but its public
-        API does not yet expose generation of a new BLS keypair.
-      </p>
-      <p>
-        You can still create a tz4 account with Octez and import its key into Amami:
-      </p>
-      <CodeSample>{OCTEZ_GENERATE_KEY_COMMAND}</CodeSample>
-      <p>
-        The command creates a fresh <code>BLsk</code> secret key, its <code>BLpk</code> public key
-        and a <code>tz4</code> address. Import the secret key into Amami to use the account.
-      </p>
-      <p>
-        Taquito is open source. If you need in-app tz4 generation, you can ask for or contribute a
-        BLS key-generation API in the{" "}
-        <LegalLink href={TAQUITO_ISSUES_URL}>Taquito issue tracker</LegalLink> or browse the{" "}
-        <LegalLink href={TAQUITO_REPOSITORY_URL}>Taquito repository</LegalLink>. If Taquito adds a
-        supported key-generation API, Amami can adopt it and remove this limitation.
-      </p>
-    </LegalSection>
-
     <LegalSection title="Current limitations">
       <LegalList
         items={[
-          "Amami does not generate new tz4 keypairs; generate them outside Amami (for example with octez-client) and import them.",
+          "tz4 accounts are standalone keys: no seed phrase restores them, and Amami shows a newly generated secret key only once at creation.",
           "Only N-of-N native multisig accounts are supported. M-of-N threshold multisig setup and signing are not available.",
           "Signing coordination for native multisig is manual: requests are copied as JSON and signature shares are pasted as JSON. There is no relay or shared inbox.",
           "tz4 accounts are supported as software keys only; Ledger does not support tz4.",
