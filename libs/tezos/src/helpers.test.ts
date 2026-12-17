@@ -215,7 +215,27 @@ describe("helpers", () => {
       pk: "sppk7aVaRDWwyLRP3iL79sNavXktYCK8x3i7ywhZC9LAFiqyb4DvJNA",
       pkh: "tz2V1jhdHEHk1WdJyFjEqRKd1HSDXDHRs8RH",
     });
+
+    expect(await derivePublicKeyPair(mnemonic1, getDefaultDerivationPath(0), "p256")).toEqual({
+      pk: "p2pk66NyfBBw8CNy6CqRKBnwMUz5XeTw4vGfPcQXNWFLvFkQcaLs6gj",
+      pkh: "tz3e2DhEg6Hyvo8a68kj3RcQw4C9ywYaYC5P",
+    });
   });
+
+  test.each(["ed25519", "secp256k1", "p256"] as const)(
+    "signs with a derived %s secret key",
+    async curve => {
+      const derivationPath = getDefaultDerivationPath(0);
+      const secretKey = await deriveSecretKey(mnemonic1, derivationPath, curve);
+      const { pkh } = await derivePublicKeyPair(mnemonic1, derivationPath, curve);
+      const signer = await makeSigner({ type: "secret_key", network: MAINNET, secretKey });
+
+      expect(await signer.publicKeyHash()).toEqual(pkh);
+      await expect(signer.sign("deadbeef")).resolves.toEqual(
+        expect.objectContaining({ prefixSig: expect.any(String) })
+      );
+    }
+  );
 
   describe("getIPFSurl", () => {
     it("returns nothing if no URI is provided", () => {

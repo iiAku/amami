@@ -52,6 +52,30 @@ describe("useStepHistory", () => {
     });
   });
 
+  describe("updateCurrentStep", () => {
+    it("replaces the current step without adding history", () => {
+      const { result: historyRef } = renderHook(() => useStepHistory<TestStep>("step1"));
+
+      act(() => historyRef.current.goToStep("step2"));
+      act(() => historyRef.current.updateCurrentStep("step3"));
+
+      expect(historyRef.current.currentStep).toEqual("step3");
+      expect(historyRef.current.fullHistory).toEqual(["step1", "step3"]);
+    });
+
+    it("does not keep the replaced step in history", () => {
+      const { result: historyRef } = renderHook(() => useStepHistory<TestStep>("step1"));
+
+      act(() => historyRef.current.goToStep("step2"));
+      act(() => historyRef.current.updateCurrentStep("step3"));
+      act(() => historyRef.current.goBack());
+
+      expect(historyRef.current.currentStep).toEqual("step1");
+      expect(historyRef.current.atInitialStep).toEqual(true);
+      expect(historyRef.current.fullHistory).toEqual(["step1"]);
+    });
+  });
+
   describe("goToStep", () => {
     it("allows go forward one step at a time", () => {
       const { result: historyRef } = renderHook(() => useStepHistory<TestStep>("step1"));

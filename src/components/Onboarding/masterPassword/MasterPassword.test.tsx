@@ -24,6 +24,7 @@ const fixture = () => {
     mnemonic: mnemonic1,
     label: "Some Account",
     derivationPathTemplate: "any",
+    curve: "ed25519" as const,
   };
   return <MasterPassword account={account} onClose={onClose} />;
 };
@@ -48,6 +49,46 @@ describe("<MasterPassword />", () => {
     render(fixture(), { store });
 
     expect(screen.getByTestId("confirmation")).toBeInTheDocument();
+  });
+
+  test.each([
+    { curve: "ed25519" as const, prefix: "tz1" },
+    { curve: "secp256k1" as const, prefix: "tz2" },
+    { curve: "p256" as const, prefix: "tz3" },
+  ])("restores a mnemonic account with the $curve curve", async ({ curve, prefix }) => {
+    vi.mocked(global.fetch).mockResolvedValue({
+      json: () => Promise.resolve({ type: "empty" }),
+    } as Response);
+    const user = userEvent.setup();
+    render(
+      <MasterPassword
+        account={{
+          type: "mnemonic",
+          mnemonic: mnemonic1,
+          label: "Some Account",
+          derivationPathTemplate: "44'/1729'/?'/0'",
+          curve,
+        }}
+        onClose={onClose}
+      />,
+      { store }
+    );
+
+    await act(() => user.type(screen.getByTestId("password"), PASSWORD));
+    await act(() => user.type(screen.getByTestId("confirmation"), PASSWORD));
+    await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
+
+    await waitFor(() => expect(store.getState().accounts.items).toHaveLength(1));
+    expect(store.getState().accounts.items[0]).toEqual(
+      expect.objectContaining({
+        type: "mnemonic",
+        curve,
+        address: expect.objectContaining({
+          pkh: expect.stringMatching(new RegExp(`^${prefix}`)),
+        }),
+      })
+    );
+    expect(onClose).toHaveBeenCalled();
   });
 
   test("prepares a tz4 account and navigates to the backup step without persisting", async () => {

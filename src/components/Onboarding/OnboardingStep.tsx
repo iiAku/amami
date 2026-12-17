@@ -1,5 +1,6 @@
 import { type SecretKeyAccount } from "@amami/core";
 import { type EncryptedData } from "@amami/crypto";
+import { type SupportedCurve } from "@amami/tezos";
 
 export type OnboardingStep =
   | EulaStep
@@ -49,13 +50,15 @@ export type NameAccountStep = {
 export type DerivationPathStep = {
   type: "derivationPath";
   account:
-  { type: "mnemonic"; mnemonic: string; label: string } | { type: "ledger"; label: string };
+  | { type: "mnemonic"; mnemonic: string; label: string; curve?: SupportedCurve }
+  | { type: "ledger"; label: string; curve?: SupportedCurve };
 };
 export type RestoreLedgerStep = {
   type: "restoreLedger";
   account: {
     type: "ledger";
     label: string;
+    curve: SupportedCurve;
     derivationPathTemplate?: string;
     derivationPath?: string;
   };
@@ -71,6 +74,7 @@ export type MasterPasswordStep = {
     mnemonic: string;
     label: string;
     derivationPathTemplate: string;
+    curve: SupportedCurve;
   }
   | { type: "secret_key"; secretKey: string; label: string }
   | { type: "generated_tz4"; label: string };

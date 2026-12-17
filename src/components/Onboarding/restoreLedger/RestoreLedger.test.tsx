@@ -1,6 +1,6 @@
 import { mockToast } from "@amami/state";
 import {
-  defaultDerivationPathTemplate,
+  type SupportedCurve,
   getLedgerPublicKeyPair,
   mockImplicitAddress,
 } from "@amami/tezos";
@@ -17,20 +17,33 @@ vi.mock("@amami/tezos", async () => ({
 
 const getPkMock = vi.mocked(getLedgerPublicKeyPair);
 
-const fixture = () => {
+const DERIVATION_PATH = "44'/1729'/0'/0'";
+
+const fixture = (curve: SupportedCurve = "ed25519") => {
   const account = {
     type: "ledger" as const,
-    derivationPath: defaultDerivationPathTemplate,
+    curve,
+    derivationPath: DERIVATION_PATH,
     label: "Any Account",
   };
   return <RestoreLedger account={account} closeModal={closeModalMock} />;
 };
 
+beforeEach(() => {
+  getPkMock.mockReset();
+  closeModalMock.mockClear();
+  mockToast.mockClear();
+});
+
 describe("<RestoreLedger />", () => {
-  test("success", async () => {
+  test.each([
+    { curve: "ed25519" as const, pkh: mockImplicitAddress(0).pkh },
+    { curve: "secp256k1" as const, pkh: "tz2V1jhdHEHk1WdJyFjEqRKd1HSDXDHRs8RH" },
+    { curve: "p256" as const, pkh: "tz3e2DhEg6Hyvo8a68kj3RcQw4C9ywYaYC5P" },
+  ])("success with $curve", async ({ curve, pkh }) => {
     const user = userEvent.setup();
-    getPkMock.mockResolvedValue({ pk: "test", pkh: mockImplicitAddress(0).pkh });
-    render(fixture());
+    getPkMock.mockResolvedValue({ pk: "test", pkh });
+    const { store } = render(fixture(curve));
 
     const confirmBtn = screen.getByRole("button", {
       name: "Export Public Key",
@@ -43,6 +56,15 @@ describe("<RestoreLedger />", () => {
     });
     expect(closeModalMock).toHaveBeenCalledTimes(1);
     expect(getPkMock).toHaveBeenCalledTimes(1);
+    expect(getPkMock).toHaveBeenCalledWith(DERIVATION_PATH, curve);
+    expect(store.getState().accounts.items).toEqual([
+      expect.objectContaining({
+        type: "ledger",
+        curve,
+        derivationPath: DERIVATION_PATH,
+        address: { type: "implicit", pkh },
+      }),
+    ]);
   });
 
   test("aborted by user", async () => {

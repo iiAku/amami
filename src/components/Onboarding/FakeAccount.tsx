@@ -16,10 +16,25 @@ import { CustomError } from "@amami/utils";
 import { Button, Field, Input } from "@amami/components";
 
 import { RpcClient } from "@taquito/rpc";
+import { type Curves } from "@taquito/signer";
+import { PrefixV2 } from "@taquito/utils";
 import { useForm } from "react-hook-form";
 
 import { ModalContentWrapper } from "./ModalContentWrapper";
 import { WalletPlusIcon } from "../../assets/icons";
+
+const getCurveFromPublicKey = (pk: string): Curves => {
+  if (pk.startsWith(PrefixV2.Ed25519PublicKey)) {
+    return "ed25519";
+  }
+  if (pk.startsWith(PrefixV2.Secp256k1PublicKey)) {
+    return "secp256k1";
+  }
+  if (pk.startsWith(PrefixV2.P256PublicKey)) {
+    return "p256";
+  }
+  throw new CustomError("Unsupported public key curve");
+};
 
 const getPublicKey = async (pkh: string, network: Network) => {
   const networks = [network, ...DefaultNetworks.filter(n => n.name !== network.name)];
@@ -63,7 +78,7 @@ export const FakeAccount = ({ onClose }: { onClose: () => void }) => {
         pk,
         address,
         label: name,
-        curve: "ed25519",
+        curve: getCurveFromPublicKey(pk),
       });
       onClose();
     });

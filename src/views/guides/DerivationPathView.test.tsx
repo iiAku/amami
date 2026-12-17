@@ -13,6 +13,9 @@ describe("DerivationPathView", () => {
       screen.getByRole("heading", { name: "Why the path matters when restoring" })
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Default or custom in Amami" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Signing curves: tz1, tz2 and tz3" })
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Keep it safe" })).toBeInTheDocument();
 
     expect(screen.getByText("m/44'/1729'/0'/0'")).toBeInTheDocument();

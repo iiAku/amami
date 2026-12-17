@@ -46,6 +46,9 @@ export const generateHash = (): string => {
   return hash;
 };
 
+export const SUPPORTED_CURVES = ["ed25519", "secp256k1", "p256"] as const;
+export type SupportedCurve = (typeof SUPPORTED_CURVES)[number];
+
 export const curveToDerivationType = (curve: Curves): DerivationType => {
   switch (curve) {
     case "ed25519":

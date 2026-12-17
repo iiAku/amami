@@ -19,6 +19,10 @@ export const useStepHistory = <S,>(initialStep: S) => {
       setStep(step);
       setHistory([...history, step]);
     },
+    updateCurrentStep: (step: S) => {
+      setStep(step);
+      setHistory(prevHistory => [...prevHistory.slice(0, -1), step]);
+    },
     currentStep: step,
     goBack: () => {
       if (atInitialStep) {

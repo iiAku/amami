@@ -1,7 +1,7 @@
 import { mnemonic1 } from "@amami/test-utils";
 
 import { DerivationPath, normalizeDerivationPath, validateDerivationPath } from "./DerivationPath";
-import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
+import { act, render, screen, userEvent, waitFor, within } from "../../../mocks/testUtils";
 
 const goToStepMock = vi.fn();
 
@@ -45,6 +45,7 @@ describe("<DerivationPath />", () => {
         type: nextPage,
         account: {
           ...account,
+          curve: "ed25519",
           derivationPath: undefined,
           derivationPathTemplate: derivationPathTemplate,
         },
@@ -73,8 +74,64 @@ describe("<DerivationPath />", () => {
         type: nextPage,
         account: {
           ...account,
+          curve: "ed25519",
           derivationPathTemplate: standard5PieceDerivationPath,
           derivationPath: undefined,
+        },
+      });
+    });
+
+    it("keeps a previously selected curve when returning to the step", async () => {
+      const user = userEvent.setup();
+      render(
+        <DerivationPath account={{ ...account, curve: "p256" }} goToStep={goToStepMock} />
+      );
+
+      const confirmBtn = screen.getByRole("button", { name: "Continue" });
+      await waitFor(() => expect(confirmBtn).toBeEnabled());
+      await act(() => user.click(confirmBtn));
+
+      expect(goToStepMock).toHaveBeenCalledWith({
+        type: nextPage,
+        account: {
+          ...account,
+          curve: "p256",
+          derivationPath: undefined,
+          derivationPathTemplate,
+        },
+      });
+    });
+
+    it.each([
+      { curve: "secp256k1", label: "Secp256k1 (tz2)" },
+      { curve: "p256", label: "P-256 (tz3)" },
+    ] as const)("allows selecting the $curve curve in advanced options", async ({
+      curve,
+      label,
+    }) => {
+      const user = userEvent.setup();
+      render(<DerivationPath account={account} goToStep={goToStepMock} />);
+
+      expect(screen.queryByTestId("curve-select")).not.toBeInTheDocument();
+
+      await act(() => user.click(screen.getByTestId("advanced-options-toggle")));
+      expect(screen.getByTestId("curve-select")).toBeInTheDocument();
+
+      const curveSelect = within(screen.getByTestId("curve-select"));
+      await act(() => user.click(curveSelect.getByTestId("select-input")));
+      await act(() => user.click(screen.getByText(label)));
+
+      const confirmBtn = screen.getByRole("button", { name: "Continue" });
+      await waitFor(() => expect(confirmBtn).toBeEnabled());
+      await act(() => user.click(confirmBtn));
+
+      expect(goToStepMock).toHaveBeenCalledWith({
+        type: nextPage,
+        account: {
+          ...account,
+          curve,
+          derivationPath: undefined,
+          derivationPathTemplate,
         },
       });
     });

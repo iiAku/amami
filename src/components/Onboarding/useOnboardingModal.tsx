@@ -26,7 +26,7 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
   const history = useStepHistory<OnboardingStep>({
     type: hasAccounts ? "connectOrCreate" : "eula",
   });
-  const { currentStep, goToStep } = history;
+  const { currentStep, goToStep, updateCurrentStep } = history;
   const sessionId = useRef(0);
   const [restoreCompleted, setRestoreCompleted] = useState(false);
 
@@ -75,7 +75,18 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
       case "nameAccount":
         return <NameAccount goToStep={safeGoToStep} {...currentStep} />;
       case "derivationPath":
-        return <DerivationPath goToStep={safeGoToStep} {...currentStep} />;
+        return (
+          <DerivationPath
+            goToStep={safeGoToStep}
+            onCurveChange={curve => {
+              if (sessionId.current !== currentSessionId) {
+                return;
+              }
+              updateCurrentStep({ ...currentStep, account: { ...currentStep.account, curve } });
+            }}
+            {...currentStep}
+          />
+        );
       case "restoreLedger":
         return <RestoreLedger closeModal={closeModal} {...currentStep} />;
       case "masterPassword":

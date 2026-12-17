@@ -1,6 +1,7 @@
 import {
   AVAILABLE_DERIVATION_PATH_TEMPLATES,
   DEFAULT_DERIVATION_PATH_TEMPLATE,
+  type SupportedCurve,
   defaultDerivationPathTemplate,
   deriveSecretKey,
   getDefaultDerivationPath,
@@ -10,10 +11,12 @@ import { Button, Field, Input, Switch } from "@amami/components";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { CurveSelect, DEFAULT_CURVE } from "./CurveSelect";
 import { SlashIcon } from "../../../assets/icons";
 import { DERIVATION_PATH_URL } from "../../../views/guides/constants";
 import { ExternalLink } from "../../ExternalLink";
 import { FormErrorMessage } from "../../FormErrorMessage";
+import { FormLabel } from "../../FormLabel";
 import { Select } from "../../Select";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type DerivationPathStep, type OnboardingStep } from "../OnboardingStep";
@@ -27,12 +30,16 @@ import { type DerivationPathStep, type OnboardingStep } from "../OnboardingStep"
  */
 export const DerivationPath = ({
   goToStep,
+  onCurveChange,
   account,
 }: {
   goToStep: (step: OnboardingStep) => void;
+  onCurveChange?: (curve: SupportedCurve) => void;
   account: DerivationPathStep["account"];
 }) => {
   const [isCustomPath, setIsCustomPath] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [curve, setCurve] = useState<SupportedCurve>(account.curve ?? DEFAULT_CURVE);
   const {
     handleSubmit,
     register,
@@ -60,6 +67,7 @@ export const DerivationPath = ({
             type: "restoreLedger",
             account: {
               ...account,
+              curve,
               derivationPath: normalizeDerivationPath(derivationPath),
             },
           });
@@ -69,6 +77,7 @@ export const DerivationPath = ({
           type: "restoreLedger",
           account: {
             ...account,
+            curve,
             derivationPathTemplate: normalizeDerivationPath(derivationPathTemplate),
           },
         });
@@ -83,7 +92,7 @@ export const DerivationPath = ({
           const secretKey = await deriveSecretKey(
             account.mnemonic,
             normalizeDerivationPath(derivationPath),
-            "ed25519"
+            curve
           );
           return goToStep({
             type: "masterPassword",
@@ -92,7 +101,7 @@ export const DerivationPath = ({
         }
         return goToStep({
           type: "masterPassword",
-          account: { ...account, derivationPathTemplate },
+          account: { ...account, curve, derivationPathTemplate },
         });
       }
     }
@@ -158,7 +167,36 @@ export const DerivationPath = ({
             />
           </Field.Root>
         )}
-        <Button className="mbs-3 inline-full" disabled={!isValid} size="lg" type="submit">
+        <div className="mbs-4 flex flex-col">
+          <Button
+            aria-expanded={showAdvanced}
+            className="
+              self-start text-sm font-normal text-green underline
+              hover:underline
+            "
+            data-testid="advanced-options-toggle"
+            onClick={() => setShowAdvanced(value => !value)}
+            variant="plain"
+          >
+            {showAdvanced ? "Hide advanced options" : "Advanced options"}
+          </Button>
+          {showAdvanced && (
+            <Field.Root className="mbs-4">
+              <FormLabel size="sm">Curve</FormLabel>
+              <CurveSelect
+                onChange={newCurve => {
+                  setCurve(newCurve);
+                  onCurveChange?.(newCurve);
+                }}
+                selected={curve}
+              />
+              <p className="mbs-2 text-xs text-gray-400">
+                Only change this if you are restoring a wallet that uses another curve.
+              </p>
+            </Field.Root>
+          )}
+        </div>
+        <Button className="mbs-4 inline-full" disabled={!isValid} size="lg" type="submit">
           Continue
         </Button>
 

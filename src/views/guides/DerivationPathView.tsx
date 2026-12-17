@@ -79,6 +79,25 @@ export const DerivationPathView = () => (
       </p>
     </LegalSection>
 
+    <LegalSection title="Signing curves: tz1, tz2 and tz3">
+      <p>
+        Under <strong>Advanced options</strong> in the derivation path screen you can choose the
+        signing curve used to derive the account. <code>Ed25519</code> is the default and produces
+        <code>tz1</code> addresses; <code>Secp256k1</code> produces <code>tz2</code> addresses; and
+        <code>P-256</code> produces <code>tz3</code> addresses.
+      </p>
+      <p>
+        All three curves provide comparable classical security (around 128 bits). Ed25519 is
+        recommended by default for compatibility with the wider Tezos ecosystem. To restore an
+        account, use the same curve and derivation path that were used to create it.
+      </p>
+      <p>
+        Each seed group in Amami uses one curve, and accounts derived from that group keep the same
+        curve. To restore the same seed phrase with another curve, import the seed phrase again and
+        select the other curve; this creates a separate account group.
+      </p>
+    </LegalSection>
+
     <LegalSection title="Keep it safe">
       <p>
         A derivation path is not secret and cannot move funds on its own, but your seed phrase can.

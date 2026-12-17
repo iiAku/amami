@@ -116,6 +116,23 @@ describe("prepareBackup", () => {
     expect(JSON.parse(preparedAccounts.secretKeys)).toEqual(secretKeys);
   });
 
+  it("preserves tz2 and tz3 accounts with their curve", () => {
+    const accounts = getAccountsState();
+    const items = [
+      mockMnemonicAccount(0, {
+        curve: "secp256k1",
+        address: { type: "implicit", pkh: "tz2V1jhdHEHk1WdJyFjEqRKd1HSDXDHRs8RH" },
+      }),
+      mockMnemonicAccount(1, {
+        curve: "p256",
+        address: { type: "implicit", pkh: "tz3e2DhEg6Hyvo8a68kj3RcQw4C9ywYaYC5P" },
+      }),
+    ];
+    const prepared = prepareBackup(withAccounts({ ...accounts, items: JSON.stringify(items) }));
+
+    expect(JSON.parse(JSON.parse(prepared["persist:accounts"]).items)).toEqual(items);
+  });
+
   it("strips defaultAccount", () => {
     const prepared = prepareBackup(backup);
 

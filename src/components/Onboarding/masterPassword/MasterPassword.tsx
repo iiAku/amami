@@ -82,7 +82,7 @@ export const MasterPassword = ({
           await restoreFromMnemonic({
             ...account,
             password,
-            curve: "ed25519", // TODO: add support for other curves
+            curve: account.curve,
           });
       }
       toast({ description: "Account successfully created!", status: "success" });
