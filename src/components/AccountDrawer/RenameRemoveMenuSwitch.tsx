@@ -13,6 +13,7 @@ import { useNavigate } from "react-router";
 
 import { ConfirmationModal } from "../ConfirmationModal";
 import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
+import { NativeMultisigReadyModal } from "../SendFlow/Multisig/Wizard/NativeMultisigReadyModal";
 import { NativeMultisigSetupWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigSetupWizardModal";
 import { getNativeMultisigSetupStatus } from "../SendFlow/Multisig/Wizard/nativeMultisigSetup";
 import {
@@ -60,6 +61,12 @@ export const RenameRemoveMenuSwitch = ({
             { size: "md" }
           )
       : undefined;
+  const onShareReadyJson = nativeAccount?.proof
+    ? () =>
+        openWith(<NativeMultisigReadyModal account={nativeAccount} />, {
+          size: "md",
+        })
+    : undefined;
   const openSignMultisigRequest = (preferredPkh: RawPkh) =>
     void openWith(
       <NativeMultisigRequestWizardModal preferredPkh={preferredPkh} role="participant" />,
@@ -160,6 +167,7 @@ export const RenameRemoveMenuSwitch = ({
       onHide={onHide}
       onRemove={onRemove}
       onRename={() => openWith(<RenameAccountModal account={account} />)}
+      onShareReadyJson={onShareReadyJson}
       onShowAccountInfo={onShowAccountInfo}
       signMultisigRequest={signMultisigRequest}
     />

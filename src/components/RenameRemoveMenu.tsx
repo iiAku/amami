@@ -17,6 +17,7 @@ export const RenameRemoveMenu = ({
   onRemove,
   onHide,
   onShowAccountInfo,
+  onShareReadyJson,
   onContinueSetup,
   signMultisigRequest,
 }: {
@@ -24,6 +25,7 @@ export const RenameRemoveMenu = ({
   onRemove?: () => void;
   onHide?: () => void;
   onShowAccountInfo?: () => void;
+  onShareReadyJson?: () => void;
   onContinueSetup?: () => void;
   signMultisigRequest?: SignMultisigRequestAction;
 }) => {
@@ -31,6 +33,7 @@ export const RenameRemoveMenu = ({
     onRemove ||
     onHide ||
     onShowAccountInfo ||
+    onShareReadyJson ||
     onContinueSetup ||
     signMultisigRequest
       ? "24px"
@@ -53,6 +56,17 @@ export const RenameRemoveMenu = ({
                 height={itemHeight}
                 label="Public info"
                 onClick={onShowAccountInfo}
+              />
+            </>
+          )}
+          {onShareReadyJson && (
+            <>
+              <Separator className="my-1" />
+              <MenuItem
+                height={itemHeight}
+                label="Share ready JSON"
+                onClick={onShareReadyJson}
+                testId="popover-share-ready-json"
               />
             </>
           )}

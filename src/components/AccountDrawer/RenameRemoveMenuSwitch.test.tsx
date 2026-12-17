@@ -27,6 +27,7 @@ import {
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
 import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
+import { NativeMultisigReadyModal } from "../SendFlow/Multisig/Wizard/NativeMultisigReadyModal";
 import { NativeMultisigSetupWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigSetupWizardModal";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import {
@@ -189,6 +190,32 @@ describe("<RenameRemoveMenuSwitch />", () => {
     await act(() => user.click(screen.getByTestId("popover-cta")));
 
     expect(screen.queryByTestId("popover-continue-setup")).not.toBeInTheDocument();
+  });
+
+  it("offers sharing ready JSON for complete native multisigs", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, { proof: "BLsigProof" });
+    dynamicModalContextMock.openWith.mockClear();
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    await act(() => user.click(screen.getByTestId("popover-share-ready-json")));
+
+    expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
+      <NativeMultisigReadyModal account={account} />,
+      { size: "md" }
+    );
+  });
+
+  it("does not offer sharing ready JSON without proof", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, { proof: undefined });
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    expect(screen.queryByTestId("popover-share-ready-json")).not.toBeInTheDocument();
   });
 
   it("offers signing multisig requests for tz4 accounts", async () => {

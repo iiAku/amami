@@ -6,6 +6,7 @@ import {
   type NamedAccount,
   type NativeMultisigSetup,
   addSignatureShare,
+  clickAndReadClipboard,
   clickCreateSigningRequest,
   clickPreviewUntilSignPage,
   collectProofAsCoordinator,
@@ -156,6 +157,21 @@ test("collects the reveal proof by exchanging a package and fragment", async () 
   await expect(
     user1Page.getByTestId("account-tile-container").filter({ hasText: MULTISIG_NAME })
   ).toBeVisible({ timeout: 30_000 });
+
+  const drawer = await openAccountDrawer(user1Page, multisigAccount());
+  await drawer.getByTestId("popover-cta").click();
+  await user1Page.getByTestId("popover-share-ready-json").click();
+  const readyModal = user1Page.getByTestId("native-multisig-ready-modal");
+  const regeneratedField = readyModal.getByTestId("native-ready-shared-json-value");
+  await expect(regeneratedField).toBeVisible({ timeout: 30_000 });
+  const regeneratedReadyJson = await regeneratedField.inputValue();
+  expect(JSON.parse(regeneratedReadyJson)).toEqual(JSON.parse(readyJson));
+  const copiedReadyJson = await clickAndReadClipboard(user1Page, () =>
+    readyModal.getByTestId("native-ready-shared-json-copy").click()
+  );
+  expect(copiedReadyJson).toBe(regeneratedReadyJson);
+  await readyModal.getByRole("button", { name: "Close", exact: true }).click();
+  readyJson = regeneratedReadyJson;
 
   await completeParticipantSetup(user2Page, participantMultisigAccount(), readyJson);
   await expect(
