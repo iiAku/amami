@@ -1,16 +1,25 @@
 import {
   type NativeMultisigParticipant,
   mockBlsSecretKeyAccount,
+  mockNativeMultisigAccount,
 } from "@amami/core";
-import { type AmamiStore, addTestAccount, makeStore } from "@amami/state";
+import {
+  type AmamiStore,
+  addTestAccount,
+  makeStore,
+  mockToast,
+} from "@amami/state";
 import {
   aggregateBlsPublicKeys,
   mockBlsAddress,
   mockBlsAddressB,
+  mockBlsAddressC,
   mockBlsProof,
   mockBlsProofB,
+  mockBlsProofC,
   mockBlsPublicKey,
   mockBlsPublicKeyB,
+  mockBlsPublicKeyC,
   truncateMiddle,
 } from "@amami/tezos";
 import { Dialog, Portal } from "@amami/components";
@@ -154,6 +163,82 @@ describe("native multisig creation", () => {
     });
   });
 
+  it("collects all three approvers for a 3-of-3 native multisig", async () => {
+    const user = userEvent.setup();
+    addTestAccount(
+      store,
+      mockBlsSecretKeyAccount("BLS Three", {
+        address: mockBlsAddressC(),
+        pk: mockBlsPublicKeyC,
+        proof: mockBlsProofC,
+      })
+    );
+    vi.mocked(aggregateBlsPublicKeys).mockResolvedValue({
+      address: mockBlsAddress(),
+      publicKey: mockBlsPublicKey,
+    });
+    render(nativeForm(), { store });
+
+    await act(() =>
+      user.type(screen.getByLabelText("Select 1st approver"), mockBlsAddress().pkh)
+    );
+    await act(() =>
+      user.type(screen.getByLabelText("2nd approver"), mockBlsAddressB().pkh)
+    );
+    await act(() => user.click(screen.getByRole("button", { name: "+ Add Approver" })));
+    await act(() =>
+      user.type(screen.getByLabelText("3rd approver"), mockBlsAddressC().pkh)
+    );
+
+    expect(screen.getByTestId("native-threshold")).toHaveTextContent("3 out of 3");
+    const review = screen.getByText("Review");
+    await waitFor(() => expect(review).toBeEnabled());
+    await act(() => user.click(review));
+
+    await waitFor(() => expect(aggregateBlsPublicKeys).toHaveBeenCalled());
+    expect(
+      vi.mocked(aggregateBlsPublicKeys).mock.calls[0][0]
+    ).toEqual<NativeMultisigParticipant[]>([
+      { ...mockBlsAddress(), publicKey: mockBlsPublicKey, proof: mockBlsProof },
+      { ...mockBlsAddressB(), publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+      { ...mockBlsAddressC(), publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+    ]);
+    const opened = dynamicModalContextMock.openWith.mock.calls.at(-1)![0];
+    expect(opened.props.signers).toHaveLength(3);
+  });
+
+  it("rejects creating a duplicate native multisig before opening the review", async () => {
+    const user = userEvent.setup();
+    addTestAccount(store, mockNativeMultisigAccount(0));
+    vi.mocked(aggregateBlsPublicKeys).mockResolvedValue({
+      address: mockBlsAddress(),
+      publicKey: mockBlsPublicKey,
+    });
+    render(nativeForm(), { store });
+
+    await act(() =>
+      user.type(screen.getByLabelText("Select 1st approver"), mockBlsAddress().pkh)
+    );
+    await act(() =>
+      user.type(screen.getByLabelText("2nd approver"), mockBlsAddressB().pkh)
+    );
+
+    const review = screen.getByText("Review");
+    await waitFor(() => expect(review).toBeEnabled());
+    await act(() => user.click(review));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: "A multisig account with this address already exists.",
+          status: "error",
+        })
+      )
+    );
+    expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+    expect(store.getState().multisigs.items).toHaveLength(1);
+  });
+
   it("asks for a package when a participant is not owned", async () => {
     const user = userEvent.setup();
     const externalStore = makeStore();
@@ -194,6 +279,17 @@ describe("native multisig creation", () => {
     fireEvent.change(screen.getByTestId("signer-public-key-1"), {
       target: { value: mockBlsPublicKeyB },
     });
+    fireEvent.change(screen.getByTestId("signer-proof-1"), {
+      target: { value: mockBlsProof },
+    });
+    await waitFor(() => expect(review).toBeEnabled());
+    await act(() => user.click(review));
+
+    expect(
+      await screen.findByTestId("signer-1-proof-error")
+    ).toHaveTextContent("Proof of possession is not valid for this participant");
+    expect(aggregateBlsPublicKeys).not.toHaveBeenCalled();
+
     fireEvent.change(screen.getByTestId("signer-proof-1"), {
       target: { value: mockBlsProofB },
     });
@@ -245,5 +341,68 @@ describe("native multisig creation", () => {
       ]);
     });
     expect(store.getState().multisigs.items[0].signers).toHaveLength(2);
+  });
+
+  it("creates a three-participant native multisig account", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog.Root open={true}>
+        <Portal>
+          <NativeMultisigReviewFormPage
+            aggregated={{ address: mockBlsAddress(), publicKey: mockBlsPublicKey }}
+            goBack={vi.fn()}
+            name="Native Multisig"
+            signers={[
+              {
+                ...mockBlsAddress(),
+                publicKey: mockBlsPublicKey,
+                proof: mockBlsProof,
+              },
+              {
+                ...mockBlsAddressB(),
+                publicKey: mockBlsPublicKeyB,
+                proof: mockBlsProofB,
+              },
+              {
+                ...mockBlsAddressC(),
+                publicKey: mockBlsPublicKeyC,
+                proof: mockBlsProofC,
+              },
+            ]}
+          />
+        </Portal>
+      </Dialog.Root>,
+      { store }
+    );
+
+    expect(screen.getByTestId("threshold")).toHaveTextContent("3 out of 3");
+    await act(() =>
+      user.click(screen.getByRole("button", { name: "Create Native Multisig" }))
+    );
+
+    await waitFor(() => expect(store.getState().multisigs.items).toHaveLength(1));
+    expect(store.getState().multisigs.items[0].threshold).toBe(3);
+    expect(store.getState().multisigs.items[0].signers).toHaveLength(3);
+  });
+
+  it("shows an error instead of throwing when the native multisig already exists", async () => {
+    const user = userEvent.setup();
+    addTestAccount(store, mockNativeMultisigAccount(0));
+    render(reviewPage(), { store });
+
+    await act(() =>
+      user.click(screen.getByRole("button", { name: "Create Native Multisig" }))
+    );
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: "A multisig account with this address already exists.",
+          status: "error",
+        })
+      )
+    );
+    expect(store.getState().multisigs.items).toHaveLength(1);
+    expect(screen.getByTestId("contract-name")).toBeInTheDocument();
   });
 });

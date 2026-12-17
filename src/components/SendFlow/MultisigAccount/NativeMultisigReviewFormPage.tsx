@@ -3,8 +3,15 @@ import {
   type NativeMultisigParticipant,
 } from "@amami/core";
 import { type ImplicitAddress } from "@amami/tezos";
-import { multisigsActions, useAppDispatch, useSelectedNetwork } from "@amami/state";
+import {
+  multisigsActions,
+  useAppDispatch,
+  useAsyncActionHandler,
+  useMultisigAccounts,
+  useSelectedNetwork,
+} from "@amami/state";
 import { Button, Dialog, useDynamicModalActions } from "@amami/components";
+import { CustomError } from "@amami/utils";
 
 import { AddressField } from "../AddressField";
 import { PublicInfoRow } from "../../PublicInfoRow";
@@ -13,6 +20,9 @@ import { MultisigApproversList } from "./MultisigApproversList";
 import { MultisigThreshold } from "./MultisigThreshold";
 import { SignPageHeader } from "../SignPageHeader";
 import { useToast } from "../../../hooks/useToast";
+
+export const NATIVE_MULTISIG_ALREADY_EXISTS =
+  "A multisig account with this address already exists.";
 
 export const NativeMultisigReviewFormPage = ({
   name,
@@ -29,9 +39,19 @@ export const NativeMultisigReviewFormPage = ({
   const network = useSelectedNetwork();
   const { close } = useDynamicModalActions();
   const toast = useToast();
+  const multisigAccounts = useMultisigAccounts();
+  const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
-  const onCreate = () => {
-    const account: NativeMultisigAccount = {
+  const onCreate = () =>
+    handleAsyncAction(() => {
+      if (
+        multisigAccounts.some(
+          multisig => multisig.address.pkh === aggregated.address.pkh
+        )
+      ) {
+        throw new CustomError(NATIVE_MULTISIG_ALREADY_EXISTS);
+      }
+      const account: NativeMultisigAccount = {
       type: "multisig",
       kind: "native",
       scheme: "n-of-n",
@@ -41,13 +61,14 @@ export const NativeMultisigReviewFormPage = ({
       signers,
       publicKey: aggregated.publicKey,
     };
-    dispatch(multisigsActions.addNativeMultisig(account));
-    toast({
-      description: "Native multisig account created. Fund it and collect its reveal proof.",
-      status: "success",
+      dispatch(multisigsActions.addNativeMultisig(account));
+      toast({
+        description: "Native multisig account created. Fund it and collect its reveal proof.",
+        status: "success",
+      });
+      close();
+      return Promise.resolve();
     });
-    close();
-  };
 
   return (
     <Dialog.Positioner>
@@ -56,7 +77,7 @@ export const NativeMultisigReviewFormPage = ({
           className="flex flex-1 flex-col min-block-0"
           onSubmit={event => {
             event.preventDefault();
-            onCreate();
+            void onCreate();
           }}
         >
           <div className="shrink-0">
@@ -102,7 +123,13 @@ export const NativeMultisigReviewFormPage = ({
             </div>
           </Dialog.Body>
           <Dialog.Footer className="shrink-0">
-            <Button className="inline-full" size="lg" type="submit">
+            <Button
+              className="inline-full"
+              disabled={isLoading}
+              loading={isLoading}
+              size="lg"
+              type="submit"
+            >
               Create Native Multisig
             </Button>
           </Dialog.Footer>
