@@ -9,6 +9,7 @@ import {
 import { prettyTezAmount } from "@amami/tezos";
 
 import { SignPage } from "../../../SendFlow/FinalizeUnstake/SignPage";
+import { useNativeMultisigRevealGuard } from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
 
 /**
  * Component that displays a consolidated finalizable unstake request for an account
@@ -23,6 +24,7 @@ export const FinalizableUnstakeRequest = ({
   ...props
 }: { account: ImplicitAccount } & ComponentProps<"div">) => {
   const { openWith } = useDynamicModalActions();
+  const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
   const network = useSelectedNetwork();
   const totalFinalizableAmount = useAccountTotalFinalizableUnstakeAmount(account.address.pkh);
@@ -32,20 +34,22 @@ export const FinalizableUnstakeRequest = ({
   }
 
   const onFinalize = () =>
-    handleAsyncAction(async () => {
-      const accountOperations = makeAccountOperations(account, account, [
-        { type: "finalize_unstake", sender: account.address },
-      ]);
-      const estimatedOperations = await estimate(accountOperations, network);
+    runNativeMultisigAction(account, () =>
+      handleAsyncAction(async () => {
+        const accountOperations = makeAccountOperations(account, account, [
+          { type: "finalize_unstake", sender: account.address },
+        ]);
+        const estimatedOperations = await estimate(accountOperations, network);
 
-      return openWith(
-        <SignPage
-          data={{ finalizableAmount: totalFinalizableAmount }}
-          mode="single"
-          operations={estimatedOperations}
-        />
-      );
-    });
+        return openWith(
+          <SignPage
+            data={{ finalizableAmount: totalFinalizableAmount }}
+            mode="single"
+            operations={estimatedOperations}
+          />
+        );
+      })
+    );
 
   return (
     <div {...props} className="
@@ -58,7 +62,7 @@ export const FinalizableUnstakeRequest = ({
         </span>
         <span className="text-xs text-green">Ready to be finalized</span>
       </div>
-      <Button loading={isLoading} onClick={onFinalize} size="sm">
+      <Button loading={isLoading} onClick={() => void onFinalize()} size="sm">
         Finalize
       </Button>
     </div>

@@ -6,6 +6,7 @@ import { parsePkh } from "@amami/tezos";
 import { NFTDrawerCard } from "./NFTDrawerCard";
 import { AddressPill } from "../../components/AddressPill/AddressPill";
 import { CloseDrawerButton } from "../../components/CloseDrawerButton";
+import { useNativeMultisigRevealGuard } from "../../components/SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { FormPage as SendNFTForm } from "../../components/SendFlow/NFT/FormPage";
 
 export const NFTDrawerBody = ({
@@ -19,6 +20,7 @@ export const NFTDrawerBody = ({
 }) => {
   const getAccount = useGetOwnedAccount();
   const { openWith } = useDynamicModalActions();
+  const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
 
   return (
     <>
@@ -36,9 +38,12 @@ export const NFTDrawerBody = ({
         <div className="shrink-0 border-t border-gray-800 pbs-4">
           <Button
             className="inline-full"
-            onClick={() =>
-              openWith(<SendNFTForm nft={nft} sender={getAccount(nft.owner)} />)
-            }
+            onClick={() => {
+              const account = getAccount(nft.owner);
+              void runNativeMultisigAction(account, () =>
+                openWith(<SendNFTForm nft={nft} sender={account} />)
+              );
+            }}
           >
             Send
           </Button>

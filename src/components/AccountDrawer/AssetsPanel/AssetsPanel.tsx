@@ -3,7 +3,6 @@ import {
   type FA12TokenBalance,
   type FA2TokenBalance,
   type NFTBalance,
-  isNativeMultisigAccount,
 } from "@amami/core";
 import { useHasPendingMultisigOperations, useHasUnstakeRequests, useSelectedNetwork } from "@amami/state";
 import { Button, Tabs } from "@amami/components";
@@ -17,6 +16,7 @@ import { ExternalLinkIcon } from "../../../assets/icons";
 import { ExternalLink } from "../../ExternalLink";
 import { RoundStatusDot } from "../../RoundStatusDot";
 import { SmallTab } from "../../SmallTab";
+import { useNativeMultisigNeedsProof } from "../../SendFlow/Multisig/useNativeMultisigRevealGuard";
 
 /**
  * Component that displays account assets in the account drawer
@@ -44,7 +44,7 @@ export const AssetsPanel = ({
 }) => {
   const hasPendingMultisigOperations = useHasPendingMultisigOperations(account);
   const hasPendingUnstakeRequests = useHasUnstakeRequests(account.address.pkh);
-  const nativeNeedsProof = isNativeMultisigAccount(account) && !account.proof;
+  const nativeNeedsProof = useNativeMultisigNeedsProof(account);
   const showPendingTab =
     hasPendingMultisigOperations || hasPendingUnstakeRequests || nativeNeedsProof;
 
@@ -55,7 +55,7 @@ export const AssetsPanel = ({
       className="mbs-5 flex flex-col inline-full"
       data-testid="asset-panel"
       defaultValue={initialTab ?? (showPendingTab ? "pending" : "operations")}
-      key={`${account.address.pkh}:${initialTab ?? "default"}`}
+      key={`${account.address.pkh}:${initialTab ?? "default"}:${showPendingTab ? "pending" : "default"}`}
     >
       <Tabs.List className="relative justify-between" data-testid="asset-panel-tablist">
         <div className="flex">
@@ -100,6 +100,7 @@ export const AssetsPanel = ({
               account={account}
               hasPendingMultisigOperations={hasPendingMultisigOperations}
               hasPendingUnstakeRequests={hasPendingUnstakeRequests}
+              needsRevealProof={nativeNeedsProof}
             />
           </Tabs.Content>
         )}

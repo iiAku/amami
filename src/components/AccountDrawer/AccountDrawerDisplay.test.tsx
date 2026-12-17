@@ -4,6 +4,7 @@ import {
   mockMnemonicAccount,
   mockMultisigAccount,
   mockNFTToken,
+  mockNativeMultisigAccount,
   rawAccountFixture,
 } from "@amami/core";
 import { useAccountRewards, useGetOperations } from "@amami/data-polling";
@@ -34,8 +35,16 @@ let store: AmamiStore;
 
 vi.mock("@amami/data-polling");
 
+const isAccountRevealedOnChainMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@amami/tezos", async () => ({
+  ...(await vi.importActual("@amami/tezos")),
+  isAccountRevealedOnChain: isAccountRevealedOnChainMock,
+}));
+
 beforeEach(() => {
   store = makeStore();
+  isAccountRevealedOnChainMock.mockReset().mockResolvedValue(false);
   vi.mocked(useAccountRewards).mockReturnValue({
     cycles: [],
     hasMoreCycles: false,
@@ -191,6 +200,27 @@ describe("<AccountDrawerDisplay />", () => {
         expect(screen.queryByRole("heading", { name: "Edit Name" })).not.toBeInTheDocument()
       );
       expect(screen.getByRole("heading", { name: "New account name" })).toBeVisible();
+    });
+  });
+
+  describe("native multisig account", () => {
+    const native = mockNativeMultisigAccount(0, { proof: undefined });
+
+    beforeEach(() => addTestAccount(store, native));
+
+    it("opens the reveal proof modal instead of the Send form when not revealed", async () => {
+      const user = userEvent.setup();
+      isAccountRevealedOnChainMock.mockResolvedValue(false);
+      render(<AccountCard accountPkh={native.address.pkh} />, { store });
+
+      const sendButton = await screen.findByRole("button", { name: "Send" });
+      await act(() => user.click(sendButton));
+
+      expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Reveal Multisig");
+      expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
+        native.address.pkh,
+        expect.anything()
+      );
     });
   });
 

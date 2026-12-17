@@ -8,6 +8,7 @@ import { DetailRow } from "../../../DetailRow";
 import { ExternalLink } from "../../../ExternalLink";
 import { RoundStatusDot } from "../../../RoundStatusDot";
 import { NoticeModal as DelegateNoticeModal } from "../../../SendFlow/Delegation/NoticeModal";
+import { useNativeMultisigRevealGuard } from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { FormPage as UndelegationFormPage } from "../../../SendFlow/Undelegation/FormPage";
 
 /**
@@ -16,6 +17,7 @@ import { FormPage as UndelegationFormPage } from "../../../SendFlow/Undelegation
  */
 export const DelegationPanel = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalActions();
+  const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const network = useSelectedNetwork();
   const pkh = account.address.pkh;
   const delegate = useAccountDelegate(pkh);
@@ -56,11 +58,13 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
               className="flex-1"
               data-testid="end-delegation-button"
               onClick={() =>
-                openWith(
-                  <UndelegationFormPage
-                    form={{ sender: pkh, baker: delegate.address }}
-                    sender={account}
-                  />
+                void runNativeMultisigAction(account, () =>
+                  openWith(
+                    <UndelegationFormPage
+                      form={{ sender: pkh, baker: delegate.address }}
+                      sender={account}
+                    />
+                  )
                 )
               }
               variant="secondary"
@@ -70,7 +74,11 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
             <Button
               className="flex-1"
               data-testid="change-delegation-button"
-              onClick={() => openWith(<DelegateNoticeModal account={account} />)}
+              onClick={() =>
+                void runNativeMultisigAction(account, () =>
+                  openWith(<DelegateNoticeModal account={account} />)
+                )
+              }
             >
               <p className="inline text-sm">Change Baker</p>
               <PenIcon className="stroke-inherit block-3.5 inline-3.5" />
@@ -79,7 +87,11 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
         ) : (
           <Button
             className="flex-1"
-            onClick={() => openWith(<DelegateNoticeModal account={account} />)}
+            onClick={() =>
+              void runNativeMultisigAction(account, () =>
+                openWith(<DelegateNoticeModal account={account} />)
+              )
+            }
           >
             Delegate
           </Button>

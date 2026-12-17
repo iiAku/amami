@@ -16,6 +16,7 @@ import { CustomError } from "@amami/utils";
 import Papa, { type ParseResult } from "papaparse";
 import { FormProvider, useForm } from "react-hook-form";
 
+import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { parseOperation } from "./utils";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
 import { FileInput } from "../FileInput";
@@ -37,6 +38,7 @@ export const CSVFileUploadForm = () => {
   const getAccount = useGetOwnedAccount();
   const getSigner = useGetBestSignerForAccount();
   const { onClose } = useDynamicModalContext();
+  const { canOperate } = useNativeMultisigRevealGuard();
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
   const form = useForm<FormFields>({
@@ -50,6 +52,9 @@ export const CSVFileUploadForm = () => {
   const onSubmit = async ({ file, sender }: FormFields) =>
     handleAsyncAction(async () => {
       const senderAccount = getAccount(sender);
+      if (!(await canOperate(senderAccount))) {
+        return;
+      }
       const rows = await new Promise<ParseResult<string[]>>(resolve => {
         Papa.parse(file[0], { skipEmptyLines: true, complete: resolve });
       });

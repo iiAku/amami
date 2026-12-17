@@ -4,11 +4,13 @@ import {
   estimateAndUpdateBatch,
   useAppDispatch,
   useAsyncActionHandler,
+  useGetOwnedAccount,
   useSelectedNetwork,
 } from "@amami/state";
 import { type FunctionComponent } from "react";
 
 import { useToast } from "../../hooks/useToast";
+import { useNativeMultisigRevealGuard } from "./Multisig/useNativeMultisigRevealGuard";
 import {
   type BaseFormValues,
   type FormPageProps,
@@ -54,9 +56,14 @@ export const useOpenSignPageFormAction = <
 }: UseOpenSignPageArgs<SignPageData, FormValues, FormProps>): OnSubmitFormAction<FormValues> => {
   const { openWith } = useDynamicModalActions();
   const makeFormOperations = useMakeFormOperations(toOperation);
+  const getAccount = useGetOwnedAccount();
+  const { canOperate } = useNativeMultisigRevealGuard();
   const network = useSelectedNetwork();
 
   return async (formValues: FormValues) => {
+    if (!(await canOperate(getAccount(formValues.sender)))) {
+      return;
+    }
     const operations = makeFormOperations(formValues);
     const estimatedOperations = await estimate(operations, network);
 
@@ -86,10 +93,15 @@ export const useAddToBatchFormAction = <FormValues extends BaseFormValues>(
   const { onClose } = useDynamicModalContext();
   const network = useSelectedNetwork();
   const makeFormOperations = useMakeFormOperations(toOperation);
+  const getAccount = useGetOwnedAccount();
+  const { canOperate } = useNativeMultisigRevealGuard();
   const dispatch = useAppDispatch();
   const toast = useToast();
 
   const onAddToBatchAction = async (formValues: FormValues) => {
+    if (!(await canOperate(getAccount(formValues.sender)))) {
+      return;
+    }
     const operations = makeFormOperations(formValues);
     await dispatch(estimateAndUpdateBatch(operations, network));
     toast({ description: "Transaction added to batch!", status: "success" });

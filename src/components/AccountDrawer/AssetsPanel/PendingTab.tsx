@@ -9,15 +9,17 @@ export const PendingTab = ({
   account,
   hasPendingMultisigOperations,
   hasPendingUnstakeRequests,
+  needsRevealProof,
 }: {
   account: Account;
   hasPendingMultisigOperations: boolean;
   hasPendingUnstakeRequests: boolean;
+  needsRevealProof: boolean;
 }) => (
   <>
     {isNativeMultisigAccount(account) && (
       <>
-        {!account.proof && <NativeMultisigRevealPrompt account={account} />}
+        {needsRevealProof && <NativeMultisigRevealPrompt account={account} />}
         <NativeMultisigPendingOperations account={account} />
       </>
     )}

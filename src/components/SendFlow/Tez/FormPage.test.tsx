@@ -4,6 +4,7 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
+  mockNativeMultisigAccount,
 } from "@amami/core";
 import {
   type AmamiStore,
@@ -49,10 +50,18 @@ vi.mock("@amami/core", async () => ({
   estimate: vi.fn(),
 }));
 
+const isAccountRevealedOnChainMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@amami/tezos", async () => ({
+  ...(await vi.importActual("@amami/tezos")),
+  isAccountRevealedOnChain: isAccountRevealedOnChainMock,
+}));
+
 let store: AmamiStore;
 
 beforeEach(() => {
   store = makeStore();
+  isAccountRevealedOnChainMock.mockReset().mockResolvedValue(false);
 });
 
 describe("<Form />", () => {
@@ -253,6 +262,30 @@ describe("<Form />", () => {
     beforeEach(() => {
       addTestAccount(store, mockMnemonicAccount(0));
       addTestAccount(store, mockMultisigAccount(0));
+    });
+
+    it("opens the reveal proof modal instead of estimating for an unrevealed native multisig", async () => {
+      const user = userEvent.setup();
+      const native = mockNativeMultisigAccount(0, { proof: undefined });
+      addTestAccount(store, native);
+      isAccountRevealedOnChainMock.mockResolvedValue(false);
+      render(
+        fixture({
+          form: {
+            sender: native.address.pkh,
+            recipient: mockImplicitAccount(1).address.pkh,
+            prettyAmount: "1",
+          },
+        }),
+        { store }
+      );
+      const submitButton = screen.getByText("Preview");
+      await waitFor(() => expect(submitButton).toBeEnabled());
+
+      await act(() => user.click(submitButton));
+
+      expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Reveal Multisig");
+      expect(estimate).not.toHaveBeenCalled();
     });
 
     it("shows a toast if estimation fails", async () => {

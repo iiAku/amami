@@ -10,6 +10,7 @@ import { useAccountTokens } from "@amami/state";
 import { AccountTokenHeader } from "./AccountTokenHeader";
 import { AccountTokenRow } from "./AccountTokenRow";
 import { NoTokens } from "../NoItems";
+import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { FormPage as SendTokenFormPage } from "../SendFlow/Token/FormPage";
 
 export const AccountTokens = ({
@@ -24,6 +25,7 @@ export const AccountTokens = ({
   tokens?: (FA12TokenBalance | FA2TokenBalance)[];
 }) => {
   const { openWith } = useDynamicModalActions();
+  const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const accountTokens = useAccountTokens(account.address.pkh);
   const tokens = tokensProp ?? accountTokens;
 
@@ -53,7 +55,11 @@ export const AccountTokens = ({
             isFirst={index === 0}
             isLast={index === tokens.length - 1}
             key={fullId(token)}
-            onSend={() => openWith(<SendTokenFormPage sender={account} token={token} />)}
+            onSend={() =>
+              void runNativeMultisigAction(account, () =>
+                openWith(<SendTokenFormPage sender={account} token={token} />)
+              )
+            }
             token={token}
           />
         ))}

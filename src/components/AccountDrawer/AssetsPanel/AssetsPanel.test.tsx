@@ -1,6 +1,16 @@
-import { estimate, mockImplicitAccount, mockMultisigAccount } from "@amami/core";
+import {
+  estimate,
+  mockImplicitAccount,
+  mockMultisigAccount,
+  mockNativeMultisigAccount,
+} from "@amami/core";
 import { multisigPendingOpsFixtures } from "@amami/multisig";
-import { type AmamiStore, makeStore, multisigsActions } from "@amami/state";
+import {
+  type AmamiStore,
+  addTestAccount,
+  makeStore,
+  multisigsActions,
+} from "@amami/state";
 import { executeParams } from "@amami/test-utils";
 import {
   type TzktCombinedOperation,
@@ -22,10 +32,18 @@ vi.mock("@amami/tzkt", async () => ({
   getRelatedTokenTransfers: vi.fn(),
 }));
 
+const isAccountRevealedOnChainMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@amami/tezos", async () => ({
+  ...(await vi.importActual("@amami/tezos")),
+  isAccountRevealedOnChain: isAccountRevealedOnChainMock,
+}));
+
 let store: AmamiStore;
 
 beforeEach(() => {
   store = makeStore();
+  isAccountRevealedOnChainMock.mockReset().mockResolvedValue(false);
 });
 
 describe("<AssetsPanel />", () => {
@@ -83,6 +101,46 @@ describe("<AssetsPanel />", () => {
       await screen.findByTestId("account-card-operations-tab");
 
       expect(screen.getByTestId("account-card-pending-tab-panel")).toBeInTheDocument();
+    });
+  });
+
+  describe("native multisig account", () => {
+    it("shows the reveal prompt while the multisig is not revealed on chain", async () => {
+      const native = mockNativeMultisigAccount(0, { proof: undefined });
+      addTestAccount(store, native);
+      isAccountRevealedOnChainMock.mockResolvedValue(false);
+
+      render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
+
+      expect(await screen.findByTestId("collect-native-proof-button")).toBeVisible();
+      expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
+        native.address.pkh,
+        expect.anything()
+      );
+    });
+
+    it("hides the reveal prompt when the multisig is already revealed on chain", async () => {
+      const native = mockNativeMultisigAccount(0, { proof: undefined });
+      addTestAccount(store, native);
+      isAccountRevealedOnChainMock.mockResolvedValue(true);
+
+      render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
+
+      await waitFor(() =>
+        expect(screen.queryByTestId("collect-native-proof-button")).not.toBeInTheDocument()
+      );
+      expect(screen.getByTestId("account-card-operations-tab-panel")).toBeVisible();
+    });
+
+    it("does not query the chain when the local proof exists", async () => {
+      const native = mockNativeMultisigAccount(0, { proof: "BLsigProof" });
+      addTestAccount(store, native);
+
+      render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
+
+      await screen.findByTestId("account-card-operations-tab");
+      expect(screen.queryByTestId("collect-native-proof-button")).not.toBeInTheDocument();
+      expect(isAccountRevealedOnChainMock).not.toHaveBeenCalled();
     });
   });
 

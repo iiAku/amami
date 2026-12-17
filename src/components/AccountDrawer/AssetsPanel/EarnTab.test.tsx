@@ -1,5 +1,10 @@
 import { Tabs } from "@amami/components";
-import { mockMnemonicAccount, mockMultisigAccount, rawAccountFixture } from "@amami/core";
+import {
+  mockMnemonicAccount,
+  mockMultisigAccount,
+  mockNativeMultisigAccount,
+  rawAccountFixture,
+} from "@amami/core";
 import { useAccountRewards } from "@amami/data-polling";
 import { type AmamiStore, addTestAccount, assetsSlice, makeStore } from "@amami/state";
 import { mockImplicitAddress } from "@amami/tezos";
@@ -10,6 +15,13 @@ import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 vi.mock("@amami/data-polling", async () => ({
   ...(await vi.importActual("@amami/data-polling")),
   useAccountRewards: vi.fn(),
+}));
+
+const isAccountRevealedOnChainMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@amami/tezos", async () => ({
+  ...(await vi.importActual("@amami/tezos")),
+  isAccountRevealedOnChain: isAccountRevealedOnChainMock,
 }));
 
 const { updateAccountStates, updateBakers, updateUnstakeRequests } = assetsSlice.actions;
@@ -24,6 +36,7 @@ const openSection = async (section: "delegation" | "staking") => {
 
 beforeEach(() => {
   store = makeStore();
+  isAccountRevealedOnChainMock.mockReset().mockResolvedValue(false);
   vi.mocked(useAccountRewards).mockReturnValue({
     cycles: [],
     hasMoreCycles: false,
@@ -48,6 +61,21 @@ describe("<EarnTab />", () => {
         expect(screen.queryByTestId("change-delegation-button")).not.toBeInTheDocument();
 
         expect(screen.getByRole("link", { name: /View Bakers/ })).toBeVisible();
+      });
+
+      it("opens the reveal proof modal for a native multisig without proof", async () => {
+        const native = mockNativeMultisigAccount(0, { proof: undefined });
+        addTestAccount(store, native);
+        const user = userEvent.setup();
+        render(<EarnTab account={native} />, { store });
+
+        await act(() => user.click(screen.getByRole("button", { name: "Delegate" })));
+
+        expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Reveal Multisig");
+        expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
+          native.address.pkh,
+          expect.anything()
+        );
       });
 
       it('opens delegation form on "Delegate" button click', async () => {

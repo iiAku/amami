@@ -25,6 +25,7 @@ import { useOpenBuyTez } from "../BuyTez/useOpenBuyTez";
 import { CloseDrawerButton } from "../CloseDrawerButton";
 import { CopyableAddress } from "../CopyableText";
 import { NoticeModal as DelegateNoticeModal } from "../SendFlow/Delegation/NoticeModal";
+import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { TezRecapDisplay } from "../TezRecapDisplay";
 import {
   readCachedAccountAmounts,
@@ -83,6 +84,7 @@ export const AccountDrawerDisplay = ({
 }: Props) => {
   const isMultisig = account.type === "multisig";
   const { openWith } = useDynamicModalActions();
+  const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const openBuyTez = useOpenBuyTez();
   const pkh = account.address.pkh;
   const balance = useAccountBalance(pkh);
@@ -160,7 +162,7 @@ export const AccountDrawerDisplay = ({
         <ActionButton
           icon={<OutgoingArrow className="block-5 inline-5" stroke="currentColor" />}
           label="Send"
-          onClick={onSend}
+          onClick={() => void runNativeMultisigAction(account, onSend)}
         />
         <ActionButton
           icon={<IncomingArrow className="block-5 inline-5" stroke="currentColor" />}
@@ -177,7 +179,11 @@ export const AccountDrawerDisplay = ({
         <ActionButton
           icon={<BakerIcon className="block-5 inline-5" stroke="currentColor" />}
           label="Delegate"
-          onClick={() => openWith(<DelegateNoticeModal account={account} />)}
+          onClick={() =>
+            void runNativeMultisigAction(account, () =>
+              openWith(<DelegateNoticeModal account={account} />)
+            )
+          }
         />
       </div>
       {isMultisig && (

@@ -6,6 +6,7 @@ import { prettyTezAmount } from "@amami/tezos";
 import { BakerRow } from "./BakerRow";
 import { PendingUnstakeRequests } from "../PendingUnstakeRequests/PendingUnstakeRequests";
 import { DetailRow } from "../../../DetailRow";
+import { useNativeMultisigRevealGuard } from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { NoticeModal as StakeNoticeModal } from "../../../SendFlow/Stake/NoticeModal";
 import { NoticeModal as UnstakeNoticeModal } from "../../../SendFlow/Unstake/NoticeModal";
 
@@ -15,6 +16,7 @@ import { NoticeModal as UnstakeNoticeModal } from "../../../SendFlow/Unstake/Not
  */
 export const StakingPanel = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalActions();
+  const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const pkh = account.address.pkh;
   const delegate = useAccountDelegate(pkh);
   const stakedBalance = useGetAccountStakedBalance(pkh);
@@ -31,7 +33,11 @@ export const StakingPanel = ({ account }: { account: Account }) => {
         <Button
           className="flex-1"
           disabled={!stakedBalance}
-          onClick={() => openWith(<UnstakeNoticeModal account={account} />)}
+          onClick={() =>
+            void runNativeMultisigAction(account, () =>
+              openWith(<UnstakeNoticeModal account={account} />)
+            )
+          }
           variant="secondary"
         >
           Unstake
@@ -39,7 +45,11 @@ export const StakingPanel = ({ account }: { account: Account }) => {
         <Button
           className="flex-1"
           disabled={!delegate}
-          onClick={() => openWith(<StakeNoticeModal account={account} />)}
+          onClick={() =>
+            void runNativeMultisigAction(account, () =>
+              openWith(<StakeNoticeModal account={account} />)
+            )
+          }
         >
           Stake
         </Button>

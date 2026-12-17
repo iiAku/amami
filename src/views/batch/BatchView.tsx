@@ -26,6 +26,7 @@ import { ConfirmationModal } from "../../components/ConfirmationModal";
 import { OperationRecipient } from "../../components/OperationDetails/OperationRecipient";
 import { OperationView } from "../../components/OperationDetails/OperationView";
 import { SignPage } from "../../components/SendFlow/Batch/SignPage";
+import { useNativeMultisigRevealGuard } from "../../components/SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { headerText } from "../../components/SendFlow/SignPageHeader";
 
 const BATCH_CHANGED_ERROR =
@@ -116,6 +117,7 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
 
   const removeItem = useRemoveBatchItem();
   const { openWith } = useDynamicModalActions();
+  const { canOperate } = useNativeMultisigRevealGuard();
   const network = useSelectedNetwork();
   const [estimation, setEstimation] = useState<{
     operations: Operation[];
@@ -145,6 +147,9 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
 
   const openBatchSignPage = () =>
     handleAsyncAction(async () => {
+      if (!(await canOperate(sender))) {
+        return;
+      }
       const operationsAtStart = operations;
 
       // clean statuses until we have actual estimation results
