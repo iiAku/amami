@@ -411,7 +411,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
       label: "Coordinator Multisig",
     });
 
-    renderWizard();
+    const { unmount } = renderWizard();
     await act(() => user.click(screen.getByTestId("setup-role-participant")));
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Participant");
     expect(screen.getByTestId("participant-share-account-select")).toHaveValue(
@@ -466,8 +466,15 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     );
     expect(getAccount().setup?.stage).toBe("awaiting-ready");
 
-    await act(() => user.click(screen.getByTestId("participant-fragment-done")));
+    await act(() => user.click(screen.getByTestId("participant-fragment-continue")));
+    expect(screen.getByTestId("native-ready-input")).toBeInTheDocument();
+    expect(screen.getByTestId("participant-complete-later")).toBeInTheDocument();
+    expect(getAccount().setup?.stage).toBe("awaiting-ready");
 
+    await act(() => user.click(screen.getByTestId("participant-complete-later")));
+    expect(getAccount().setup?.stage).toBe("awaiting-ready");
+
+    unmount();
     renderWizard(getAccount());
     expect(await screen.findByTestId("native-ready-input")).toBeInTheDocument();
     pasteJson("native-ready-input", { ...ready, chainId: "OtherChain" });

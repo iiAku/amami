@@ -272,7 +272,7 @@ export const NativeMultisigSetupWizardModal = ({
               fragmentJson={wizard.participantFragmentJson}
               isLoading={isLoading}
               localAccounts={wizard.participantLocalAccounts}
-              onDone={wizard.participantDone}
+              onContinue={wizard.continueParticipantToComplete}
               onGenerate={pkh => wizard.startParticipantFragment(pkh)}
               onSelectAccount={wizard.setParticipantSignerPkh}
               selectedPkh={wizard.selectedParticipantLocalPkh}
@@ -286,6 +286,7 @@ export const NativeMultisigSetupWizardModal = ({
               isLoading={isLoading}
               onChange={wizard.changeReadyInput}
               onFinish={wizard.finishCoordinatorSetup}
+              onLater={wizard.participantDone}
               onSave={() => void wizard.completeParticipantMultisig()}
               parsed={wizard.readyInput.parsed}
               raw={wizard.readyInput.raw}

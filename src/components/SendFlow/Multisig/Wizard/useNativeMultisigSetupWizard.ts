@@ -660,7 +660,8 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
   const participantDone = () => {
     close();
     toast({
-      description: "Send the proof fragment JSON to the coordinator.",
+      description:
+        "Setup saved. You can finish this multisig later from Pending or the account menu.",
       status: "info",
     });
   };
@@ -736,6 +737,7 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     participantFragmentJson: participantFragment
       ? JSON.stringify(participantFragment, null, 2)
       : undefined,
+    continueParticipantToComplete: () => setStep(3),
     participantDone,
     readyInput,
     readyDisplayError,

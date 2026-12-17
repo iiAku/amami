@@ -12,7 +12,7 @@ export const ParticipantProofFragmentStep = ({
   fragmentJson,
   isLoading,
   onGenerate,
-  onDone,
+  onContinue,
 }: {
   localAccounts: ImplicitAccount[];
   selectedPkh: string;
@@ -20,7 +20,7 @@ export const ParticipantProofFragmentStep = ({
   fragmentJson?: string;
   isLoading: boolean;
   onGenerate: (pkh: string) => void;
-  onDone: () => void;
+  onContinue: () => void;
 }) => {
   if (localAccounts.length === 0) {
     return (
@@ -64,16 +64,17 @@ export const ParticipantProofFragmentStep = ({
             />
           </div>
           <p className="mbs-3 text-xs text-gray-450">
-            The coordinator will paste this JSON to aggregate the reveal proof.
+            The coordinator will paste this JSON to aggregate the reveal proof. Continue to
+            enter the final JSON when you receive it, or complete it later from Pending.
           </p>
           <Button
             className="mbs-4 inline-full"
-            data-testid="participant-fragment-done"
-            onClick={onDone}
+            data-testid="participant-fragment-continue"
+            onClick={onContinue}
             size="lg"
             type="button"
           >
-            Done
+            Continue
           </Button>
         </>
       ) : (

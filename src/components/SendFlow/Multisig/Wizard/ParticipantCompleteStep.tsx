@@ -13,6 +13,7 @@ export const ParticipantCompleteStep = ({
   completed,
   onChange,
   onSave,
+  onLater,
   onFinish,
 }: {
   account: NativeMultisigAccount;
@@ -23,6 +24,7 @@ export const ParticipantCompleteStep = ({
   completed: boolean;
   onChange: (value: string) => void;
   onSave: () => void;
+  onLater: () => void;
   onFinish: () => void;
 }) => {
   if (completed) {
@@ -76,6 +78,16 @@ export const ParticipantCompleteStep = ({
         type="button"
       >
         Save multisig proof
+      </Button>
+      <Button
+        className="mbs-2 inline-full"
+        data-testid="participant-complete-later"
+        onClick={onLater}
+        size="lg"
+        type="button"
+        variant="tertiary"
+      >
+        Complete later
       </Button>
     </>
   );

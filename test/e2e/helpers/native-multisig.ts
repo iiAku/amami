@@ -241,7 +241,10 @@ export const generateParticipantFragment = async (page: Page) => {
   const fragmentJson = await field.inputValue();
   const copied = await copyFrom(page, "native-proof-fragment-json-copy");
   expect(copied).toBe(fragmentJson);
-  await page.getByTestId("participant-fragment-done").click();
+  await page.getByTestId("participant-fragment-continue").click();
+  await expect(page.getByTestId("native-ready-input")).toBeVisible();
+  await page.getByTestId("participant-complete-later").click();
+  await expect(page.getByTestId("native-multisig-setup-wizard")).not.toBeVisible();
   return fragmentJson;
 };
 
