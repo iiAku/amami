@@ -74,7 +74,7 @@ export const Tz4View = () => (
         <code>native-multisig-signature-share</code> packets from participants, and submit the
         operation. Participants can paste a request from their tz4 account menu, review the decoded
         operations, sign, and copy their signature share JSON back to the coordinator. Pending
-        requests can be resumed from the Pending tab.
+        requests can be resumed or cancelled from the Pending tab.
       </p>
     </LegalSection>
 

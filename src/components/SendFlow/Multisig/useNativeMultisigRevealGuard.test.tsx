@@ -55,7 +55,7 @@ describe("useNativeMultisigRevealGuard", () => {
     const opened = dynamicModalContextMock.openWith.mock.calls.at(-1)!;
     expect(opened[0].type).toBe(NativeMultisigSetupWizardModal);
     expect(opened[0].props).toEqual({ initialAccount: account });
-    expect(opened[1]).toEqual({ size: "lg" });
+    expect(opened[1]).toEqual({ size: "md" });
     expect(result.current.needsProof).toBe(true);
   });
 

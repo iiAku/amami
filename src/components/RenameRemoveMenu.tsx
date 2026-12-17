@@ -6,27 +6,33 @@ import { EyeSlashIcon, PenIcon, TrashIcon } from "../assets/icons";
 
 const ICON_CLASSES = "stroke-inherit block-4.5 inline-4.5";
 
+export type SignMultisigRequestAction = {
+  onClick: () => void;
+  disabled?: boolean;
+  hint?: string;
+};
+
 export const RenameRemoveMenu = ({
   onRename,
   onRemove,
   onHide,
   onShowAccountInfo,
   onContinueSetup,
-  onSignMultisigRequest,
+  signMultisigRequest,
 }: {
   onRename: () => void;
   onRemove?: () => void;
   onHide?: () => void;
   onShowAccountInfo?: () => void;
   onContinueSetup?: () => void;
-  onSignMultisigRequest?: () => void;
+  signMultisigRequest?: SignMultisigRequestAction;
 }) => {
   const itemHeight =
     onRemove ||
     onHide ||
     onShowAccountInfo ||
     onContinueSetup ||
-    onSignMultisigRequest
+    signMultisigRequest
       ? "24px"
       : "28px";
 
@@ -61,14 +67,16 @@ export const RenameRemoveMenu = ({
               />
             </>
           )}
-          {onSignMultisigRequest && (
+          {signMultisigRequest && (
             <>
               <Separator className="my-1" />
               <MenuItem
+                disabled={signMultisigRequest.disabled}
                 height={itemHeight}
-                label="Sign multisig request"
-                onClick={onSignMultisigRequest}
+                label="Sign request"
+                onClick={signMultisigRequest.onClick}
                 testId="popover-sign-multisig-request"
+                title={signMultisigRequest.disabled ? signMultisigRequest.hint : undefined}
               />
             </>
           )}
@@ -108,14 +116,26 @@ const MenuItem = ({
   onClick,
   height,
   testId,
+  disabled = false,
+  title,
 }: {
   label: string;
   icon?: ReactElement;
   onClick: () => void;
   height: string;
   testId?: string;
+  disabled?: boolean;
+  title?: string;
 }) => (
-  <Button data-testid={testId} onClick={onClick} style={{ height }} variant="popover">
+  <Button
+    className={disabled ? "disabled:pointer-events-none" : undefined}
+    data-testid={testId}
+    disabled={disabled}
+    onClick={onClick}
+    style={{ height }}
+    title={title}
+    variant="popover"
+  >
     <div className="flex items-center">
       <p className={icon ? "me-1" : ""}>{label}</p>
       {icon}

@@ -56,7 +56,7 @@ export const useNativeMultisigRevealGuard = () => {
     });
     await openWith(
       <NativeMultisigSetupWizardModal initialAccount={account} />,
-      { size: "lg" }
+      { size: "md" }
     );
     return false;
   };

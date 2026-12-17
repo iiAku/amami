@@ -29,7 +29,7 @@ export const ChooseMultisigType = () => {
             <Button
               className="inline-full"
               data-testid="native-multisig-option"
-              onClick={() => openWith(<NativeMultisigSetupWizardModal />, { size: "lg" })}
+              onClick={() => openWith(<NativeMultisigSetupWizardModal />, { size: "md" })}
               size="lg"
               variant="tertiary"
             >

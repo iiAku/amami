@@ -3,10 +3,16 @@ import {
   type NativeMultisigPendingOperation,
 } from "@amami/core";
 import { Button, useDynamicModalActions } from "@amami/components";
-import { useGetNativePendingProposals } from "@amami/state";
+import {
+  multisigsActions,
+  useAppDispatch,
+  useGetNativePendingProposals,
+} from "@amami/state";
 
 import { CheckmarkIcon } from "../../../../assets/icons";
 import { useIsExpired } from "../../../../hooks/useIsExpired";
+import { useToast } from "../../../../hooks/useToast";
+import { ConfirmationModal } from "../../../ConfirmationModal";
 import { BatchOperationList } from "../../../OperationDetails/BatchOperationList";
 import { NativeMultisigRequestWizardModal } from "../../../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
 import { MultisigParticipantRow } from "./MultisigParticipantRow";
@@ -20,10 +26,35 @@ const NativePendingProposalCard = ({
   proposal: NativeMultisigPendingOperation;
 }) => {
   const { openWith } = useDynamicModalActions();
+  const dispatch = useAppDispatch();
+  const toast = useToast();
   const signedCount = account.signers.filter(signer =>
     proposal.signatureShares.some(share => share.participant === signer.pkh)
   ).length;
   const isExpired = useIsExpired(proposal.expiresAt);
+
+  const cancelRequest = () => {
+    dispatch(
+      multisigsActions.removeNativePendingProposal({
+        multisigAddress: proposal.multisigAddress,
+        id: proposal.id,
+      })
+    );
+    toast({
+      description: "Signing request cancelled. You can create a new one when ready.",
+      status: "success",
+    });
+  };
+
+  const confirmCancelRequest = () =>
+    void openWith(
+      <ConfirmationModal
+        buttonLabel="Cancel request"
+        description="This will discard the signing request and any collected signatures. You can create a new request afterwards."
+        onSubmit={cancelRequest}
+        title="Cancel signing request"
+      />
+    );
 
   return (
     <MultisigPendingCard
@@ -50,7 +81,16 @@ const NativePendingProposalCard = ({
           </MultisigParticipantRow>
         );
       })}
-      <div className="mbs-2 flex justify-end">
+      <div className="mbs-2 flex justify-end gap-2">
+        <Button
+          data-testid={`cancel-native-request-${proposal.id}`}
+          onClick={confirmCancelRequest}
+          size="sm"
+          type="button"
+          variant="secondary"
+        >
+          Cancel request
+        </Button>
         <Button
           data-testid={`continue-native-request-${proposal.id}`}
           onClick={() =>

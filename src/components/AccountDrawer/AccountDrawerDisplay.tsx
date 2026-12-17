@@ -4,9 +4,11 @@ import {
   type FA12TokenBalance,
   type FA2TokenBalance,
   type NFTBalance,
+  isNativeMultisigAccount,
 } from "@amami/core";
 import {
   useAccountBalance,
+  useImplicitAccounts,
   useIsAssetsInitialized,
   useSelectedNetwork,
   useShowDollarAmounts,
@@ -19,12 +21,23 @@ import { type ReactElement, useEffect, useMemo } from "react";
 import { AssetsPanel, type AssetsPanelTab } from "./AssetsPanel/AssetsPanel";
 import { MultisigApprovers } from "./MultisigApprovers";
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
-import { BakerIcon, IncomingArrow, OutgoingArrow, PlusIcon } from "../../assets/icons";
+import {
+  BakerIcon,
+  IncomingArrow,
+  KeyIcon,
+  OutgoingArrow,
+  PlusIcon,
+} from "../../assets/icons";
 import { AccountTileIcon } from "../AccountTile/AccountTileIcon";
 import { useOpenBuyTez } from "../BuyTez/useOpenBuyTez";
 import { CloseDrawerButton } from "../CloseDrawerButton";
 import { CopyableAddress } from "../CopyableText";
 import { NoticeModal as DelegateNoticeModal } from "../SendFlow/Delegation/NoticeModal";
+import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
+import {
+  NATIVE_MULTISIG_SIGN_REQUEST_HINT,
+  getLocalNativeMultisigSigners,
+} from "../SendFlow/Multisig/Wizard/nativeMultisigSigners";
 import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { TezRecapDisplay } from "../TezRecapDisplay";
 import {
@@ -46,10 +59,16 @@ const ActionButton = ({
   icon,
   label,
   onClick,
+  disabled = false,
+  hint,
+  testId = "account-drawer-cta-button",
 }: {
   label: string;
   icon: ReactElement;
   onClick: () => void;
+  disabled?: boolean;
+  hint?: string;
+  testId?: string;
 }) => (
   <button
     className="
@@ -58,9 +77,12 @@ const ActionButton = ({
       hover:text-green
       focus-visible:outline-2 focus-visible:outline-offset-2
       focus-visible:outline-green
+      disabled:pointer-events-none disabled:opacity-50
     "
-    data-testid="account-drawer-cta-button"
+    data-testid={testId}
+    disabled={disabled}
     onClick={onClick}
+    title={disabled ? hint : undefined}
     type="button"
   >
     <span className="
@@ -83,6 +105,12 @@ export const AccountDrawerDisplay = ({
   initialAssetsTab,
 }: Props) => {
   const isMultisig = account.type === "multisig";
+  const isNativeMultisig = isNativeMultisigAccount(account);
+  const implicitAccounts = useImplicitAccounts();
+  const localNativeMultisigSigner = getLocalNativeMultisigSigners(
+    account,
+    implicitAccounts
+  ).at(0);
   const { openWith } = useDynamicModalActions();
   const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const openBuyTez = useOpenBuyTez();
@@ -185,7 +213,35 @@ export const AccountDrawerDisplay = ({
             )
           }
         />
+        {isNativeMultisig && (
+          <ActionButton
+            disabled={!localNativeMultisigSigner}
+            hint={NATIVE_MULTISIG_SIGN_REQUEST_HINT}
+            icon={<KeyIcon className="block-5 inline-5" stroke="currentColor" />}
+            label="Sign request"
+            onClick={() => {
+              if (localNativeMultisigSigner) {
+                void openWith(
+                  <NativeMultisigRequestWizardModal
+                    preferredPkh={localNativeMultisigSigner.address.pkh}
+                    role="participant"
+                  />,
+                  { size: "lg" }
+                );
+              }
+            }}
+            testId="account-drawer-sign-request-button"
+          />
+        )}
       </div>
+      {isNativeMultisig && !localNativeMultisigSigner && (
+        <p
+          className="mbs-2 text-xs text-gray-450"
+          data-testid="native-multisig-sign-request-hint"
+        >
+          {NATIVE_MULTISIG_SIGN_REQUEST_HINT}
+        </p>
+      )}
       {isMultisig && (
         <MultisigApprovers signers={account.signers} threshold={account.threshold} />
       )}

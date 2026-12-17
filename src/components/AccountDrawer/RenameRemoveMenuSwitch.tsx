@@ -8,12 +8,17 @@ import {
   useRemoveNativeMultisigAccount,
   useVisibleAccounts,
 } from "@amami/state";
+import { type RawPkh } from "@amami/tezos";
 import { useNavigate } from "react-router";
 
 import { ConfirmationModal } from "../ConfirmationModal";
 import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
 import { NativeMultisigSetupWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigSetupWizardModal";
 import { getNativeMultisigSetupStatus } from "../SendFlow/Multisig/Wizard/nativeMultisigSetup";
+import {
+  NATIVE_MULTISIG_SIGN_REQUEST_HINT,
+  getLocalNativeMultisigSigners,
+} from "../SendFlow/Multisig/Wizard/nativeMultisigSigners";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import { RenameAccountModal } from "./RenameAccountModal";
 import { RenameRemoveMenu } from "../RenameRemoveMenu";
@@ -32,7 +37,8 @@ export const RenameRemoveMenuSwitch = ({
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const toast = useToast();
-  const isLastImplicitAccount = useImplicitAccounts().length === 1;
+  const implicitAccounts = useImplicitAccounts();
+  const isLastImplicitAccount = implicitAccounts.length === 1;
   const visibleAccounts = useVisibleAccounts();
   const isLastVisibleAccount =
     visibleAccounts.length === 1 && visibleAccounts[0].address.pkh === account.address.pkh;
@@ -51,20 +57,32 @@ export const RenameRemoveMenuSwitch = ({
       ? () =>
           openWith(
             <NativeMultisigSetupWizardModal initialAccount={nativeAccount} />,
-            { size: "lg" }
+            { size: "md" }
           )
       : undefined;
-  const onSignMultisigRequest =
-    account.type === "secret_key" && account.curve === "bls"
-      ? () =>
-          openWith(
-            <NativeMultisigRequestWizardModal
-              preferredPkh={account.address.pkh}
-              role="participant"
-            />,
-            { size: "lg" }
-          )
-      : undefined;
+  const openSignMultisigRequest = (preferredPkh: RawPkh) =>
+    void openWith(
+      <NativeMultisigRequestWizardModal preferredPkh={preferredPkh} role="participant" />,
+      { size: "lg" }
+    );
+  const signMultisigRequest = (() => {
+    if (account.type === "secret_key" && account.curve === "bls") {
+      return { onClick: () => openSignMultisigRequest(account.address.pkh) };
+    }
+    if (!nativeAccount) {
+      return undefined;
+    }
+    const localSigner = getLocalNativeMultisigSigners(nativeAccount, implicitAccounts).at(0);
+    return {
+      disabled: !localSigner,
+      hint: NATIVE_MULTISIG_SIGN_REQUEST_HINT,
+      onClick: () => {
+        if (localSigner) {
+          openSignMultisigRequest(localSigner.address.pkh);
+        }
+      },
+    };
+  })();
 
   const onHide = isLastVisibleAccount
     ? undefined
@@ -143,7 +161,7 @@ export const RenameRemoveMenuSwitch = ({
       onRemove={onRemove}
       onRename={() => openWith(<RenameAccountModal account={account} />)}
       onShowAccountInfo={onShowAccountInfo}
-      onSignMultisigRequest={onSignMultisigRequest}
+      signMultisigRequest={signMultisigRequest}
     />
   );
 };

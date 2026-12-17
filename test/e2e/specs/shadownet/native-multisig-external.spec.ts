@@ -258,16 +258,72 @@ test("signs an operation externally and rejects invalid shares", async () => {
   await waitForMultisigRevealed(setup.address, setup.publicKey);
 });
 
+test("cancels a signing request from the Pending tab and creates a new one", async () => {
+  const recipient = derivePkh(17);
+  const drawer = await openAccountDrawer(user1Page, multisigAccount());
+  await drawer.getByRole("button", { name: "Send" }).click();
+  await user1Page.getByPlaceholder("0.000000").fill("0.1");
+  await user1Page.getByPlaceholder("Enter address or contact name").fill(recipient);
+  await clickPreviewUntilSignPage(user1Page);
+  await clickCreateSigningRequest(user1Page);
+  const firstRequestId = await user1Page.getByTestId("native-request-id").textContent();
+  await user1Page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .first()
+    .click();
+
+  const firstPending = user1Page.getByTestId(
+    `native-multisig-pending-${firstRequestId}`
+  );
+  await expect(firstPending).toBeVisible({ timeout: 30_000 });
+  await expect(
+    user1Page.getByTestId(`continue-native-request-${firstRequestId}`)
+  ).toBeVisible();
+  await user1Page.getByTestId(`cancel-native-request-${firstRequestId}`).click();
+  await expect(user1Page.getByTestId("description")).toContainText(
+    "This will discard the signing request and any collected signatures."
+  );
+  await user1Page
+    .getByRole("dialog")
+    .filter({ has: user1Page.getByTestId("description") })
+    .getByRole("button", { name: "Cancel request" })
+    .click();
+  await expect(firstPending).not.toBeVisible();
+
+  await drawer.getByRole("button", { name: "Send" }).click();
+  await user1Page.getByPlaceholder("0.000000").fill("0.1");
+  await user1Page.getByPlaceholder("Enter address or contact name").fill(recipient);
+  await clickPreviewUntilSignPage(user1Page);
+  await clickCreateSigningRequest(user1Page);
+  const nextRequestId = await user1Page.getByTestId("native-request-id").textContent();
+  expect(nextRequestId).not.toBe(firstRequestId);
+  await user1Page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .first()
+    .click();
+
+  const nextPending = user1Page.getByTestId(`native-multisig-pending-${nextRequestId}`);
+  await expect(nextPending).toBeVisible({ timeout: 30_000 });
+  await user1Page.getByTestId(`cancel-native-request-${nextRequestId}`).click();
+  await user1Page
+    .getByRole("dialog")
+    .filter({ has: user1Page.getByTestId("description") })
+    .getByRole("button", { name: "Cancel request" })
+    .click();
+  await expect(nextPending).not.toBeVisible();
+});
+
 test("rejects invalid operation signing requests", async () => {
-  const [participant1, participant2] = setup.participants;
+  const [participant1] = setup.participants;
   const baseRequest = JSON.parse(signingRequestJson) as Record<string, unknown>;
   delete baseRequest.ready;
 
-  await openAccountAction(
-    user2Page,
-    { name: PARTICIPANT_2_NAME, pkh: participant2.pkh },
-    "Sign multisig request"
-  );
+  const participantDrawer = await openAccountDrawer(user2Page, participantMultisigAccount());
+  const signRequest = participantDrawer.getByTestId("account-drawer-sign-request-button");
+  await expect(signRequest).toBeEnabled();
+  await signRequest.click();
   await expect(user2Page.getByTestId("native-signing-request-input")).toBeVisible();
   const input = user2Page.getByTestId("native-signing-request-input");
   await input.fill("not json");
@@ -294,9 +350,3 @@ test("rejects invalid operation signing requests", async () => {
     .first()
     .click();
 });
-
-const openAccountAction = async (page: Page, account: NamedAccount, label: string) => {
-  const drawer = await openAccountDrawer(page, account);
-  await drawer.getByTestId("popover-cta").click();
-  await page.getByText(label, { exact: true }).click();
-};

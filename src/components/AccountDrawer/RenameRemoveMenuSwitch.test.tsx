@@ -18,7 +18,12 @@ import {
   makeStore,
   mockToast,
 } from "@amami/state";
-import { MAINNET } from "@amami/tezos";
+import {
+  MAINNET,
+  mockBlsAddressB,
+  mockBlsProofB,
+  mockBlsPublicKeyB,
+} from "@amami/tezos";
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
 import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
@@ -171,7 +176,7 @@ describe("<RenameRemoveMenuSwitch />", () => {
 
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
       <NativeMultisigSetupWizardModal initialAccount={account} />,
-      { size: "lg" }
+      { size: "md" }
     );
   });
 
@@ -194,7 +199,9 @@ describe("<RenameRemoveMenuSwitch />", () => {
     render(<RenameRemoveMenuSwitch account={account} />, { store });
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
-    await act(() => user.click(screen.getByTestId("popover-sign-multisig-request")));
+    const signRequest = screen.getByTestId("popover-sign-multisig-request");
+    expect(signRequest).toHaveTextContent("Sign request");
+    await act(() => user.click(signRequest));
 
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
       <NativeMultisigRequestWizardModal
@@ -203,6 +210,62 @@ describe("<RenameRemoveMenuSwitch />", () => {
       />,
       { size: "lg" }
     );
+  });
+
+  it("offers signing requests for native multisigs with a local tz4 signer", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0);
+    const signer = mockBlsSecretKeyAccount("BLS Two", {
+      address: mockBlsAddressB(),
+      pk: mockBlsPublicKeyB,
+      proof: mockBlsProofB,
+    });
+    addTestAccount(store, signer);
+    dynamicModalContextMock.openWith.mockClear();
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    const signRequest = screen.getByTestId("popover-sign-multisig-request");
+    expect(signRequest).toBeEnabled();
+    expect(signRequest).toHaveTextContent("Sign request");
+    await act(() => user.click(signRequest));
+
+    expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
+      <NativeMultisigRequestWizardModal
+        preferredPkh={signer.address.pkh}
+        role="participant"
+      />,
+      { size: "lg" }
+    );
+  });
+
+  it("disables signing requests for native multisigs without a local tz4 signer", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0);
+    dynamicModalContextMock.openWith.mockClear();
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    const signRequest = screen.getByTestId("popover-sign-multisig-request");
+    expect(signRequest).toBeDisabled();
+    expect(signRequest).toHaveAttribute(
+      "title",
+      "Import a tz4 account that is a signer in this multisig to sign requests."
+    );
+    await act(() => user.click(signRequest));
+    expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+  });
+
+  it("does not offer signing requests for contract multisigs", async () => {
+    const user = userEvent.setup();
+    const account = mockMultisigAccount(0);
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    expect(screen.queryByTestId("popover-sign-multisig-request")).not.toBeInTheDocument();
   });
 
   it("does not offer signing multisig requests for non-BLS accounts", async () => {

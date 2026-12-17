@@ -55,7 +55,7 @@ export const NativeMultisigSetupPrompt = ({
         onClick={() =>
           openWith(
             <NativeMultisigSetupWizardModal initialAccount={account} />,
-            { size: "lg" }
+            { size: "md" }
           )
         }
         size="md"
