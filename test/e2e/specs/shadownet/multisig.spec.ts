@@ -35,6 +35,7 @@ test("creates a multisig and executes an approved transfer", async ({ page, requ
 
   // Create the multisig contract (2 approvers, threshold 2)
   await page.getByRole("button", { name: "Create New Multisig" }).click();
+  await page.getByTestId("contract-multisig-option").click();
   await page.getByTestId("multisig-account-name").fill(MULTISIG_NAME);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByTestId("signer-input-0").getByRole("textbox").fill(wallet);
