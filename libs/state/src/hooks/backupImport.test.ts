@@ -1,9 +1,19 @@
+import {
+  type NativeMultisigPendingOperation,
+  mockBlsSecretKeyAccount,
+  mockNativeMultisigAccount,
+} from "@amami/core";
 import { amamiBackup, v2Backup } from "@amami/test-utils";
+import {
+  mockBlsAddress,
+  mockBlsProof,
+} from "@amami/tezos";
 
 import {
   BACKUP_FORMAT_VERSION,
   BACKUP_FROM_NEWER_VERSION_ERROR,
   type Backup,
+  makeVersionedBackup,
   parseBackupFile,
   restoreBackupFile,
 } from "./backup";
@@ -362,5 +372,73 @@ describe("backup import — restore and rehydrate", () => {
     expect((accounts as any).items).toHaveLength(1);
     expect((accounts as any).hiddenAccounts).toEqual([]);
     expect((root as any).settings.showDollarAmounts).toBe(true);
+  });
+
+  it("round-trips a V3 backup with a native multisig proof and pending proposals", async () => {
+    const tz4Account = mockBlsSecretKeyAccount("tz4 Address");
+    const encryptedSecretKey = { iv: "00", salt: "00", data: "00" };
+    const native = mockNativeMultisigAccount(0, { proof: mockBlsProof });
+    const pendingProposal: NativeMultisigPendingOperation = {
+      id: "request-1",
+      multisigAddress: native.address.pkh,
+      networkName: "shadownet",
+      chainId: "NetX",
+      operations: [],
+      estimates: [],
+      unsignedBytes: "aabbcc",
+      watermarkedBytes: "03aabbcc",
+      branch: "BLockBranch",
+      counter: 1,
+      protocol: "Proto",
+      createdAt: 1,
+      expiresAt: 2,
+      signatureShares: [
+        {
+          participant: mockBlsAddress().pkh,
+          signature: mockBlsProof,
+        },
+      ],
+    };
+    const multisigsState = {
+      items: [native],
+      pendingOperations: {},
+      pendingProposals: { [native.address.pkh]: [pendingProposal] },
+      labelsMap: { [native.address.pkh]: native.label },
+    };
+
+    localStorage.setItem(
+      "persist:accounts",
+      JSON.stringify({
+        items: JSON.stringify([tz4Account]),
+        seedPhrases: "{}",
+        secretKeys: JSON.stringify({
+          [tz4Account.address.pkh]: encryptedSecretKey,
+        }),
+        hiddenAccounts: "[]",
+      })
+    );
+    localStorage.setItem(
+      "persist:root",
+      JSON.stringify({
+        multisigs: JSON.stringify(multisigsState),
+        assets: JSON.stringify({ cached: true }),
+        settings: JSON.stringify({}),
+      })
+    );
+
+    const exported = makeVersionedBackup("0.16.0");
+    restoreBackupFile(parseBackupFile(JSON.stringify(exported)));
+    const { root, accounts } = await rehydrateStoredState();
+
+    expect((accounts as any).items).toEqual([tz4Account]);
+    expect((accounts as any).secretKeys).toEqual({
+      [tz4Account.address.pkh]: encryptedSecretKey,
+    });
+    expect((root as any).assets).toBeUndefined();
+    expect((root as any).multisigs).toEqual(multisigsState);
+    expect((root as any).multisigs.items[0].proof).toEqual(mockBlsProof);
+    expect((root as any).multisigs.pendingProposals[native.address.pkh]).toEqual([
+      pendingProposal,
+    ]);
   });
 });
