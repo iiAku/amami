@@ -10,7 +10,7 @@ import { type AmamiStore, addTestAccount, assetsSlice, makeStore } from "@amami/
 import { mockImplicitAddress } from "@amami/tezos";
 
 import { EarnTab } from "./EarnTab";
-import { act, render, screen, userEvent } from "../../../mocks/testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
 
 vi.mock("@amami/data-polling", async () => ({
   ...(await vi.importActual("@amami/data-polling")),
@@ -63,19 +63,21 @@ describe("<EarnTab />", () => {
         expect(screen.getByRole("link", { name: /View Bakers/ })).toBeVisible();
       });
 
-      it("opens the setup wizard for a native multisig without proof", async () => {
+      it("disables Delegate for a native multisig without proof", async () => {
         const native = mockNativeMultisigAccount(0, { proof: undefined });
         addTestAccount(store, native);
-        const user = userEvent.setup();
         render(<EarnTab account={native} />, { store });
 
-        await act(() => user.click(screen.getByRole("button", { name: "Delegate" })));
-
-        expect(await screen.findByTestId("native-multisig-setup-wizard")).toBeInTheDocument();
+        const delegate = screen.getByRole("button", { name: "Delegate" });
+        await waitFor(() => expect(delegate).toBeDisabled());
+        expect(
+          await screen.findByTestId("native-multisig-delegation-blocked-hint")
+        ).toHaveTextContent("Complete the multisig setup before sending operations.");
         expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
           native.address.pkh,
           expect.anything()
         );
+        expect(screen.queryByTestId("native-multisig-setup-wizard")).not.toBeInTheDocument();
       });
 
       it('opens delegation form on "Delegate" button click', async () => {

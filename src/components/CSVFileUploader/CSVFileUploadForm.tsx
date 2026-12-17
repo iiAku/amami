@@ -7,6 +7,7 @@ import {
   useAsyncActionHandler,
   useGetBestSignerForAccount,
   useGetOwnedAccount,
+  useGetOwnedAccountSafe,
   useGetToken,
   useSelectedNetwork,
 } from "@amami/state";
@@ -14,9 +15,13 @@ import { type RawPkh } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 
 import Papa, { type ParseResult } from "papaparse";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 
-import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { parseOperation } from "./utils";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
 import { FileInput } from "../FileInput";
@@ -36,6 +41,7 @@ export const CSVFileUploadForm = () => {
   const getToken = useGetToken();
   const dispatch = useAppDispatch();
   const getAccount = useGetOwnedAccount();
+  const getOwnedAccount = useGetOwnedAccountSafe();
   const getSigner = useGetBestSignerForAccount();
   const { onClose } = useDynamicModalContext();
   const { canOperate } = useNativeMultisigRevealGuard();
@@ -48,6 +54,10 @@ export const CSVFileUploadForm = () => {
     handleSubmit,
     formState: { isValid, errors },
   } = form;
+  const senderPkh = useWatch({ control: form.control, name: "sender" });
+  const nativeNeedsProof = useNativeMultisigNeedsProof(
+    senderPkh ? getOwnedAccount(senderPkh) : undefined
+  );
 
   const onSubmit = async ({ file, sender }: FormFields) =>
     handleAsyncAction(async () => {
@@ -116,15 +126,26 @@ export const CSVFileUploadForm = () => {
                   <FormErrorMessage className="mbs-0">{errors.file.message}</FormErrorMessage>
                 )}
               </Field.Root>
+              {nativeNeedsProof && (
+                <p
+                  className="mbs-4 text-xs text-orange-light"
+                  data-testid="native-multisig-csv-blocked-hint"
+                >
+                  {NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
+                </p>
+              )}
             </Dialog.Body>
 
             <Dialog.Footer>
               <div className="inline-full">
                 <Button
                   className="inline-full"
-                  disabled={!isValid}
+                  disabled={!isValid || nativeNeedsProof}
                   loading={isLoading}
                   size="lg"
+                  title={
+                    nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined
+                  }
                   type="submit"
                 >
                   Upload

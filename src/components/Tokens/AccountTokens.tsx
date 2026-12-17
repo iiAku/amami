@@ -10,7 +10,11 @@ import { useAccountTokens } from "@amami/state";
 import { AccountTokenHeader } from "./AccountTokenHeader";
 import { AccountTokenRow } from "./AccountTokenRow";
 import { NoTokens } from "../NoItems";
-import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { FormPage as SendTokenFormPage } from "../SendFlow/Token/FormPage";
 
 export const AccountTokens = ({
@@ -26,6 +30,7 @@ export const AccountTokens = ({
 }) => {
   const { openWith } = useDynamicModalActions();
   const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
+  const nativeNeedsProof = useNativeMultisigNeedsProof(account);
   const accountTokens = useAccountTokens(account.address.pkh);
   const tokens = tokensProp ?? accountTokens;
 
@@ -60,10 +65,17 @@ export const AccountTokens = ({
                 openWith(<SendTokenFormPage sender={account} token={token} />)
               )
             }
+            sendDisabled={nativeNeedsProof}
+            sendDisabledHint={NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
             token={token}
           />
         ))}
       </div>
+      {nativeNeedsProof && (
+        <p className="px-4 pbe-4 text-xs text-orange-light" data-testid="native-multisig-tokens-blocked-hint">
+          {NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
+        </p>
+      )}
     </Card.Root>
   );
 };

@@ -26,7 +26,11 @@ import { ConfirmationModal } from "../../components/ConfirmationModal";
 import { OperationRecipient } from "../../components/OperationDetails/OperationRecipient";
 import { OperationView } from "../../components/OperationDetails/OperationView";
 import { SignPage } from "../../components/SendFlow/Batch/SignPage";
-import { useNativeMultisigRevealGuard } from "../../components/SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../../components/SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { headerText } from "../../components/SendFlow/SignPageHeader";
 
 const BATCH_CHANGED_ERROR =
@@ -43,13 +47,20 @@ const RightHeader = ({
 }) => {
   const { type: operationsType, sender, operations } = accountOperations;
   const { openWith } = useDynamicModalActions();
+  const nativeNeedsProof = useNativeMultisigNeedsProof(sender);
 
   return (
     <div className="flex items-center gap-4" data-testid="right-header">
       <p className="text-sm text-gray-400">
         {`${operations.length} transaction${operations.length === 1 ? "" : "s"}`}
       </p>
-      <Button loading={isLoading} onClick={onSubmit} variant="primary">
+      <Button
+        disabled={nativeNeedsProof}
+        loading={isLoading}
+        onClick={onSubmit}
+        title={nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined}
+        variant="primary"
+      >
         {headerText(operationsType, "batch")}
       </Button>
       <Button

@@ -6,7 +6,11 @@ import { parsePkh } from "@amami/tezos";
 import { NFTDrawerCard } from "./NFTDrawerCard";
 import { AddressPill } from "../../components/AddressPill/AddressPill";
 import { CloseDrawerButton } from "../../components/CloseDrawerButton";
-import { useNativeMultisigRevealGuard } from "../../components/SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../../components/SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { FormPage as SendNFTForm } from "../../components/SendFlow/NFT/FormPage";
 
 export const NFTDrawerBody = ({
@@ -21,6 +25,8 @@ export const NFTDrawerBody = ({
   const getAccount = useGetOwnedAccount();
   const { openWith } = useDynamicModalActions();
   const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
+  const account = getAccount(nft.owner);
+  const nativeNeedsProof = useNativeMultisigNeedsProof(account);
 
   return (
     <>
@@ -38,15 +44,24 @@ export const NFTDrawerBody = ({
         <div className="shrink-0 border-t border-gray-800 pbs-4">
           <Button
             className="inline-full"
+            disabled={nativeNeedsProof}
             onClick={() => {
-              const account = getAccount(nft.owner);
               void runNativeMultisigAction(account, () =>
                 openWith(<SendNFTForm nft={nft} sender={account} />)
               );
             }}
+            title={nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined}
           >
             Send
           </Button>
+          {nativeNeedsProof && (
+            <p
+              className="mbs-2 text-xs text-orange-light"
+              data-testid="native-multisig-nft-blocked-hint"
+            >
+              {NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
+            </p>
+          )}
         </div>
       </div>
     </>

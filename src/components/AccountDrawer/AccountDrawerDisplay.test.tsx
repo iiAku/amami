@@ -226,22 +226,36 @@ describe("<AccountDrawerDisplay />", () => {
 
     beforeEach(() => addTestAccount(store, native));
 
-    it("opens the setup wizard instead of the Send form when not revealed", async () => {
-      const user = userEvent.setup();
+    it("disables operations and shows a setup hint when not revealed", async () => {
       isAccountRevealedOnChainMock.mockResolvedValue(false);
       render(<AccountCard accountPkh={native.address.pkh} />, { store });
 
       const sendButton = await screen.findByRole("button", { name: "Send" });
-      await act(() => user.click(sendButton));
-
-      expect(await screen.findByTestId("native-multisig-setup-wizard")).toBeInTheDocument();
-      expect(screen.getByTestId("native-multisig-wizard-title")).toHaveTextContent(
-        "Collect proof fragments"
+      await waitFor(() => expect(sendButton).toBeDisabled());
+      expect(screen.getByRole("button", { name: "Delegate" })).toBeDisabled();
+      expect(screen.getByTestId("native-multisig-setup-blocked-hint")).toHaveTextContent(
+        "Complete the multisig setup before sending operations."
       );
+      expect(screen.queryByTestId("native-multisig-setup-wizard")).not.toBeInTheDocument();
       expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
         native.address.pkh,
         expect.anything()
       );
+    });
+
+    it("allows Send when the multisig is already revealed on chain", async () => {
+      const user = userEvent.setup();
+      isAccountRevealedOnChainMock.mockResolvedValue(true);
+      render(<AccountCard accountPkh={native.address.pkh} />, { store });
+
+      const sendButton = await screen.findByRole("button", { name: "Send" });
+      await waitFor(() => expect(sendButton).toBeEnabled());
+      expect(
+        screen.queryByTestId("native-multisig-setup-blocked-hint")
+      ).not.toBeInTheDocument();
+      await act(() => user.click(sendButton));
+
+      expect(await screen.findByPlaceholderText("0.000000")).toBeInTheDocument();
     });
 
     it("shows Sign request disabled when no local tz4 signer matches", async () => {

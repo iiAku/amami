@@ -16,12 +16,16 @@ export const AccountTokenRow = ({
   isFirst,
   isLast,
   onSend,
+  sendDisabled = false,
+  sendDisabledHint,
   token,
 }: {
   hasAccountHeader: boolean;
   isFirst: boolean;
   isLast: boolean;
   onSend: () => void;
+  sendDisabled?: boolean;
+  sendDisabledHint?: string;
   token: FA12TokenBalance | FA2TokenBalance;
 }) => (
   <div
@@ -71,7 +75,12 @@ export const AccountTokenRow = ({
       flex justify-end
       @max-3xl:col-start-2 @max-3xl:row-start-2
     ">
-      <SendButton className="min-inline-0!" onClick={onSend} />
+      <SendButton
+        className="min-inline-0!"
+        disabled={sendDisabled}
+        onClick={onSend}
+        title={sendDisabled ? sendDisabledHint : undefined}
+      />
     </div>
   </div>
 );

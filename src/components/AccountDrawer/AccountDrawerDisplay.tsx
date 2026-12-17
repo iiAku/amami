@@ -38,7 +38,11 @@ import {
   NATIVE_MULTISIG_SIGN_REQUEST_HINT,
   getLocalNativeMultisigSigners,
 } from "../SendFlow/Multisig/Wizard/nativeMultisigSigners";
-import { useNativeMultisigRevealGuard } from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { TezRecapDisplay } from "../TezRecapDisplay";
 import {
   readCachedAccountAmounts,
@@ -111,6 +115,7 @@ export const AccountDrawerDisplay = ({
     account,
     implicitAccounts
   ).at(0);
+  const nativeNeedsProof = useNativeMultisigNeedsProof(account);
   const { openWith } = useDynamicModalActions();
   const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
   const openBuyTez = useOpenBuyTez();
@@ -188,6 +193,8 @@ export const AccountDrawerDisplay = ({
 
       <div className="mbs-6 flex items-center gap-1 inline-full">
         <ActionButton
+          disabled={nativeNeedsProof}
+          hint={NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
           icon={<OutgoingArrow className="block-5 inline-5" stroke="currentColor" />}
           label="Send"
           onClick={() => void runNativeMultisigAction(account, onSend)}
@@ -205,6 +212,8 @@ export const AccountDrawerDisplay = ({
           />
         )}
         <ActionButton
+          disabled={nativeNeedsProof}
+          hint={NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
           icon={<BakerIcon className="block-5 inline-5" stroke="currentColor" />}
           label="Delegate"
           onClick={() =>
@@ -240,6 +249,14 @@ export const AccountDrawerDisplay = ({
           data-testid="native-multisig-sign-request-hint"
         >
           {NATIVE_MULTISIG_SIGN_REQUEST_HINT}
+        </p>
+      )}
+      {nativeNeedsProof && (
+        <p
+          className="mbs-2 text-xs text-orange-light"
+          data-testid="native-multisig-setup-blocked-hint"
+        >
+          {NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
         </p>
       )}
       {isMultisig && (

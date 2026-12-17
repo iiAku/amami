@@ -7,17 +7,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../../hooks/useToast";
 import { NativeMultisigSetupWizardModal } from "./Wizard/NativeMultisigSetupWizardModal";
 
+export const NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT =
+  "Complete the multisig setup before sending operations.";
+
 const getRevealedQueryKey = (
   network: { name: string; rpcUrl: string },
   pkh: string
 ) => ["nativeMultisigRevealed", network.name, network.rpcUrl, pkh] as const;
 
-export const useNativeMultisigNeedsProof = (account: Account) => {
+export const useNativeMultisigNeedsProof = (account?: Account) => {
   const network = useSelectedNetwork();
-  const missingLocalProof = isNativeMultisigAccount(account) && !account.proof;
+  const pkh = account?.address.pkh ?? "";
+  const missingLocalProof = !!account && isNativeMultisigAccount(account) && !account.proof;
   const query = useQuery({
-    queryKey: getRevealedQueryKey(network, account.address.pkh),
-    queryFn: () => isAccountRevealedOnChain(account.address.pkh, network),
+    queryKey: getRevealedQueryKey(network, pkh),
+    queryFn: () => isAccountRevealedOnChain(pkh, network),
     enabled: missingLocalProof,
     staleTime: 60_000,
     retry: false,
@@ -51,7 +55,7 @@ export const useNativeMultisigRevealGuard = () => {
 
     toast({
       title: "Reveal required",
-      description: "Complete the multisig setup before sending operations.",
+      description: NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
       status: "info",
     });
     await openWith(

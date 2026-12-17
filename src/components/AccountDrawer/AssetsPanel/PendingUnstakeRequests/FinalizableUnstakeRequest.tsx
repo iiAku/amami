@@ -9,7 +9,11 @@ import {
 import { prettyTezAmount } from "@amami/tezos";
 
 import { SignPage } from "../../../SendFlow/FinalizeUnstake/SignPage";
-import { useNativeMultisigRevealGuard } from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
 
 /**
  * Component that displays a consolidated finalizable unstake request for an account
@@ -25,6 +29,7 @@ export const FinalizableUnstakeRequest = ({
 }: { account: ImplicitAccount } & ComponentProps<"div">) => {
   const { openWith } = useDynamicModalActions();
   const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
+  const nativeNeedsProof = useNativeMultisigNeedsProof(account);
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
   const network = useSelectedNetwork();
   const totalFinalizableAmount = useAccountTotalFinalizableUnstakeAmount(account.address.pkh);
@@ -62,7 +67,13 @@ export const FinalizableUnstakeRequest = ({
         </span>
         <span className="text-xs text-green">Ready to be finalized</span>
       </div>
-      <Button loading={isLoading} onClick={() => void onFinalize()} size="sm">
+      <Button
+        disabled={nativeNeedsProof}
+        loading={isLoading}
+        onClick={() => void onFinalize()}
+        size="sm"
+        title={nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined}
+      >
         Finalize
       </Button>
     </div>

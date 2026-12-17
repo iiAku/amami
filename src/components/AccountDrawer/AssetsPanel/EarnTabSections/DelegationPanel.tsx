@@ -8,7 +8,11 @@ import { DetailRow } from "../../../DetailRow";
 import { ExternalLink } from "../../../ExternalLink";
 import { RoundStatusDot } from "../../../RoundStatusDot";
 import { NoticeModal as DelegateNoticeModal } from "../../../SendFlow/Delegation/NoticeModal";
-import { useNativeMultisigRevealGuard } from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
+import {
+  NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT,
+  useNativeMultisigNeedsProof,
+  useNativeMultisigRevealGuard,
+} from "../../../SendFlow/Multisig/useNativeMultisigRevealGuard";
 import { FormPage as UndelegationFormPage } from "../../../SendFlow/Undelegation/FormPage";
 
 /**
@@ -18,6 +22,7 @@ import { FormPage as UndelegationFormPage } from "../../../SendFlow/Undelegation
 export const DelegationPanel = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalActions();
   const { run: runNativeMultisigAction } = useNativeMultisigRevealGuard();
+  const nativeNeedsProof = useNativeMultisigNeedsProof(account);
   const network = useSelectedNetwork();
   const pkh = account.address.pkh;
   const delegate = useAccountDelegate(pkh);
@@ -57,6 +62,7 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
             <Button
               className="flex-1"
               data-testid="end-delegation-button"
+              disabled={nativeNeedsProof}
               onClick={() =>
                 void runNativeMultisigAction(account, () =>
                   openWith(
@@ -67,6 +73,7 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
                   )
                 )
               }
+              title={nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined}
               variant="secondary"
             >
               End Delegation
@@ -74,11 +81,13 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
             <Button
               className="flex-1"
               data-testid="change-delegation-button"
+              disabled={nativeNeedsProof}
               onClick={() =>
                 void runNativeMultisigAction(account, () =>
                   openWith(<DelegateNoticeModal account={account} />)
                 )
               }
+              title={nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined}
             >
               <p className="inline text-sm">Change Baker</p>
               <PenIcon className="stroke-inherit block-3.5 inline-3.5" />
@@ -87,16 +96,26 @@ export const DelegationPanel = ({ account }: { account: Account }) => {
         ) : (
           <Button
             className="flex-1"
+            disabled={nativeNeedsProof}
             onClick={() =>
               void runNativeMultisigAction(account, () =>
                 openWith(<DelegateNoticeModal account={account} />)
               )
             }
+            title={nativeNeedsProof ? NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT : undefined}
           >
             Delegate
           </Button>
         )}
       </div>
+      {nativeNeedsProof && (
+        <p
+          className="mbs-2 text-xs text-orange-light"
+          data-testid="native-multisig-delegation-blocked-hint"
+        >
+          {NATIVE_MULTISIG_OPERATIONS_BLOCKED_HINT}
+        </p>
+      )}
     </div>
   );
 };
