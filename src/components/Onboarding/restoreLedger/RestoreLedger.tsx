@@ -1,6 +1,12 @@
 import { withTimeout } from "@amami/core";
 import { useAsyncActionHandler, useRestoreLedger } from "@amami/state";
-import { getLedgerPublicKeyPair, makeDerivationPath, parseImplicitPkh } from "@amami/tezos";
+import {
+  assertPkhMatchesCurve,
+  assertPublicKeyMatchesPkh,
+  getLedgerPublicKeyPair,
+  makeDerivationPath,
+  parseImplicitPkh,
+} from "@amami/tezos";
 import { Button, List } from "@amami/components";
 
 import { USBIcon } from "../../../assets/icons";
@@ -53,6 +59,8 @@ export const RestoreLedger = ({
             : account.derivationPath!;
           const curve = account.curve;
           const { pk, pkh } = await getLedgerPublicKeyPair(derivationPath, curve);
+          assertPkhMatchesCurve(pkh, curve);
+          assertPublicKeyMatchesPkh(pk, pkh);
           restoreLedger({
             type: "ledger",
             derivationPath,

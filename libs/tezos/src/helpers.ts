@@ -6,6 +6,7 @@ import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
 import { Parser } from "@taquito/michel-codec";
 import { type Curves, InMemorySigner } from "@taquito/signer";
 import { TezosToolkit } from "@taquito/taquito";
+import { PrefixV2, getPkhfromPk } from "@taquito/utils";
 
 import { FakeSigner } from "./fakeSigner";
 import {
@@ -48,6 +49,31 @@ export const generateHash = (): string => {
 
 export const SUPPORTED_CURVES = ["ed25519", "secp256k1", "p256"] as const;
 export type SupportedCurve = (typeof SUPPORTED_CURVES)[number];
+
+const CURVE_PKH_PREFIXES: Record<SupportedCurve, string> = {
+  ed25519: PrefixV2.Ed25519PublicKeyHash,
+  secp256k1: PrefixV2.Secp256k1PublicKeyHash,
+  p256: PrefixV2.P256PublicKeyHash,
+};
+
+export const assertPkhMatchesCurve = (pkh: RawPkh, curve: SupportedCurve) => {
+  if (!pkh.startsWith(CURVE_PKH_PREFIXES[curve])) {
+    throw new CustomError(`The account address does not match the ${curve} curve.`);
+  }
+};
+
+export const assertPublicKeyMatchesPkh = (pk: string, pkh: RawPkh) => {
+  let derivedPkh: string;
+  try {
+    derivedPkh = getPkhfromPk(pk);
+  } catch {
+    throw new CustomError("Invalid public key returned by the Ledger device.");
+  }
+
+  if (derivedPkh !== pkh) {
+    throw new CustomError("The public key does not match the account address.");
+  }
+};
 
 export const curveToDerivationType = (curve: Curves): DerivationType => {
   switch (curve) {
@@ -133,18 +159,25 @@ export const getLedgerPublicKeyPair = async (
   derivationPath: string,
   curve: Curves
 ): Promise<PublicKeyPair> => {
+  // Ledger's Tezos app requires hardened path components and receives the curve
+  // as the APDU derivation type (P2). Keeping prompt=true makes the device ask
+  // the user to confirm the exported public key.
   const transport = await TransportWebUSB.create();
-  const ledgerSigner = new LedgerSigner(
-    transport,
-    derivationPath,
-    true,
-    curveToDerivationType(curve)
-  );
-  const pk = await ledgerSigner.publicKey();
-  const pkh = await ledgerSigner.publicKeyHash();
-  await transport.close();
 
-  return { pk, pkh };
+  try {
+    const ledgerSigner = new LedgerSigner(
+      transport,
+      derivationPath,
+      true,
+      curveToDerivationType(curve)
+    );
+    const pk = await ledgerSigner.publicKey();
+    const pkh = await ledgerSigner.publicKeyHash();
+
+    return { pk, pkh };
+  } finally {
+    await transport.close();
+  }
 };
 
 export const getIPFSurl = (ipfsPath?: string) =>

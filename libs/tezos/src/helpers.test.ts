@@ -8,6 +8,8 @@ import { isAccountRevealed } from "./fetch";
 import {
   SIGNER_MISMATCH_ERROR,
   assertPkhMatches,
+  assertPkhMatchesCurve,
+  assertPublicKeyMatchesPkh,
   assertSignerPkh,
   curveToDerivationType,
   decryptSecretKey,
@@ -15,6 +17,7 @@ import {
   deriveSecretKey,
   generateHash,
   getIPFSurl,
+  getLedgerPublicKeyPair,
   getPublicKeyPairFromSk,
   isValidMichelson,
   makeSigner,
@@ -236,6 +239,75 @@ describe("helpers", () => {
       );
     }
   );
+
+  describe("Ledger key validation", () => {
+    it.each(["ed25519", "secp256k1", "p256"] as const)(
+      "accepts a matching %s key pair",
+      async curve => {
+        const { pk, pkh } = await derivePublicKeyPair(
+          mnemonic1,
+          getDefaultDerivationPath(0),
+          curve
+        );
+
+        expect(() => assertPkhMatchesCurve(pkh, curve)).not.toThrow();
+        expect(() => assertPublicKeyMatchesPkh(pk, pkh)).not.toThrow();
+      }
+    );
+
+    it("rejects an address from another curve", async () => {
+      const { pkh } = await derivePublicKeyPair(
+        mnemonic1,
+        getDefaultDerivationPath(0),
+        "ed25519"
+      );
+
+      expect(() => assertPkhMatchesCurve(pkh, "secp256k1")).toThrow(
+        "The account address does not match the secp256k1 curve."
+      );
+    });
+
+    it("rejects a public key that does not match the address", async () => {
+      const { pk } = await derivePublicKeyPair(
+        mnemonic1,
+        getDefaultDerivationPath(0),
+        "ed25519"
+      );
+      const { pkh } = await derivePublicKeyPair(
+        mnemonic1,
+        getDefaultDerivationPath(1),
+        "ed25519"
+      );
+
+      expect(() => assertPublicKeyMatchesPkh(pk, pkh)).toThrow(
+        "The public key does not match the account address."
+      );
+    });
+
+    it("rejects an invalid public key", () => {
+      expect(() => assertPublicKeyMatchesPkh("not-a-public-key", "tz1abc")).toThrow(
+        "Invalid public key returned by the Ledger device."
+      );
+    });
+
+    it("closes the transport when Ledger public key retrieval fails", async () => {
+      const transport = {
+        close: vi.fn(),
+        send: vi.fn().mockRejectedValue(new Error("ledger failed")),
+        setScrambleKey: vi.fn(),
+      };
+      const createSpy = vi
+        .spyOn(TransportWebUSB, "create")
+        .mockResolvedValue(transport as never);
+
+      await expect(
+        getLedgerPublicKeyPair("44'/1729'/0'/0'", "secp256k1")
+      ).rejects.toThrow();
+
+      expect(transport.close).toHaveBeenCalledTimes(1);
+      createSpy.mockRestore();
+    });
+  });
 
   describe("getIPFSurl", () => {
     it("returns nothing if no URI is provided", () => {
