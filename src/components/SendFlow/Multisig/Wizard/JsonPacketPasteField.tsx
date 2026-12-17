@@ -5,6 +5,14 @@ import { useState } from "react";
 import { FormErrorMessage } from "../../../FormErrorMessage";
 import { FormLabel } from "../../../FormLabel";
 
+export type JsonPacketPasteAction = {
+  label: string;
+  onClick: () => void;
+  testId: string;
+  disabled?: boolean;
+  loading?: boolean;
+};
+
 export const JsonPacketPasteField = ({
   label,
   value,
@@ -13,6 +21,7 @@ export const JsonPacketPasteField = ({
   testId,
   placeholder,
   pasteLabel = "Paste",
+  action,
 }: {
   label: string;
   value: string;
@@ -21,6 +30,7 @@ export const JsonPacketPasteField = ({
   testId: string;
   placeholder: string;
   pasteLabel?: string;
+  action?: JsonPacketPasteAction;
 }) => {
   const [pasteError, setPasteError] = useState<string>();
 
@@ -43,28 +53,42 @@ export const JsonPacketPasteField = ({
   return (
     <Field.Root invalid={!!displayedError}>
       <FormLabel size="sm">{label}</FormLabel>
-      <div className="flex items-start gap-2">
-        <Textarea
-          aria-label={label}
-          className="font-mono text-xs min-block-32"
-          data-testid={testId}
-          onChange={event => {
-            setPasteError(undefined);
-            onChange(event.target.value);
-          }}
-          placeholder={placeholder}
-          value={value}
-        />
+      <Textarea
+        aria-label={label}
+        className="font-mono text-xs min-block-32"
+        data-testid={testId}
+        onChange={event => {
+          setPasteError(undefined);
+          onChange(event.target.value);
+        }}
+        placeholder={placeholder}
+        value={value}
+      />
+      <div className="mbs-2 flex gap-2 inline-full">
         <Button
-          className="shrink-0"
+          className="flex-1 min-inline-0"
           data-testid={`${testId}-paste`}
           onClick={() => void paste()}
-          size="sm"
+          size="md"
           type="button"
           variant="secondary"
         >
           {pasteLabel}
         </Button>
+        {action && (
+          <Button
+            className="flex-1 min-inline-0"
+            data-testid={action.testId}
+            disabled={action.disabled}
+            loading={action.loading}
+            onClick={action.onClick}
+            size="md"
+            type="button"
+            variant="secondary"
+          >
+            {action.label}
+          </Button>
+        )}
       </div>
       {displayedError && (
         <FormErrorMessage data-testid={`${testId}-error`}>

@@ -227,6 +227,12 @@ describe("<NativeMultisigRequestWizardModal /> coordinator", () => {
     expect(await screen.findByTestId("native-multisig-request-wizard")).toBeInTheDocument();
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Coordinator");
     expect(screen.getByTestId("wizard-step-0")).toHaveTextContent("✓");
+    expect(screen.getByTestId("wizard-top-section")).toHaveTextContent(
+      "Send this JSON to every participant. Each participant returns a signature share JSON."
+    );
+    expect(screen.getByTestId("wizard-scroll-body")).not.toHaveTextContent(
+      "Each participant returns a signature share JSON."
+    );
 
     const requestValue = screen.getByTestId("native-request-json-value");
     const requestText = (requestValue as HTMLTextAreaElement).value;

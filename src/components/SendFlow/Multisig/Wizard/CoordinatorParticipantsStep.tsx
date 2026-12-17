@@ -4,7 +4,6 @@ import {
   type NativeMultisigParticipantPacket,
 } from "@amami/core";
 import {
-  Button,
   Checkbox,
   Field,
 } from "@amami/components";
@@ -90,6 +89,12 @@ export const CoordinatorParticipantsStep = ({
     <div className="mbs-6">
       <p className="mbe-2 text-sm font-semibold text-gray-200">External participants</p>
       <JsonPacketPasteField
+        action={{
+          label: "Add participant",
+          onClick: addExternalParticipant,
+          testId: "add-participant-button",
+          disabled: !participantInput.parsed,
+        }}
         error={participantInputError ?? participantInput.error}
         label="Participant package JSON"
         onChange={changeParticipantPackage}
@@ -97,17 +102,6 @@ export const CoordinatorParticipantsStep = ({
         testId="participant-package-json"
         value={participantInput.raw}
       />
-      <Button
-        className="mbs-2 inline-full"
-        data-testid="add-participant-button"
-        disabled={!participantInput.parsed}
-        onClick={addExternalParticipant}
-        size="md"
-        type="button"
-        variant="secondary"
-      >
-        Add participant
-      </Button>
     </div>
 
     <div className="mbs-6">

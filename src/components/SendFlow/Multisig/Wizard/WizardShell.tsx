@@ -33,10 +33,10 @@ export const WizardShell = ({
       data-testid={testId}
     >
       <form
-        className="flex flex-1 flex-col min-block-0"
+        className="flex flex-1 flex-col inline-full min-block-0"
         onSubmit={event => event.preventDefault()}
       >
-        <div className="shrink-0">
+        <div className="shrink-0 inline-full" data-testid="wizard-top-section">
           <FlowPageHeading
             icon={<KeyIcon className="block-6 inline-6" />}
             network={network}
@@ -60,9 +60,10 @@ export const WizardShell = ({
           </div>
           <Stepper className="mbs-4" currentStep={currentStep} steps={steps} />
         </div>
-        <Dialog.Body className="
-          flex-1 overflow-x-hidden overflow-y-auto pe-2 min-block-0
-        ">
+        <Dialog.Body
+          className="flex-1 overflow-x-hidden overflow-y-auto pe-2 min-block-0"
+          data-testid="wizard-scroll-body"
+        >
           {children}
         </Dialog.Body>
         {footer && <Dialog.Footer className="shrink-0">{footer}</Dialog.Footer>}

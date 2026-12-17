@@ -15,17 +15,21 @@ export const Stepper = ({
 }: StepperProps) => (
   <ol
     aria-label="Wizard progress"
-    className={cn("flex items-start gap-1 overflow-x-auto", className)}
+    className={cn("flex items-start gap-1 overflow-x-auto inline-full", className)}
     data-testid={testId}
   >
     {steps.map((label, index) => {
       const isCompleted = index < currentStep;
       const isCurrent = index === currentStep;
+      const isLast = index === steps.length - 1;
 
       return (
         <li
           aria-current={isCurrent ? "step" : undefined}
-          className="flex flex-1 items-start gap-1 min-inline-0"
+          className={cn(
+            "flex items-start gap-1 min-inline-0",
+            isLast ? "shrink-0" : "flex-1"
+          )}
           data-testid={`wizard-step-${index}`}
           key={label}
         >
@@ -54,7 +58,7 @@ export const Stepper = ({
               {label}
             </span>
           </div>
-          {index < steps.length - 1 && (
+          {!isLast && (
             <span
               aria-hidden="true"
               className={cn(

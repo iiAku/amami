@@ -3,7 +3,6 @@ import { Button, Dialog } from "@amami/components";
 
 import { KeyIcon } from "../../../../assets/icons";
 import { FlowPageHeading } from "../../FormPageHeader";
-import { EnterPassword } from "../../../Onboarding/masterPassword/password/EnterPassword";
 import { CoordinatorInviteStep } from "./CoordinatorInviteStep";
 import { CoordinatorParticipantsStep } from "./CoordinatorParticipantsStep";
 import { CoordinatorProofFragmentsStep } from "./CoordinatorProofFragmentsStep";
@@ -17,6 +16,7 @@ import {
   ParticipantShareAccountStep,
 } from "./ParticipantShareAccountStep";
 import { useNativeMultisigSetupWizard } from "./useNativeMultisigSetupWizard";
+import { WizardPasswordPrompt } from "./WizardPasswordPrompt";
 import { WizardShell } from "./WizardShell";
 
 const TITLES = {
@@ -57,15 +57,10 @@ export const NativeMultisigSetupWizardModal = ({
 
   if (passwordAction) {
     return (
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <Dialog.CloseTrigger aria-label="Close" />
-          <EnterPassword
-            isLoading={isLoading}
-            onSubmit={password => void submitPassword(password)}
-          />
-        </Dialog.Content>
-      </Dialog.Positioner>
+      <WizardPasswordPrompt
+        isLoading={isLoading}
+        onSubmit={password => void submitPassword(password)}
+      />
     );
   }
 

@@ -1,11 +1,10 @@
 import { type RawPkh } from "@amami/tezos";
-import { Dialog } from "@amami/components";
 
-import { EnterPassword } from "../../../Onboarding/masterPassword/password/EnterPassword";
 import { ParticipantRequestPasteStep } from "./ParticipantRequestPasteStep";
 import { ParticipantRequestReviewStep } from "./ParticipantRequestReviewStep";
 import { ParticipantRequestShareStep } from "./ParticipantRequestShareStep";
 import { useParticipantRequestWizard } from "./useParticipantRequestWizard";
+import { WizardPasswordPrompt } from "./WizardPasswordPrompt";
 import { WizardShell } from "./WizardShell";
 
 const STEPS = ["Request", "Review", "Signature"];
@@ -20,15 +19,10 @@ export const ParticipantRequestWizard = ({
 
   if (passwordOpen) {
     return (
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <Dialog.CloseTrigger aria-label="Close" />
-          <EnterPassword
-            isLoading={isLoading}
-            onSubmit={password => void submitPassword(password)}
-          />
-        </Dialog.Content>
-      </Dialog.Positioner>
+      <WizardPasswordPrompt
+        isLoading={isLoading}
+        onSubmit={password => void submitPassword(password)}
+      />
     );
   }
 

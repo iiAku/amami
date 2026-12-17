@@ -88,6 +88,12 @@ export const CoordinatorProofFragmentsStep = ({
         External participant proof fragments
       </p>
       <JsonPacketPasteField
+        action={{
+          label: "Add fragment",
+          onClick: addCoordinatorFragment,
+          testId: "add-proof-fragment-button",
+          disabled: !fragmentInput.parsed,
+        }}
         error={fragmentError ?? fragmentInput.error}
         label="Proof fragment JSON"
         onChange={changeCoordinatorFragment}
@@ -95,17 +101,6 @@ export const CoordinatorProofFragmentsStep = ({
         testId="proof-fragment-json"
         value={fragmentInput.raw}
       />
-      <Button
-        className="mbs-2 inline-full"
-        data-testid="add-proof-fragment-button"
-        disabled={!fragmentInput.parsed}
-        onClick={addCoordinatorFragment}
-        size="md"
-        type="button"
-        variant="secondary"
-      >
-        Add fragment
-      </Button>
     </div>
 
     <Button

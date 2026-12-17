@@ -371,11 +371,15 @@ const DialogPositioner = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"di
   }
 );
 
-const DialogContent = forwardRef<HTMLDivElement, ComponentPropsWithoutRef<"div">>(
-  function DialogContent({ className, ...props }, ref) {
+type DialogContentProps = ComponentPropsWithoutRef<"div"> & {
+  size?: DialogSize;
+};
+
+const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
+  function DialogContent({ className, size: sizeOverride, ...props }, ref) {
     const dialogContext = useContext(DialogContext);
     const isClosing = dialogContext?.isClosing ?? false;
-    const size = dialogContext?.size ?? "md";
+    const size = sizeOverride ?? dialogContext?.size ?? "md";
     const contentRef = useRef<HTMLDivElement>(null);
     const setContentRef = useCallback(
       (node: HTMLDivElement | null) => {

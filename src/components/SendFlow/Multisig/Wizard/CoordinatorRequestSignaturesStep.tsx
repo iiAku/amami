@@ -179,6 +179,13 @@ export const CoordinatorRequestSignaturesStep = ({
         External participant signature shares
       </p>
       <JsonPacketPasteField
+        action={{
+          label: "Add signature share",
+          onClick: addExternalShare,
+          testId: "add-signature-share-button",
+          disabled: !shareInput.parsed || isExpired || isLoading,
+          loading: isLoading,
+        }}
         error={shareError ?? shareInput.error}
         label="Signature share JSON"
         onChange={changeShareInput}
@@ -186,18 +193,6 @@ export const CoordinatorRequestSignaturesStep = ({
         testId="signature-share-json"
         value={shareInput.raw}
       />
-      <Button
-        className="mbs-2 inline-full"
-        data-testid="add-signature-share-button"
-        disabled={!shareInput.parsed || isExpired || isLoading}
-        loading={isLoading}
-        onClick={addExternalShare}
-        size="md"
-        type="button"
-        variant="secondary"
-      >
-        Add signature share
-      </Button>
     </div>
 
     <Button

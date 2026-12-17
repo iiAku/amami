@@ -27,9 +27,6 @@ export const CoordinatorRequestShareStep = ({
   onNext: () => void;
 }) => (
   <>
-    <p className="mbe-4 text-sm text-gray-400">
-      Send this JSON to every participant. Each participant returns a signature share JSON.
-    </p>
     <AddressField address={account.address} label="Multisig" pkhVisibleChars={10} />
     <div className="mbs-4">
       <p className="mbe-1 font-mono text-xs text-gray-400">Request ID</p>

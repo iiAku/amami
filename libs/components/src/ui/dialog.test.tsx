@@ -70,6 +70,26 @@ describe("Dialog", () => {
     expect(dialog).toHaveClass("max-inline-[calc(100dvw-2rem)]");
   });
 
+  it("lets content override the root dialog size", () => {
+    render(
+      <Dialog.Root open size="lg">
+        <Portal>
+          <Dialog.Positioner>
+            <Dialog.Content data-testid="md-dialog-content" size="md">
+              dialog content
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
+    );
+
+    const content = screen.getByTestId("md-dialog-content");
+
+    expect(content).toHaveAttribute("data-size", "md");
+    expect(content).toHaveClass("max-inline-160");
+    expect(content).not.toHaveClass("max-inline-208");
+  });
+
   it("closes when clicking outside its content", () => {
     const onOpenChange = vi.fn();
     renderDialog(onOpenChange);

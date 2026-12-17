@@ -1,10 +1,10 @@
 import { type NativeMultisigAccount } from "@amami/core";
 import { Dialog } from "@amami/components";
 
-import { EnterPassword } from "../../../Onboarding/masterPassword/password/EnterPassword";
 import { CoordinatorRequestShareStep } from "./CoordinatorRequestShareStep";
 import { CoordinatorRequestSignaturesStep } from "./CoordinatorRequestSignaturesStep";
 import { useCoordinatorRequestWizard } from "./useCoordinatorRequestWizard";
+import { WizardPasswordPrompt } from "./WizardPasswordPrompt";
 import { WizardShell } from "./WizardShell";
 
 const STEPS = ["Review", "Share", "Signatures", "Send"];
@@ -43,15 +43,10 @@ export const CoordinatorRequestWizard = ({
 
   if (passwordOpen) {
     return (
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <Dialog.CloseTrigger aria-label="Close" />
-          <EnterPassword
-            isLoading={isLoading}
-            onSubmit={password => void submitPassword(password)}
-          />
-        </Dialog.Content>
-      </Dialog.Positioner>
+      <WizardPasswordPrompt
+        isLoading={isLoading}
+        onSubmit={password => void submitPassword(password)}
+      />
     );
   }
 
@@ -63,7 +58,7 @@ export const CoordinatorRequestWizard = ({
       steps={STEPS}
       subtitle={
         step === 1
-          ? "Send this JSON to every participant to collect signature shares."
+          ? "Send this JSON to every participant. Each participant returns a signature share JSON."
           : "Sign with local participants or paste external signature shares."
       }
       testId="native-multisig-request-wizard"
