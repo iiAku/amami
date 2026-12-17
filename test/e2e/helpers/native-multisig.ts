@@ -204,8 +204,8 @@ export const openPublicInfo = async (page: Page, account: NamedAccount) => {
 
 export const openRevealProofModal = async (page: Page, account: NamedAccount) => {
   const drawer = await openAccountDrawer(page, account);
-  await drawer.getByTestId("account-card-pending-tab").click();
-  await drawer.getByTestId("collect-native-proof-button").click();
+  await drawer.getByTestId("popover-cta").click();
+  await page.getByTestId("popover-collect-reveal-proof").click();
   await expect(page.getByRole("button", { name: "Save reveal proof" })).toBeVisible();
 };
 
@@ -227,7 +227,7 @@ export const pasteExternalRevealProof = async (
   fragment: string
 ) => {
   await page.getByTestId(`proof-fragment-${pkh}`).fill(fragment);
-  await expect(page.getByTestId(`proof-fragment-${pkh}`)).toBeHidden();
+  await expect(page.getByTestId(`proof-fragment-${pkh}`)).toHaveValue(fragment);
 };
 
 export const saveRevealProof = async (page: Page) => {
@@ -320,6 +320,9 @@ export const signSigningRequestAsExternal = async (
   await page.getByText("Sign operation request", { exact: true }).click();
   await page.getByTestId("signing-request").fill(requestJson);
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("signing-request-review")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("decoded-signing-operations")).toBeVisible();
+  await page.getByTestId("review-signing-request-submit").click();
   await page.getByTestId("password").fill(PASSWORD);
   await page.getByRole("button", { name: "Submit" }).click();
   const shareField = page.getByTestId("generated-signature-share");
