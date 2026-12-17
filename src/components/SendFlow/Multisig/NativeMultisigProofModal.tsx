@@ -1,90 +1,29 @@
-import {
-  type NativeMultisigAccount,
-  aggregateNativeMultisigProof,
-  createNativeMultisigProofRequest,
-} from "@amami/core";
-import {
-  multisigsActions,
-  useAppDispatch,
-  useAsyncActionHandler,
-  useGetImplicitAccountSafe,
-  useGetSecretKey,
-  useSelectedNetwork,
-} from "@amami/state";
-import { type RawPkh, proveBlsPossession } from "@amami/tezos";
-import { Button, Dialog, Input, useDynamicModalActions } from "@amami/components";
-import { CustomError } from "@amami/utils";
+import { type NativeMultisigAccount } from "@amami/core";
+import { Button, Dialog } from "@amami/components";
 
-import { useState } from "react";
-
-import { CheckmarkIcon } from "../../../assets/icons";
-import { MultisigParticipantRow } from "../../AccountDrawer/AssetsPanel/MultisigPendingOperations/MultisigParticipantRow";
+import { NativeMultisigProofFragmentRow } from "./NativeMultisigProofFragmentRow";
+import { useNativeMultisigProof } from "./useNativeMultisigProof";
 import { EnterPassword } from "../../Onboarding/masterPassword/password/EnterPassword";
-import { useToast } from "../../../hooks/useToast";
 import { AddressField } from "../AddressField";
 import { SignPageHeader } from "../SignPageHeader";
 
 export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigAccount }) => {
-  const [fragments, setFragments] = useState<Partial<Record<RawPkh, string>>>({});
-  const [passwordFor, setPasswordFor] = useState<RawPkh | undefined>();
-  const dispatch = useAppDispatch();
-  const getImplicitAccount = useGetImplicitAccountSafe();
-  const getSecretKey = useGetSecretKey();
-  const network = useSelectedNetwork();
-  const { close } = useDynamicModalActions();
-  const toast = useToast();
-  const { isLoading, handleAsyncAction } = useAsyncActionHandler();
-
-  const isOwnedBlsAccount = (pkh: RawPkh) => {
-    const owned = getImplicitAccount(pkh);
-    return owned?.type === "secret_key" && owned.curve === "bls" ? owned : undefined;
-  };
-  const hasExternalParticipants = account.signers.some(
-    participant => !isOwnedBlsAccount(participant.pkh)
-  );
-
-  const generateFragment = (pkh: RawPkh, password: string) =>
-    handleAsyncAction(async () => {
-      const owned = isOwnedBlsAccount(pkh);
-      if (!owned) {
-        throw new CustomError("This participant is not stored in this wallet");
-      }
-      const secretKey = await getSecretKey(owned, password);
-      const fragment = await proveBlsPossession(secretKey, account.publicKey);
-      setFragments(previous => ({ ...previous, [pkh]: fragment }));
-      setPasswordFor(undefined);
-    });
-
-  const copyFragment = (fragment: string) =>
-    handleAsyncAction(async () => {
-      await navigator.clipboard.writeText(fragment);
-      toast({ description: "Proof fragment copied to clipboard.", status: "success" });
-    });
-
-  const copyRequest = () =>
-    handleAsyncAction(async () => {
-      const request = createNativeMultisigProofRequest(account, network.name);
-      await navigator.clipboard.writeText(JSON.stringify(request, null, 2));
-      toast({ description: "Reveal proof request copied to clipboard.", status: "success" });
-    });
-
-  const aggregateProof = () =>
-    handleAsyncAction(async () => {
-      const proofs = account.signers.map(signer => fragments[signer.pkh]?.trim());
-      if (proofs.some(proof => !proof)) {
-        throw new CustomError("All participants must provide their proof fragment");
-      }
-      const proof = await aggregateNativeMultisigProof(
-        account,
-        proofs as string[],
-        network
-      );
-      dispatch(multisigsActions.setNativeMultisigProof({ pkh: account.address.pkh, proof }));
-      toast({ description: "Reveal proof saved. The multisig can now send operations.", status: "success" });
-      close();
-    });
-
-  const allFragmentsReady = account.signers.every(signer => !!fragments[signer.pkh]?.trim());
+  const {
+    fragments,
+    setFragments,
+    passwordFor,
+    setPasswordFor,
+    network,
+    isLoading,
+    isOwnedBlsAccount,
+    hasExternalParticipants,
+    isFragmentValid,
+    generateFragment,
+    copyFragment,
+    copyRequest,
+    aggregateProof,
+    allFragmentsReady,
+  } = useNativeMultisigProof(account);
 
   if (passwordFor) {
     return (
@@ -130,56 +69,23 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
 
             <div className="mbs-3 flex flex-col">
               {account.signers.map(participant => {
-                const owned = isOwnedBlsAccount(participant.pkh);
                 const fragment = fragments[participant.pkh] ?? "";
                 return (
-                  <MultisigParticipantRow address={participant} key={participant.pkh}>
-                    {fragment ? (
-                      <div className="flex items-center gap-2">
-                        <div className="
-                          flex items-center gap-1 text-sm text-gray-300
-                        ">
-                          <CheckmarkIcon className="block-4 inline-4" />
-                          Ready
-                        </div>
-                        {owned && (
-                          <Button
-                            data-testid={`copy-fragment-${participant.pkh}`}
-                            onClick={() => void copyFragment(fragment)}
-                            size="sm"
-                            type="button"
-                            variant="tertiary"
-                          >
-                            Copy fragment
-                          </Button>
-                        )}
-                      </div>
-                    ) : owned ? (
-                      <Button
-                        data-testid={`generate-proof-${participant.pkh}`}
-                        onClick={() => setPasswordFor(participant.pkh)}
-                        size="sm"
-                      >
-                        Generate proof
-                      </Button>
-                    ) : (
-                      <Input
-                        aria-label={`Proof fragment for ${participant.pkh}`}
-                        className="max-inline-44"
-                        data-testid={`proof-fragment-${participant.pkh}`}
-                        onChange={event => {
-                          const value = event.target.value;
-                          setFragments(previous => ({
-                            ...previous,
-                            [participant.pkh]: value,
-                          }));
-                        }}
-                        placeholder="BLsig..."
-                        size="sm"
-                        value={fragment}
-                      />
-                    )}
-                  </MultisigParticipantRow>
+                  <NativeMultisigProofFragmentRow
+                    fragment={fragment}
+                    isOwned={!!isOwnedBlsAccount(participant.pkh)}
+                    isValid={isFragmentValid(participant.pkh, fragment)}
+                    key={participant.pkh}
+                    onCopyFragment={value => void copyFragment(value)}
+                    onFragmentChange={value =>
+                      setFragments(previous => ({
+                        ...previous,
+                        [participant.pkh]: value,
+                      }))
+                    }
+                    onGenerateProof={() => setPasswordFor(participant.pkh)}
+                    participant={participant}
+                  />
                 );
               })}
             </div>

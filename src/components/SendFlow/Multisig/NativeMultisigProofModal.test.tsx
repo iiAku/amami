@@ -12,10 +12,17 @@ import {
 import {
   mockBlsAddress,
   mockBlsAddressB,
+  mockBlsAddressC,
   mockBlsProof,
   mockBlsProofB,
+  mockBlsProofC,
+  mockBlsPublicKey,
   mockBlsPublicKeyB,
+  mockBlsPublicKeyC,
   mockBlsSecretKey,
+  mockBlsSecretKeyB,
+  mockBlsSecretKeyC,
+  proveBlsPossession,
 } from "@amami/tezos";
 import { Dialog, Portal } from "@amami/components";
 
@@ -39,10 +46,18 @@ vi.mock("@amami/core", async () => ({
   aggregateNativeMultisigProof: vi.fn(),
 }));
 
+const getNetworkChainIdMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@amami/tezos", async () => ({
+  ...(await vi.importActual("@amami/tezos")),
+  getNetworkChainId: getNetworkChainIdMock,
+}));
+
 let store: AmamiStore;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getNetworkChainIdMock.mockResolvedValue("NetX");
   store = makeStore();
   addTestAccount(
     store,
@@ -85,6 +100,7 @@ describe("<NativeMultisigProofModal />", () => {
         version: 1,
         multisigAddress: account.address.pkh,
         multisigPublicKey: account.publicKey,
+        chainId: "NetX",
         participants: account.signers.map(signer => signer.pkh),
       })
     );
@@ -122,6 +138,34 @@ describe("<NativeMultisigProofModal />", () => {
     expect(
       screen.getByTestId(`generate-proof-${mockBlsAddressB().pkh}`)
     ).toBeInTheDocument();
+  });
+
+  it("keeps the external proof fragment input editable while typing", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      publicKey: mockBlsPublicKeyB,
+    });
+    renderModal(account);
+
+    const input = screen.getByTestId(`proof-fragment-${mockBlsAddressB().pkh}`);
+    await act(() => user.type(input, "BLsigPartial"));
+    expect(input).toBeVisible();
+    expect(input).toHaveValue("BLsigPartial");
+    expect(screen.getByTestId(`proof-fragment-error-${mockBlsAddressB().pkh}`)).toHaveTextContent(
+      "Invalid proof"
+    );
+    expect(screen.queryByText("Ready")).not.toBeInTheDocument();
+
+    await act(() => user.clear(input));
+    expect(input).toHaveValue("");
+    expect(
+      screen.queryByTestId(`proof-fragment-error-${mockBlsAddressB().pkh}`)
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: mockBlsProofB } });
+    expect(input).toHaveValue(mockBlsProofB);
+    expect(screen.getByText("Ready")).toBeInTheDocument();
   });
 
   it("generates owned fragments, imports external ones and saves the aggregate proof", async () => {
@@ -164,6 +208,68 @@ describe("<NativeMultisigProofModal />", () => {
 
     expect(store.getState().multisigs.items[0]).toEqual(
       expect.objectContaining({ proof: mockBlsProof })
+    );
+  });
+
+  it("requires valid fragments from three participants before saving", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      threshold: 3,
+      signers: [
+        { ...mockBlsAddress(), publicKey: mockBlsPublicKey, proof: mockBlsProof },
+        { ...mockBlsAddressB(), publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+        { ...mockBlsAddressC(), publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+      ],
+    });
+    addTestAccount(store, account);
+    vi.mocked(aggregateNativeMultisigProof).mockResolvedValue(mockBlsProof);
+    const fragmentB = await proveBlsPossession(
+      mockBlsSecretKeyB,
+      mockBlsPublicKey
+    );
+    const fragmentC = await proveBlsPossession(
+      mockBlsSecretKeyC,
+      mockBlsPublicKey
+    );
+    renderModal(store.getState().multisigs.items[0] as any);
+
+    await act(() =>
+      user.click(screen.getByTestId(`generate-proof-${mockBlsAddress().pkh}`))
+    );
+    await act(() => user.type(screen.getByTestId("password"), "password"));
+    await act(() => user.tab());
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await act(() => user.click(submit));
+    await screen.findByTestId(`copy-fragment-${mockBlsAddress().pkh}`);
+
+    const save = screen.getByRole("button", { name: "Save reveal proof" });
+    expect(save).toBeDisabled();
+
+    fireEvent.change(
+      screen.getByTestId(`proof-fragment-${mockBlsAddressB().pkh}`),
+      { target: { value: fragmentB } }
+    );
+    expect(save).toBeDisabled();
+
+    fireEvent.change(
+      screen.getByTestId(`proof-fragment-${mockBlsAddressC().pkh}`),
+      { target: { value: fragmentC } }
+    );
+    await waitFor(() => expect(save).toBeEnabled());
+    await act(() => user.click(save));
+
+    await waitFor(() => expect(aggregateNativeMultisigProof).toHaveBeenCalled());
+    const [, proofs] = vi.mocked(aggregateNativeMultisigProof).mock.calls[0];
+    expect(proofs).toHaveLength(3);
+    expect(proofs[0]).toMatch(/^BLsig/);
+    expect(proofs[1]).toBe(fragmentB);
+    expect(proofs[2]).toBe(fragmentC);
+    await waitFor(() =>
+      expect(store.getState().multisigs.items[0]).toEqual(
+        expect.objectContaining({ proof: mockBlsProof })
+      )
     );
   });
 });
