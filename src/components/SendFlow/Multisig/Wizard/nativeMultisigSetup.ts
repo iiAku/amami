@@ -1,8 +1,11 @@
 import {
   type NativeMultisigAccount,
+  type NativeMultisigMultisigDefinition,
   type NativeMultisigSetup,
   type NativeMultisigSetupStage,
 } from "@amami/core";
+import { type Network, aggregateBlsPublicKeys } from "@amami/tezos";
+import { CustomError } from "@amami/utils";
 
 export const COORDINATOR_STEPS = ["Participants", "Review", "Share", "Proofs", "Ready"];
 export const PARTICIPANT_STEPS = ["Account", "Invite", "Fragment", "Complete"];
@@ -84,5 +87,24 @@ export const getNativeMultisigSetupStatusLabel = (
       return "Waiting for final proof";
     case "finish-setup":
       return "Finish setup";
+  }
+};
+
+export const verifyNativeMultisigDefinitionParticipants = async (
+  definition: Pick<
+    NativeMultisigMultisigDefinition,
+    "address" | "publicKey" | "participants"
+  >,
+  network: Network
+): Promise<void> => {
+  const aggregated = await aggregateBlsPublicKeys(
+    definition.participants.map(({ publicKey, proof }) => ({ publicKey, proof })),
+    network
+  );
+  if (
+    aggregated.publicKey !== definition.publicKey ||
+    aggregated.address.pkh !== definition.address
+  ) {
+    throw new CustomError("The multisig key does not match its participants");
   }
 };

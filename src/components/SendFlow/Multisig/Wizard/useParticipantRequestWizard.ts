@@ -26,10 +26,22 @@ import { CustomError } from "@amami/utils";
 import { useState } from "react";
 
 import { useIsExpired } from "../../../../hooks/useIsExpired";
+import { verifyNativeMultisigDefinitionParticipants } from "./nativeMultisigSetup";
 import { useJsonPacketInput } from "./useJsonPacketInput";
 
 const getErrorMessage = (error: unknown) =>
   error instanceof CustomError ? error.message : "Invalid signing request";
+
+const matchesLocalMultisigDefinition = (
+  account: NativeMultisigAccount,
+  request: { multisigPublicKey: string; participants: RawPkh[] }
+) =>
+  account.publicKey === request.multisigPublicKey &&
+  account.threshold === account.signers.length &&
+  account.signers.length === request.participants.length &&
+  account.signers.every(
+    (signer, index) => signer.pkh === request.participants[index]
+  );
 
 export const useParticipantRequestWizard = (preferredPkh?: RawPkh) => {
   const dispatch = useAppDispatch();
@@ -107,6 +119,9 @@ export const useParticipantRequestWizard = (preferredPkh?: RawPkh) => {
       if (decoded.expiresAt <= Date.now()) {
         throw new CustomError("This signing request has expired");
       }
+      if (parsed.ready) {
+        await verifyNativeMultisigDefinitionParticipants(parsed.ready, network);
+      }
       const localAccounts = implicitAccounts.filter(
         account =>
           account.type === "secret_key" &&
@@ -156,6 +171,8 @@ export const useParticipantRequestWizard = (preferredPkh?: RawPkh) => {
         }
       } else if (!existing) {
         throw new CustomError("Add this multisig first with the invite JSON.");
+      } else if (!matchesLocalMultisigDefinition(existing, parsed)) {
+        throw new CustomError("The signing request does not match the local multisig.");
       }
 
       const nextSigner =

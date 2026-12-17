@@ -136,8 +136,7 @@ const isNativeMultisigDecodedOperation = (
 ): content is NativeMultisigDecodedOperation =>
   content.kind === OpKind.TRANSACTION ||
   content.kind === OpKind.DELEGATION ||
-  content.kind === OpKind.REVEAL ||
-  content.kind === OpKind.ORIGINATION;
+  content.kind === OpKind.REVEAL;
 
 export const decodeNativeMultisigSigningRequest = async (
   request: NativeMultisigSigningRequest
@@ -214,10 +213,20 @@ export const injectNativeMultisigProposal = async (
     throw new CustomError("The aggregated signature is not valid for this multisig account");
   }
 
+  const toolkit = new TezosToolkit(network.rpcUrl);
+  if (proposal.chainId) {
+    const chainId = await toolkit.rpc.getChainId();
+    if (chainId !== proposal.chainId) {
+      throw new CustomError(
+        "The network changed after this request was estimated. Please review and sign again."
+      );
+    }
+  }
+
   const signedBytes = encodeBlsSignedOperation(
     proposal.unsignedBytes,
     aggregateSignature
   );
 
-  return new TezosToolkit(network.rpcUrl).rpc.injectOperation(signedBytes);
+  return toolkit.rpc.injectOperation(signedBytes);
 };

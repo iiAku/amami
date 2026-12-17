@@ -13,7 +13,7 @@ import {
   signNativeMultisigProposal,
   verifyNativeMultisigSignatureShare,
 } from "@amami/core";
-import { type RawPkh } from "@amami/tezos";
+import { type RawPkh, getNetworkChainId } from "@amami/tezos";
 import { useDynamicModalActions } from "@amami/components";
 import {
   multisigsActions,
@@ -252,12 +252,29 @@ export const useCoordinatorRequestWizard = ({
       if (!proposal) {
         return;
       }
+      const activeNetwork = findNetwork(proposal.networkName);
+      if (!activeNetwork) {
+        throw new CustomError(
+          "This signing request belongs to a network that is no longer available."
+        );
+      }
+      if (!proposal.chainId) {
+        throw new CustomError("The signing request is missing the network chain ID.");
+      }
+      const currentChainId = await getNetworkChainId(activeNetwork).catch(() => {
+        throw new CustomError("Could not verify the network chain ID");
+      });
+      if (currentChainId !== proposal.chainId) {
+        throw new CustomError(
+          "The network changed after this request was estimated. Please review and sign again."
+        );
+      }
       const estimated = await estimate(
         makeAccountOperations(currentAccount, undefined, proposal.operations),
-        network
+        activeNetwork
       );
       const nextProposal: NativeMultisigPendingOperation =
-        await createNativeMultisigProposal(estimated, network);
+        await createNativeMultisigProposal(estimated, activeNetwork);
       dispatch(
         multisigsActions.removeNativePendingProposal({
           multisigAddress: proposal.multisigAddress,
@@ -285,16 +302,33 @@ export const useCoordinatorRequestWizard = ({
       if (proposal.expiresAt !== undefined && Date.now() > proposal.expiresAt) {
         throw new CustomError("The signing request has expired");
       }
+      const activeNetwork = findNetwork(proposal.networkName);
+      if (!activeNetwork) {
+        throw new CustomError(
+          "This signing request belongs to a network that is no longer available."
+        );
+      }
+      if (!proposal.chainId) {
+        throw new CustomError("The signing request is missing the network chain ID.");
+      }
+      const currentChainId = await getNetworkChainId(activeNetwork).catch(() => {
+        throw new CustomError("Could not verify the network chain ID");
+      });
+      if (currentChainId !== proposal.chainId) {
+        throw new CustomError(
+          "The network changed after this request was estimated. Please review and sign again."
+        );
+      }
       const aggregateSignature = await aggregateNativeMultisigSignature(
         currentAccount,
         proposal,
-        network
+        activeNetwork
       );
       const hash = await injectNativeMultisigProposal(
         currentAccount,
         proposal,
         aggregateSignature,
-        network
+        activeNetwork
       );
       dispatch(
         multisigsActions.removeNativePendingProposal({
@@ -302,7 +336,7 @@ export const useCoordinatorRequestWizard = ({
           id: proposal.id,
         })
       );
-      await openWith(<SuccessStep hash={hash} network={network} />);
+      await openWith(<SuccessStep hash={hash} network={activeNetwork} />);
     });
 
   return {
