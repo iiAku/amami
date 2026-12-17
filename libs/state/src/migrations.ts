@@ -3,7 +3,7 @@ import { SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@amami/tezos"
 import { produce } from "immer";
 import { fromPairs, identity } from "@amami/utils";
 
-export const VERSION = 22;
+export const VERSION = 23;
 
 export const mainStoreMigrations = {
   0: (state: any) =>
@@ -179,6 +179,49 @@ export const mainStoreMigrations = {
         });
       });
     }),
+  // Legacy native signing requests without chain ID or expiry cannot build a
+  // signable packet, and their signature shares predate `requestId`.
+  23: (state: any) =>
+    produce(state, (draft: any) => {
+      draft.multisigs ??= {};
+      draft.multisigs.pendingProposals ??= {};
+
+      Object.entries(draft.multisigs.pendingProposals).forEach(
+        ([address, proposals]: [string, any]) => {
+          if (!Array.isArray(proposals)) {
+            return;
+          }
+          const validProposals = proposals.filter(
+            (proposal: any) =>
+              proposal &&
+              typeof proposal.chainId === "string" &&
+              !!proposal.chainId.trim() &&
+              typeof proposal.expiresAt === "number" &&
+              Number.isFinite(proposal.expiresAt)
+          );
+          validProposals.forEach((proposal: any) => {
+            if (!Array.isArray(proposal.signatureShares)) {
+              return;
+            }
+            proposal.signatureShares = proposal.signatureShares.map((share: any) => {
+              if (
+                share &&
+                typeof share === "object" &&
+                share.requestId === undefined
+              ) {
+                return { ...share, requestId: proposal.id };
+              }
+              return share;
+            });
+          });
+          if (validProposals.length > 0) {
+            draft.multisigs.pendingProposals[address] = validProposals;
+          } else {
+            delete draft.multisigs.pendingProposals[address];
+          }
+        }
+      );
+    }),
 } as any;
 
 export const accountsMigrations = {
@@ -240,4 +283,5 @@ export const accountsMigrations = {
   20: identity,
   21: identity,
   22: identity,
+  23: identity,
 } as any;
