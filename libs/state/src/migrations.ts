@@ -3,7 +3,7 @@ import { SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@amami/tezos"
 import { produce } from "immer";
 import { fromPairs, identity } from "@amami/utils";
 
-export const VERSION = 21;
+export const VERSION = 22;
 
 export const mainStoreMigrations = {
   0: (state: any) =>
@@ -160,6 +160,25 @@ export const mainStoreMigrations = {
       draft.multisigs ??= {};
       draft.multisigs.pendingProposals ??= {};
     }),
+  // Native multisig wizards persist their progress and pending request stage.
+  // Legacy accounts keep deriving their setup status from `proof`, and legacy
+  // proposals resume at the signature collection step.
+  22: (state: any) =>
+    produce(state, (draft: any) => {
+      draft.multisigs ??= {};
+      draft.multisigs.pendingProposals ??= {};
+
+      Object.values(draft.multisigs.pendingProposals).forEach((proposals: any) => {
+        if (!Array.isArray(proposals)) {
+          return;
+        }
+        proposals.forEach((proposal: any) => {
+          if (proposal && proposal.wizardStage === undefined) {
+            proposal.wizardStage = "collect-signatures";
+          }
+        });
+      });
+    }),
 } as any;
 
 export const accountsMigrations = {
@@ -220,4 +239,5 @@ export const accountsMigrations = {
   19: identity,
   20: identity,
   21: identity,
+  22: identity,
 } as any;

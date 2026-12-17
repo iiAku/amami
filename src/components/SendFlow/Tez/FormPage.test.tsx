@@ -264,7 +264,7 @@ describe("<Form />", () => {
       addTestAccount(store, mockMultisigAccount(0));
     });
 
-    it("opens the reveal proof modal instead of estimating for an unrevealed native multisig", async () => {
+    it("opens the setup wizard instead of estimating for an unrevealed native multisig", async () => {
       const user = userEvent.setup();
       const native = mockNativeMultisigAccount(0, { proof: undefined });
       addTestAccount(store, native);
@@ -284,7 +284,7 @@ describe("<Form />", () => {
 
       await act(() => user.click(submitButton));
 
-      expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Reveal Multisig");
+      expect(await screen.findByTestId("native-multisig-setup-wizard")).toBeInTheDocument();
       expect(estimate).not.toHaveBeenCalled();
     });
 

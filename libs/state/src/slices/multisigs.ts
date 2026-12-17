@@ -2,6 +2,9 @@ import {
   type MultisigAccount,
   type NativeMultisigAccount,
   type NativeMultisigPendingOperation,
+  type NativeMultisigProposalStage,
+  type NativeMultisigSetup,
+  type NativeMultisigSetupStage,
   isNativeMultisigAccount,
 } from "@amami/core";
 import {
@@ -57,7 +60,19 @@ export const multisigsSlice = createSlice({
     },
     setNativeMultisigProof: (
       state,
-      { payload: { pkh, proof } }: { payload: { pkh: RawPkh; proof: string } }
+      {
+        payload: {
+          pkh,
+          proof,
+          setup,
+        },
+      }: {
+        payload: {
+          pkh: RawPkh;
+          proof: string;
+          setup?: NativeMultisigSetup | null;
+        };
+      }
     ) => {
       const account = state.items.find(
         (item): item is NativeMultisigAccount =>
@@ -65,6 +80,58 @@ export const multisigsSlice = createSlice({
       );
       if (account) {
         account.proof = proof;
+        delete account.proofFragments;
+        if (setup === null) {
+          delete account.setup;
+        } else if (setup) {
+          account.setup = setup;
+        }
+      }
+    },
+    setNativeMultisigSetup: (
+      state,
+      { payload: { pkh, setup } }: { payload: { pkh: RawPkh; setup: NativeMultisigSetup | null } }
+    ) => {
+      const account = state.items.find(
+        (item): item is NativeMultisigAccount =>
+          isNativeMultisigAccount(item) && item.address.pkh === pkh
+      );
+      if (!account) {
+        return;
+      }
+      if (setup === null) {
+        delete account.setup;
+      } else {
+        account.setup = setup;
+      }
+    },
+    setNativeMultisigStage: (
+      state,
+      { payload: { pkh, stage } }: { payload: { pkh: RawPkh; stage: NativeMultisigSetupStage } }
+    ) => {
+      const account = state.items.find(
+        (item): item is NativeMultisigAccount =>
+          isNativeMultisigAccount(item) && item.address.pkh === pkh
+      );
+      if (account?.setup) {
+        account.setup.stage = stage;
+      }
+    },
+    setNativeMultisigProofFragment: (
+      state,
+      {
+        payload: { pkh, participant, fragment },
+      }: { payload: { pkh: RawPkh; participant: RawPkh; fragment: string } }
+    ) => {
+      const account = state.items.find(
+        (item): item is NativeMultisigAccount =>
+          isNativeMultisigAccount(item) && item.address.pkh === pkh
+      );
+      if (account) {
+        account.proofFragments = {
+          ...account.proofFragments,
+          [participant]: fragment,
+        };
       }
     },
     setMultisigs: (
@@ -120,6 +187,25 @@ export const multisigsSlice = createSlice({
         proposal,
         ...proposals.filter(({ id }) => id !== proposal.id),
       ];
+    },
+    setNativePendingProposalStage: (
+      state,
+      {
+        payload: { multisigAddress, id, wizardStage },
+      }: {
+        payload: {
+          multisigAddress: RawPkh;
+          id: string;
+          wizardStage: NativeMultisigProposalStage;
+        };
+      }
+    ) => {
+      const proposal = state.pendingProposals[multisigAddress]?.find(
+        proposal => proposal.id === id
+      );
+      if (proposal) {
+        proposal.wizardStage = wizardStage;
+      }
     },
     removeNativePendingProposal: (
       state,

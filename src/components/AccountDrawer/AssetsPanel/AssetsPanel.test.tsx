@@ -19,7 +19,7 @@ import {
 } from "@amami/tzkt";
 
 import { AssetsPanel } from "./AssetsPanel";
-import { render, screen, waitFor } from "../../../mocks/testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
 
 vi.mock("@amami/core", async () => ({
   ...(await vi.importActual("@amami/core")),
@@ -105,21 +105,21 @@ describe("<AssetsPanel />", () => {
   });
 
   describe("native multisig account", () => {
-    it("shows the reveal prompt while the multisig is not revealed on chain", async () => {
+    it("shows the setup prompt while the multisig is not revealed on chain", async () => {
       const native = mockNativeMultisigAccount(0, { proof: undefined });
       addTestAccount(store, native);
       isAccountRevealedOnChainMock.mockResolvedValue(false);
 
       render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
 
-      expect(await screen.findByTestId("collect-native-proof-button")).toBeVisible();
+      expect(await screen.findByTestId("continue-native-multisig-setup-button")).toBeVisible();
       expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
         native.address.pkh,
         expect.anything()
       );
     });
 
-    it("hides the reveal prompt when the multisig is already revealed on chain", async () => {
+    it("hides the setup prompt when the multisig is already revealed on chain", async () => {
       const native = mockNativeMultisigAccount(0, { proof: undefined });
       addTestAccount(store, native);
       isAccountRevealedOnChainMock.mockResolvedValue(true);
@@ -127,9 +127,33 @@ describe("<AssetsPanel />", () => {
       render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
 
       await waitFor(() =>
-        expect(screen.queryByTestId("collect-native-proof-button")).not.toBeInTheDocument()
+        expect(screen.queryByTestId("continue-native-multisig-setup-button")).not.toBeInTheDocument()
       );
       expect(screen.getByTestId("account-card-operations-tab-panel")).toBeVisible();
+    });
+
+    it("keeps the setup prompt and resumes the participant wizard for an active setup", async () => {
+      const user = userEvent.setup();
+      const native = mockNativeMultisigAccount(0, {
+        proof: undefined,
+        setup: {
+          role: "participant",
+          stage: "awaiting-ready",
+          networkName: "mainnet",
+          chainId: "NetX",
+        },
+      });
+      addTestAccount(store, native);
+      isAccountRevealedOnChainMock.mockResolvedValue(true);
+
+      render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
+
+      expect(await screen.findByTestId("continue-native-multisig-setup-button")).toBeVisible();
+      expect(screen.getByTestId("native-multisig-prompt-status")).toHaveTextContent(
+        "Waiting for final proof"
+      );
+      await act(() => user.click(screen.getByTestId("continue-native-multisig-setup-button")));
+      expect(await screen.findByTestId("native-ready-input")).toBeInTheDocument();
     });
 
     it("does not query the chain when the local proof exists", async () => {
@@ -139,7 +163,7 @@ describe("<AssetsPanel />", () => {
       render(<AssetsPanel account={native} nfts={[]} tokens={[]} />, { store });
 
       await screen.findByTestId("account-card-operations-tab");
-      expect(screen.queryByTestId("collect-native-proof-button")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("continue-native-multisig-setup-button")).not.toBeInTheDocument();
       expect(isAccountRevealedOnChainMock).not.toHaveBeenCalled();
     });
   });

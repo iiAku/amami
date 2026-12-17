@@ -208,7 +208,7 @@ describe("<AccountDrawerDisplay />", () => {
 
     beforeEach(() => addTestAccount(store, native));
 
-    it("opens the reveal proof modal instead of the Send form when not revealed", async () => {
+    it("opens the setup wizard instead of the Send form when not revealed", async () => {
       const user = userEvent.setup();
       isAccountRevealedOnChainMock.mockResolvedValue(false);
       render(<AccountCard accountPkh={native.address.pkh} />, { store });
@@ -216,7 +216,10 @@ describe("<AccountDrawerDisplay />", () => {
       const sendButton = await screen.findByRole("button", { name: "Send" });
       await act(() => user.click(sendButton));
 
-      expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Reveal Multisig");
+      expect(await screen.findByTestId("native-multisig-setup-wizard")).toBeInTheDocument();
+      expect(screen.getByTestId("native-multisig-wizard-title")).toHaveTextContent(
+        "Collect proof fragments"
+      );
       expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
         native.address.pkh,
         expect.anything()

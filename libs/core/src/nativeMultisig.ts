@@ -4,14 +4,12 @@ import {
   aggregateBlsSignatures,
   encodeBlsSignedOperation,
   generateHash,
-  isValidTz4Pkh,
   signBlsMessage,
   verifyBlsOperationSignature,
 } from "@amami/tezos";
 import { LocalForger } from "@taquito/local-forging";
 import { OpKind, type OperationContents } from "@taquito/rpc";
 import { TezosToolkit } from "@taquito/taquito";
-import { getPkhfromPk } from "@taquito/utils";
 import { CustomError } from "@amami/utils";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
@@ -20,7 +18,6 @@ import {
   type NativeMultisigDecodedOperation,
   type NativeMultisigDecodedSigningRequest,
   type NativeMultisigPendingOperation,
-  type NativeMultisigProofRequest,
   type NativeMultisigSigningRequest,
 } from "./NativeMultisigTypes";
 import { estimateToEstimation } from "./estimateUtils";
@@ -72,17 +69,23 @@ export const createNativeMultisigProposal = async (
   const workflow = toolkit.prepareFor(getIdentity(operations.sender));
   const prepared = await workflow.prepare.batch(operationsToWalletParams(operations) as any);
   const signable = await workflow.toSignable(prepared);
+  const chainId = operations.chainId ?? (await toolkit.rpc.getChainId());
+  const createdAt = Date.now();
 
-  let expiresAt: number | undefined;
+  let expiresAt: number;
   try {
     const constants = await toolkit.rpc.getConstants({ block: "head" });
     const ttl = constants.max_operations_time_to_live;
     const delay = constants.minimal_block_delay;
-    if (ttl !== undefined && delay !== undefined) {
-      expiresAt = Date.now() + Number(delay) * ttl * 1000;
+    if (ttl === undefined || delay === undefined) {
+      throw new Error("Missing TTL constants");
+    }
+    expiresAt = createdAt + Number(delay) * ttl * 1000;
+    if (!Number.isFinite(expiresAt) || expiresAt <= createdAt) {
+      throw new Error("Invalid TTL constants");
     }
   } catch {
-    // Expiry metadata is informative; the node validates the branch on inject.
+    throw new CustomError("Could not determine the signing request expiry from the node");
   }
 
   return {
@@ -97,10 +100,11 @@ export const createNativeMultisigProposal = async (
     branch: prepared.opOb.branch,
     counter: prepared.counter,
     protocol: prepared.opOb.protocol,
-    chainId: operations.chainId,
-    createdAt: Date.now(),
+    chainId,
+    createdAt,
     expiresAt,
     signatureShares: [],
+    wizardStage: "share-request",
   };
 };
 
@@ -127,113 +131,6 @@ export const aggregateNativeMultisigProof = async (
   network: Network
 ): Promise<string> => aggregateBlsProofs(account.publicKey, proofFragments, network);
 
-export const createNativeMultisigProofRequest = (
-  account: NativeMultisigAccount,
-  networkName: string,
-  chainId?: string
-): NativeMultisigProofRequest => ({
-  type: "native-multisig-proof-request",
-  version: 1,
-  multisigAddress: account.address.pkh,
-  multisigPublicKey: account.publicKey,
-  networkName,
-  ...(chainId ? { chainId } : {}),
-  participants: account.signers.map(({ pkh }) => pkh),
-});
-
-const parseJsonObject = (raw: string, errorMessage: string): Record<string, unknown> => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new CustomError(errorMessage);
-  }
-
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new CustomError(errorMessage);
-  }
-
-  return parsed as Record<string, unknown>;
-};
-
-const parseMultisigTarget = (
-  request: Record<string, unknown>,
-  label: string
-): Pick<
-  NativeMultisigProofRequest,
-  "multisigAddress" | "multisigPublicKey" | "networkName" | "participants"
-> => {
-  const { multisigAddress, multisigPublicKey, networkName, participants } = request;
-  if (typeof multisigAddress !== "string" || !isValidTz4Pkh(multisigAddress)) {
-    throw new CustomError(`The ${label} has an invalid multisig address`);
-  }
-  if (typeof multisigPublicKey !== "string" || !multisigPublicKey) {
-    throw new CustomError(`The ${label} has an invalid multisig public key`);
-  }
-
-  let publicKeyAddress: string;
-  try {
-    publicKeyAddress = getPkhfromPk(multisigPublicKey);
-  } catch {
-    throw new CustomError(`The ${label} has an invalid multisig public key`);
-  }
-  if (publicKeyAddress !== multisigAddress) {
-    throw new CustomError(`The ${label} public key does not match the multisig address`);
-  }
-
-  if (typeof networkName !== "string" || !networkName.trim()) {
-    throw new CustomError(`The ${label} has an invalid network`);
-  }
-  if (
-    !Array.isArray(participants) ||
-    participants.length < 2 ||
-    !participants.every(
-      participant => typeof participant === "string" && isValidTz4Pkh(participant)
-    )
-  ) {
-    throw new CustomError(`The ${label} has invalid participants`);
-  }
-  if (new Set(participants).size !== participants.length) {
-    throw new CustomError(`The ${label} has duplicate participants`);
-  }
-
-  return {
-    multisigAddress,
-    multisigPublicKey,
-    networkName,
-    participants: participants as string[],
-  };
-};
-
-const parseOptionalChainId = (
-  chainId: unknown,
-  label: string
-): string | undefined => {
-  if (chainId === undefined) {
-    return undefined;
-  }
-  if (typeof chainId !== "string" || !chainId.trim()) {
-    throw new CustomError(`The ${label} has an invalid chain ID`);
-  }
-  return chainId.trim();
-};
-
-export const parseNativeMultisigProofRequest = (raw: string): NativeMultisigProofRequest => {
-  const request = parseJsonObject(raw, "Paste a valid reveal proof request JSON");
-  if (request.type !== "native-multisig-proof-request" || request.version !== 1) {
-    throw new CustomError("Unsupported reveal proof request");
-  }
-
-  const chainId = parseOptionalChainId(request.chainId, "reveal proof request");
-
-  return {
-    type: "native-multisig-proof-request",
-    version: 1,
-    ...(chainId ? { chainId } : {}),
-    ...parseMultisigTarget(request, "reveal proof request"),
-  };
-};
-
 const isNativeMultisigDecodedOperation = (
   content: OperationContents
 ): content is NativeMultisigDecodedOperation =>
@@ -241,50 +138,6 @@ const isNativeMultisigDecodedOperation = (
   content.kind === OpKind.DELEGATION ||
   content.kind === OpKind.REVEAL ||
   content.kind === OpKind.ORIGINATION;
-
-export const parseNativeMultisigSigningRequest = (
-  raw: string
-): NativeMultisigSigningRequest => {
-  const request = parseJsonObject(raw, "Paste a valid signing request JSON");
-  if (request.type !== "native-multisig-request" || request.version !== 1) {
-    throw new CustomError("Unsupported signing request");
-  }
-
-  const { id, unsignedBytes, watermarkedBytes, chainId, expiresAt } = request;
-  if (typeof id !== "string" || !id.trim()) {
-    throw new CustomError("The signing request has an invalid ID");
-  }
-  if (
-    typeof unsignedBytes !== "string" ||
-    !/^(?:[0-9a-fA-F]{2})+$/.test(unsignedBytes)
-  ) {
-    throw new CustomError("The signing request has invalid unsigned bytes");
-  }
-  if (
-    typeof watermarkedBytes !== "string" ||
-    watermarkedBytes.toLowerCase() !== `03${unsignedBytes.toLowerCase()}`
-  ) {
-    throw new CustomError("The signing request watermarked bytes do not match its unsigned bytes");
-  }
-  const parsedChainId = parseOptionalChainId(chainId, "signing request");
-  if (
-    expiresAt !== undefined &&
-    (typeof expiresAt !== "number" || !Number.isFinite(expiresAt) || expiresAt <= 0)
-  ) {
-    throw new CustomError("The signing request has an invalid expiry");
-  }
-
-  return {
-    type: "native-multisig-request",
-    version: 1,
-    id,
-    unsignedBytes: unsignedBytes.toLowerCase(),
-    watermarkedBytes: watermarkedBytes.toLowerCase(),
-    ...(parsedChainId ? { chainId: parsedChainId } : {}),
-    ...(expiresAt !== undefined ? { expiresAt } : {}),
-    ...parseMultisigTarget(request, "signing request"),
-  };
-};
 
 export const decodeNativeMultisigSigningRequest = async (
   request: NativeMultisigSigningRequest

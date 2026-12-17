@@ -59,18 +59,22 @@ export const Tz4View = () => (
         proofs over the aggregate key.
       </p>
       <p>
-        To coordinate a reveal without a shared device, the multisig coordinator copies a reveal
-        proof request from the multisig. Each participant opens the menu on their own{" "}
-        <code>tz4</code> account, selects Sign reveal proof, pastes the request, enters their
-        password and copies the generated fragment. The coordinator pastes the fragments in Reveal
-        Multisig and saves the aggregated reveal proof.
+        Amami guides native multisig coordination through two wizards, both using clipboard JSON
+        packets and no shared files or relay. The setup wizard lets a coordinator create the
+        multisig, share a <code>native-multisig-invite</code>, collect{" "}
+        <code>native-multisig-proof-fragment</code> packets and share a{" "}
+        <code>native-multisig-ready</code> packet. Participants share a{" "}
+        <code>native-multisig-participant</code> package, add the invite, generate their proof
+        fragment and complete the multisig with the ready packet. Incomplete setups are saved and
+        can be resumed from the account menu or Pending tab.
       </p>
       <p>
-        Signing requests for operations follow the same manual coordination: the coordinator copies
-        a signing request from a native multisig proposal. Each participant opens the menu on their
-        own <code>tz4</code> account, selects Sign operation request, pastes the request, enters
-        their password and copies the resulting signature share JSON back to the coordinator, who
-        adds it before submitting the operation.
+        The signing wizard lets the coordinator share a <code>native-multisig-request</code> (with
+        the ready multisig embedded when available), sign locally or collect{" "}
+        <code>native-multisig-signature-share</code> packets from participants, and submit the
+        operation. Participants can paste a request from their tz4 account menu, review the decoded
+        operations, sign, and copy their signature share JSON back to the coordinator. Pending
+        requests can be resumed from the Pending tab.
       </p>
     </LegalSection>
 
@@ -120,8 +124,8 @@ export const Tz4View = () => (
           "Generate a fresh tz4 keypair locally with Generate tz4 address, and back up its BLsk key during the creation flow.",
           "Import an existing tz4 secret key (BLsk or BLesk) through Import with Secret Key.",
           "Receive funds, reveal the account with its proof of possession, send tez, FA1.2/FA2 tokens and NFTs, delegate, stake, unstake and finalize unstakes.",
-          "Create a native N-of-N multisig from existing tz4 accounts by aggregating their public keys through the Tezos node BLS endpoints.",
-          "Collect reveal proof fragments, create local signing requests, sign with owned participants, import or copy signature shares, aggregate signatures and inject the operation.",
+          "Create or join a native N-of-N multisig with a guided setup wizard that exchanges participant, invite, proof fragment and ready JSON packets.",
+          "Coordinate operations with a signing wizard: share requests, sign with owned participants, paste external signature shares, aggregate signatures and inject the operation.",
           "Store the encrypted secret key locally and include it in encrypted backups.",
         ]}
       />
@@ -132,7 +136,7 @@ export const Tz4View = () => (
         items={[
           "tz4 accounts are standalone keys: no seed phrase restores them, and Amami only shows a newly generated secret key during the initial backup step. After confirmation, the key can only be restored from your saved copy or an encrypted backup.",
           "Only N-of-N native multisig accounts are supported. M-of-N threshold multisig setup and signing are not available.",
-          "Signing coordination for native multisig is manual: requests are copied as JSON and signature shares are pasted as JSON. There is no relay or shared inbox.",
+          "Signing and setup coordination for native multisig is manual: JSON packets are copied and pasted between participants. There is no relay or shared inbox.",
           "tz4 accounts are supported as software keys only; Ledger does not support tz4.",
         ]}
       />

@@ -21,9 +21,8 @@ import {
 import { MAINNET } from "@amami/tezos";
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
-import { NativeMultisigProofModal } from "../SendFlow/Multisig/NativeMultisigProofModal";
-import { NativeMultisigProofRequestModal } from "../SendFlow/Multisig/NativeMultisigProofRequestModal";
-import { NativeMultisigSigningRequestModal } from "../SendFlow/Multisig/NativeMultisigSigningRequestModal";
+import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
+import { NativeMultisigSetupWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigSetupWizardModal";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import {
   act,
@@ -160,7 +159,7 @@ describe("<RenameRemoveMenuSwitch />", () => {
     );
   });
 
-  it("offers collecting the reveal proof for native multisigs without local proof", async () => {
+  it("offers continuing setup for incomplete native multisigs", async () => {
     const user = userEvent.setup();
     const account = mockNativeMultisigAccount(0, { proof: undefined });
     dynamicModalContextMock.openWith.mockClear();
@@ -168,15 +167,15 @@ describe("<RenameRemoveMenuSwitch />", () => {
     render(<RenameRemoveMenuSwitch account={account} />, { store });
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
-    await act(() => user.click(screen.getByText("Collect reveal proof")));
+    await act(() => user.click(screen.getByTestId("popover-continue-setup")));
 
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
-      <NativeMultisigProofModal account={account} />,
-      { size: "sm" }
+      <NativeMultisigSetupWizardModal initialAccount={account} />,
+      { size: "lg" }
     );
   });
 
-  it("does not offer collecting the reveal proof when the local proof exists", async () => {
+  it("does not offer continuing setup when the multisig is complete", async () => {
     const user = userEvent.setup();
     const account = mockNativeMultisigAccount(0, { proof: "BLsigProof" });
 
@@ -184,10 +183,10 @@ describe("<RenameRemoveMenuSwitch />", () => {
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
 
-    expect(screen.queryByText("Collect reveal proof")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("popover-continue-setup")).not.toBeInTheDocument();
   });
 
-  it("offers sign reveal proof for tz4 accounts", async () => {
+  it("offers signing multisig requests for tz4 accounts", async () => {
     const user = userEvent.setup();
     const account = mockBlsSecretKeyAccount("BLS One");
     dynamicModalContextMock.openWith.mockClear();
@@ -195,29 +194,18 @@ describe("<RenameRemoveMenuSwitch />", () => {
     render(<RenameRemoveMenuSwitch account={account} />, { store });
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
-    await act(() => user.click(screen.getByText("Sign reveal proof")));
+    await act(() => user.click(screen.getByTestId("popover-sign-multisig-request")));
 
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
-      <NativeMultisigProofRequestModal account={account} />
+      <NativeMultisigRequestWizardModal
+        preferredPkh={account.address.pkh}
+        role="participant"
+      />,
+      { size: "lg" }
     );
   });
 
-  it("offers sign operation request for tz4 accounts", async () => {
-    const user = userEvent.setup();
-    const account = mockBlsSecretKeyAccount("BLS One");
-    dynamicModalContextMock.openWith.mockClear();
-
-    render(<RenameRemoveMenuSwitch account={account} />, { store });
-
-    await act(() => user.click(screen.getByTestId("popover-cta")));
-    await act(() => user.click(screen.getByText("Sign operation request")));
-
-    expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
-      <NativeMultisigSigningRequestModal account={account} />
-    );
-  });
-
-  it("does not offer sign reveal proof for non-BLS accounts", async () => {
+  it("does not offer signing multisig requests for non-BLS accounts", async () => {
     const user = userEvent.setup();
     const account = mockSecretKeyAccount(0);
 
@@ -225,8 +213,7 @@ describe("<RenameRemoveMenuSwitch />", () => {
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
 
-    expect(screen.queryByText("Sign reveal proof")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sign operation request")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("popover-sign-multisig-request")).not.toBeInTheDocument();
   });
 
   it("removes a native multisig and cleans up its dependencies", async () => {

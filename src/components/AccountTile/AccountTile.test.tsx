@@ -3,6 +3,7 @@ import {
   mockMnemonicAccount,
   mockMultisigAccount,
   mockNFTRaw,
+  mockNativeMultisigAccount,
   rawAccountFixture,
 } from "@amami/core";
 import {
@@ -322,6 +323,32 @@ describe("pending multisig operations", () => {
     render(<AccountTile account={account} />, { store });
 
     expect(screen.queryByTestId("pending-multisig-badge")).not.toBeInTheDocument();
+  });
+});
+
+describe("native multisig setup badge", () => {
+  it("shows the incomplete setup status next to the account", () => {
+    const native = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      setup: {
+        role: "participant",
+        stage: "generate-proof-fragment",
+        networkName: "mainnet",
+        chainId: "NetX",
+      },
+    });
+    render(<AccountTile account={native} />, { store });
+
+    expect(screen.getByTestId("native-multisig-setup-badge")).toHaveTextContent(
+      "Incomplete proof"
+    );
+  });
+
+  it("hides the badge for a ready multisig", () => {
+    const native = mockNativeMultisigAccount(0, { proof: "BLsigProof" });
+    render(<AccountTile account={native} />, { store });
+
+    expect(screen.queryByTestId("native-multisig-setup-badge")).not.toBeInTheDocument();
   });
 });
 

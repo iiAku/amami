@@ -2,24 +2,24 @@ import { type Account, type ImplicitAccount, isNativeMultisigAccount } from "@am
 
 import { MultisigPendingOperations } from "./MultisigPendingOperations";
 import { NativeMultisigPendingOperations } from "./MultisigPendingOperations/NativeMultisigPendingOperations";
-import { NativeMultisigRevealPrompt } from "./MultisigPendingOperations/NativeMultisigRevealPrompt";
+import { NativeMultisigSetupPrompt } from "./MultisigPendingOperations/NativeMultisigSetupPrompt";
 import { PendingUnstakeRequests } from "./PendingUnstakeRequests";
 
 export const PendingTab = ({
   account,
   hasPendingMultisigOperations,
   hasPendingUnstakeRequests,
-  needsRevealProof,
+  showSetupPrompt,
 }: {
   account: Account;
   hasPendingMultisigOperations: boolean;
   hasPendingUnstakeRequests: boolean;
-  needsRevealProof: boolean;
+  showSetupPrompt: boolean;
 }) => (
   <>
     {isNativeMultisigAccount(account) && (
       <>
-        {needsRevealProof && <NativeMultisigRevealPrompt account={account} />}
+        {showSetupPrompt && <NativeMultisigSetupPrompt account={account} />}
         <NativeMultisigPendingOperations account={account} />
       </>
     )}

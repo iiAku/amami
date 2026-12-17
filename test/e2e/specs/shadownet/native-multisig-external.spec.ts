@@ -8,21 +8,24 @@ import {
   addSignatureShare,
   clickCreateSigningRequest,
   clickPreviewUntilSignPage,
-  copyRevealProofRequest,
+  collectProofAsCoordinator,
+  completeParticipantSetup,
+  continueParticipantWithInvite,
   copySigningRequest,
-  createNativeMultisig,
+  createNativeMultisigAsCoordinator,
   createWalletContext,
-  generateOwnedRevealProof,
+  finishCoordinatorSetup,
+  generateParticipantFragment,
   getNativeMultisigSetup,
+  goToRequestSignatures,
   hasNativeMultisigConfig,
   importBlsAccount,
   openAccountDrawer,
-  openRevealProofModal,
-  pasteExternalRevealProof,
-  saveRevealProof,
-  signProposalAsOwned,
-  signRevealProofAsExternal,
+  openNativeMultisigSetupWizard,
+  participantPackageJson,
+  signSelectedLocals,
   signSigningRequestAsExternal,
+  startParticipantSetup,
   submitNativeProposal,
 } from "../../helpers/native-multisig";
 import {
@@ -44,6 +47,7 @@ test.describe.configure({ mode: "serial" });
 const PARTICIPANT_1_NAME = "External Coordinator";
 const PARTICIPANT_2_NAME = "External Participant";
 const MULTISIG_NAME = "Native Multisig External E2E";
+const PARTICIPANT_MULTISIG_NAME = "Native Multisig";
 
 let user1Context: BrowserContext;
 let user2Context: BrowserContext;
@@ -51,14 +55,13 @@ let user1Page: Page;
 let user2Page: Page;
 let setup: NativeMultisigSetup;
 let signingRequestJson = "";
+let readyJson = "";
 
 const multisigAccount = (): NamedAccount => ({ name: MULTISIG_NAME, pkh: setup.address });
-
-const openAccountAction = async (page: Page, account: NamedAccount, label: string) => {
-  const drawer = await openAccountDrawer(page, account);
-  await drawer.getByTestId("popover-cta").click();
-  await page.getByText(label, { exact: true }).click();
-};
+const participantMultisigAccount = (): NamedAccount => ({
+  name: PARTICIPANT_MULTISIG_NAME,
+  pkh: setup.address,
+});
 
 test.beforeAll(async ({ browser }) => {
   setup = await getNativeMultisigSetup();
@@ -76,7 +79,7 @@ test.beforeEach(() => {
   test.setTimeout(360_000);
 });
 
-test("imports both keys and rejects duplicate approvers", async () => {
+test("imports both keys and creates the native multisig with an external participant", async () => {
   const [participant1, participant2] = setup.participants;
 
   await importBlsAccount(user1Page, {
@@ -91,95 +94,93 @@ test("imports both keys and rejects duplicate approvers", async () => {
   });
   await selectNetwork(user2Page, "shadownet");
 
-  await user1Page.goto("/#/home");
-  await user1Page.getByRole("button", { name: "Create New Multisig" }).click();
-  await user1Page.getByTestId("native-multisig-option").click();
-  await user1Page.getByTestId("multisig-account-name").fill("Duplicate Approvers");
-  await user1Page.getByRole("button", { name: "Continue" }).click();
-  await user1Page.getByTestId("signer-input-0").getByRole("textbox").fill(participant1.pkh);
-  await user1Page.getByTestId("signer-input-1").getByRole("textbox").fill(participant1.pkh);
-
-  await expect(user1Page.getByTestId("signer-0-error")).toHaveText("Duplicate approver");
-  await expect(user1Page.getByTestId("signer-1-error")).toHaveText("Duplicate approver");
-  await expect(user1Page.getByRole("button", { name: "Review" })).toBeDisabled();
-  await user1Page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Close", exact: true })
-    .first()
-    .click();
-});
-
-test("creates the native multisig with an external participant", async () => {
-  await createNativeMultisig(user1Page, setup, {
-    name: MULTISIG_NAME,
-    externalParticipant2: true,
-  });
-  await expect(
-    user1Page.getByTestId("account-tile-container").filter({ hasText: MULTISIG_NAME })
-  ).toContainText(setup.address);
-});
-
-test("collects the reveal proof by exchanging a request and fragment", async () => {
-  const [participant1, participant2] = setup.participants;
-
-  await openRevealProofModal(user1Page, multisigAccount());
-  const proofRequest = await copyRevealProofRequest(user1Page);
-  expect(JSON.parse(proofRequest)).toEqual(
+  const packageJson = await startParticipantSetup(user2Page);
+  expect(JSON.parse(packageJson)).toEqual(
     expect.objectContaining({
-      type: "native-multisig-proof-request",
+      type: "native-multisig-participant",
       version: 1,
-      multisigAddress: setup.address,
-      multisigPublicKey: setup.publicKey,
-      networkName: "shadownet",
-      participants: [participant1.pkh, participant2.pkh],
+      address: participant2.pkh,
+      publicKey: participant2.publicKey,
+      proof: participant2.proof,
     })
   );
 
-  await generateOwnedRevealProof(user1Page, participant1.pkh);
-  const fragment = await signRevealProofAsExternal(
-    user2Page,
-    { name: PARTICIPANT_2_NAME, pkh: participant2.pkh },
-    proofRequest
+  const inviteJson = await createNativeMultisigAsCoordinator(user1Page, {
+    name: MULTISIG_NAME,
+    ownedPkhs: [participant1.pkh],
+    externalPackageJsons: [
+      participantPackageJson(participant2.pkh, PARTICIPANT_2_NAME, setup),
+    ],
+  });
+  expect(JSON.parse(inviteJson)).toEqual(
+    expect.objectContaining({
+      type: "native-multisig-invite",
+      version: 1,
+      address: setup.address,
+      publicKey: setup.publicKey,
+      networkName: "shadownet",
+      threshold: 2,
+    })
   );
-  expect(fragment).toMatch(/^BLsig/);
 
-  await pasteExternalRevealProof(user1Page, participant2.pkh, fragment);
-  await saveRevealProof(user1Page);
+  await continueParticipantWithInvite(user2Page, inviteJson);
+  await expect(user2Page.getByTestId("generate-participant-fragment")).toBeVisible();
 });
 
-test("rejects invalid reveal proof requests", async () => {
+test("collects the reveal proof by exchanging a package and fragment", async () => {
   const [participant1] = setup.participants;
-  const account2 = { name: PARTICIPANT_2_NAME, pkh: setup.participants[1].pkh };
-  const baseRequest = {
-    type: "native-multisig-proof-request",
-    version: 1,
-    multisigAddress: setup.address,
-    multisigPublicKey: setup.publicKey,
-    networkName: "shadownet",
-    participants: [participant1.pkh, account2.pkh],
-  };
 
-  await openAccountAction(user2Page, account2, "Sign reveal proof");
-  await user2Page.getByTestId("reveal-proof-request").fill("not json");
-  await user2Page.getByRole("button", { name: "Continue" }).click();
-  await expect(user2Page.getByTestId("reveal-proof-request-error")).toHaveText(
-    "Paste a valid reveal proof request JSON"
+  const fragmentJson = await generateParticipantFragment(user2Page);
+  expect(JSON.parse(fragmentJson)).toEqual(
+    expect.objectContaining({
+      type: "native-multisig-proof-fragment",
+      version: 1,
+      multisigAddress: setup.address,
+      participant: setup.participants[1].pkh,
+    })
   );
 
-  await user2Page
-    .getByTestId("reveal-proof-request")
-    .fill(JSON.stringify({ ...baseRequest, networkName: "mainnet" }));
-  await user2Page.getByRole("button", { name: "Continue" }).click();
-  await expect(user2Page.getByTestId("reveal-proof-request-error")).toHaveText(
-    "This reveal proof request is for mainnet"
+  readyJson = await collectProofAsCoordinator(user1Page, {
+    ownedPkhs: [participant1.pkh],
+    externalFragmentJsons: [fragmentJson],
+  });
+  expect(JSON.parse(readyJson)).toEqual(
+    expect.objectContaining({
+      type: "native-multisig-ready",
+      version: 1,
+      address: setup.address,
+      networkName: "shadownet",
+    })
+  );
+  await finishCoordinatorSetup(user1Page);
+  await expect(
+    user1Page.getByTestId("account-tile-container").filter({ hasText: MULTISIG_NAME })
+  ).toBeVisible({ timeout: 30_000 });
+
+  await completeParticipantSetup(user2Page, participantMultisigAccount(), readyJson);
+  await expect(
+    user2Page.getByTestId("account-tile-container").filter({ hasText: PARTICIPANT_MULTISIG_NAME })
+  ).toBeVisible({ timeout: 30_000 });
+});
+
+test("rejects invalid multisig invites", async () => {
+  const invite = JSON.parse(readyJson) as Record<string, unknown>;
+  delete invite.proof;
+  invite.type = "native-multisig-invite";
+
+  await openNativeMultisigSetupWizard(user2Page);
+  await user2Page.getByTestId("setup-role-participant").click();
+  await user2Page.getByTestId("participant-share-next").click();
+  const input = user2Page.getByTestId("native-invite-input");
+  await input.fill("not json");
+  await expect(user2Page.getByTestId("native-invite-input-error")).toHaveText(
+    "Paste a valid multisig invite JSON"
   );
 
-  await user2Page
-    .getByTestId("reveal-proof-request")
-    .fill(JSON.stringify({ ...baseRequest, participants: [participant1.pkh, setup.address] }));
-  await user2Page.getByRole("button", { name: "Continue" }).click();
-  await expect(user2Page.getByTestId("reveal-proof-request-error")).toHaveText(
-    "This account is not a participant in the requested multisig"
+  await input.fill(JSON.stringify({ ...invite, networkName: "mainnet" }));
+  await user2Page.getByTestId("continue-invite-button").click();
+  await expect(user2Page.getByTestId("native-invite-input-error")).toHaveText(
+    "This invite is for mainnet. Switch to that network first."
   );
   await user2Page
     .getByRole("dialog")
@@ -189,7 +190,7 @@ test("rejects invalid reveal proof requests", async () => {
 });
 
 test("signs an operation externally and rejects invalid shares", async () => {
-  const [participant1, participant2] = setup.participants;
+  const [, participant2] = setup.participants;
   const recipient = derivePkh(16);
   const balanceBefore = await getTezBalance(recipient);
 
@@ -200,34 +201,55 @@ test("signs an operation externally and rejects invalid shares", async () => {
   await clickPreviewUntilSignPage(user1Page);
   await clickCreateSigningRequest(user1Page);
   signingRequestJson = await copySigningRequest(user1Page);
+  expect(JSON.parse(signingRequestJson)).toEqual(
+    expect.objectContaining({
+      type: "native-multisig-request",
+      version: 1,
+      multisigAddress: setup.address,
+      networkName: "shadownet",
+    })
+  );
+  await goToRequestSignatures(user1Page);
+  await signSelectedLocals(user1Page);
 
   const shareJson = await signSigningRequestAsExternal(
     user2Page,
     { name: PARTICIPANT_2_NAME, pkh: participant2.pkh },
     signingRequestJson
   );
-  const share = JSON.parse(shareJson) as { participant: string; signature: string };
+  const share = JSON.parse(shareJson) as {
+    participant: string;
+    signature: string;
+    requestId: string;
+  };
   expect(share.participant).toBe(participant2.pkh);
   expect(share.signature).toMatch(/^BLsig/);
+  expect(share.requestId).toBe(JSON.parse(signingRequestJson).requestId);
+
+  const invalidSignature = JSON.stringify({
+    type: "native-multisig-signature-share",
+    version: 1,
+    requestId: share.requestId,
+    participant: participant2.pkh,
+    signature: "invalid",
+  });
+  await user1Page.getByTestId("signature-share-json").fill(invalidSignature);
+  await expect(user1Page.getByTestId("signature-share-json-error")).toHaveText(
+    "The signature share is not a valid BLS signature"
+  );
 
   await user1Page
-    .getByTestId("import-signature-share")
-    .fill(JSON.stringify({ participant: participant2.pkh, signature: "invalid" }));
-  await user1Page.getByRole("button", { name: "Add signature share" }).click();
-  await expect(
-    user1Page.getByText("The signature share is not a valid BLS signature")
-  ).toBeVisible({ timeout: 15_000 });
-
-  await user1Page
-    .getByTestId("import-signature-share")
-    .fill(JSON.stringify({ participant: setup.address, signature: share.signature }));
-  await user1Page.getByRole("button", { name: "Add signature share" }).click();
-  await expect(
-    user1Page.getByText("The signature belongs to an unknown participant")
-  ).toBeVisible({ timeout: 15_000 });
+    .getByTestId("signature-share-json")
+    .fill(JSON.stringify({ ...share, participant: setup.address }));
+  await user1Page.getByTestId("add-signature-share-button").click();
+  await expect(user1Page.getByTestId("signature-share-json-error")).toHaveText(
+    "The signature share belongs to an unknown participant"
+  );
 
   await addSignatureShare(user1Page, shareJson);
-  await signProposalAsOwned(user1Page, participant1.pkh);
+  await expect(user1Page.getByTestId("native-request-signature-count")).toHaveText(
+    "2 of 2 signatures"
+  );
   await submitNativeProposal(user1Page);
 
   await expect
@@ -238,30 +260,33 @@ test("signs an operation externally and rejects invalid shares", async () => {
 
 test("rejects invalid operation signing requests", async () => {
   const [participant1, participant2] = setup.participants;
-  const account2 = { name: PARTICIPANT_2_NAME, pkh: participant2.pkh };
   const baseRequest = JSON.parse(signingRequestJson) as Record<string, unknown>;
+  delete baseRequest.ready;
 
-  await openAccountAction(user2Page, account2, "Sign operation request");
-  await user2Page.getByTestId("signing-request").fill("not json");
-  await user2Page.getByRole("button", { name: "Continue" }).click();
-  await expect(user2Page.getByTestId("signing-request-error")).toHaveText(
+  await openAccountAction(
+    user2Page,
+    { name: PARTICIPANT_2_NAME, pkh: participant2.pkh },
+    "Sign multisig request"
+  );
+  await expect(user2Page.getByTestId("native-signing-request-input")).toBeVisible();
+  const input = user2Page.getByTestId("native-signing-request-input");
+  await input.fill("not json");
+  await expect(user2Page.getByTestId("native-signing-request-input-error")).toHaveText(
     "Paste a valid signing request JSON"
   );
 
-  await user2Page
-    .getByTestId("signing-request")
-    .fill(JSON.stringify({ ...baseRequest, networkName: "mainnet" }));
-  await user2Page.getByRole("button", { name: "Continue" }).click();
-  await expect(user2Page.getByTestId("signing-request-error")).toHaveText(
-    "This signing request is for mainnet"
+  await input.fill(JSON.stringify({ ...baseRequest, networkName: "mainnet" }));
+  await user2Page.getByTestId("continue-signing-request-button").click();
+  await expect(user2Page.getByTestId("native-signing-request-input-error")).toHaveText(
+    "This signing request is for mainnet. Switch to that network first."
   );
 
-  await user2Page
-    .getByTestId("signing-request")
-    .fill(JSON.stringify({ ...baseRequest, participants: [participant1.pkh, setup.address] }));
-  await user2Page.getByRole("button", { name: "Continue" }).click();
-  await expect(user2Page.getByTestId("signing-request-error")).toHaveText(
-    "This account is not a participant in the requested multisig"
+  await input.fill(
+    JSON.stringify({ ...baseRequest, participants: [participant1.pkh, setup.address] })
+  );
+  await user2Page.getByTestId("continue-signing-request-button").click();
+  await expect(user2Page.getByTestId("native-signing-request-input-error")).toHaveText(
+    "No local tz4 account is a participant in this multisig."
   );
   await user2Page
     .getByRole("dialog")
@@ -269,3 +294,9 @@ test("rejects invalid operation signing requests", async () => {
     .first()
     .click();
 });
+
+const openAccountAction = async (page: Page, account: NamedAccount, label: string) => {
+  const drawer = await openAccountDrawer(page, account);
+  await drawer.getByTestId("popover-cta").click();
+  await page.getByText(label, { exact: true }).click();
+};

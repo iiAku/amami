@@ -1,5 +1,11 @@
 import { Separator, Skeleton, useAddressKind } from "@amami/components";
-import { type Account, type NFTBalance, fullId, sortedByLastUpdate } from "@amami/core";
+import {
+  type Account,
+  type NFTBalance,
+  fullId,
+  isNativeMultisigAccount,
+  sortedByLastUpdate,
+} from "@amami/core";
 import { useAccountNfts, useIsAssetsInitialized, usePendingMultisigOperationCount, useSelectedNetwork } from "@amami/state";
 
 import { memo, useEffect, useMemo, useState } from "react";
@@ -15,6 +21,10 @@ import { AccountTileIcon } from "./AccountTileIcon";
 import { AccountTileNFT } from "./AccountTileNFT";
 import { hasNFTPreviewMedia } from "./nftThumbnail";
 import { color as identiconColor } from "../Identicon";
+import {
+  getNativeMultisigSetupStatus,
+  getNativeMultisigSetupStatusLabel,
+} from "../SendFlow/Multisig/Wizard/nativeMultisigSetup";
 import {
   readCachedNftPreviewCount,
   writeCachedNftPreviewCount,
@@ -52,6 +62,9 @@ export const AccountTile = memo(function AccountTile({
   const network = useSelectedNetwork();
   const isInitialized = useIsAssetsInitialized();
   const pendingMultisigOperations = usePendingMultisigOperationCount(account);
+  const nativeSetupStatus = isNativeMultisigAccount(account)
+    ? getNativeMultisigSetupStatus(account)
+    : undefined;
   const [hiddenNFTs, setHiddenNFTs] = useState<string[]>([]);
 
   const previewableNFTs = nfts.filter(hasNFTPreviewMedia);
@@ -122,6 +135,17 @@ export const AccountTile = memo(function AccountTile({
                   data-testid="pending-multisig-badge"
                 >
                   {pendingMultisigOperations} pending
+                </span>
+              )}
+              {nativeSetupStatus && (
+                <span
+                  className="
+                    shrink-0 rounded-md bg-orange/15 px-1.5 py-0.5 font-mono
+                    text-xs text-orange-light
+                  "
+                  data-testid="native-multisig-setup-badge"
+                >
+                  {getNativeMultisigSetupStatusLabel(nativeSetupStatus)}
                 </span>
               )}
             </div>

@@ -2,6 +2,7 @@ import { Button, Dialog, useDynamicModalActions } from "@amami/components";
 
 import { KeyIcon } from "../../../assets/icons";
 import { ModalContentWrapper } from "../../Onboarding/ModalContentWrapper";
+import { NativeMultisigSetupWizardModal } from "../Multisig/Wizard/NativeMultisigSetupWizardModal";
 import { NameMultisigFormPage } from "./NameMultisigFormPage";
 
 export const ChooseMultisigType = () => {
@@ -20,7 +21,7 @@ export const ChooseMultisigType = () => {
             <Button
               className="inline-full"
               data-testid="contract-multisig-option"
-              onClick={() => openWith(<NameMultisigFormPage kind="contract" />)}
+              onClick={() => openWith(<NameMultisigFormPage />)}
               size="lg"
             >
               Contract Multisig
@@ -28,7 +29,7 @@ export const ChooseMultisigType = () => {
             <Button
               className="inline-full"
               data-testid="native-multisig-option"
-              onClick={() => openWith(<NameMultisigFormPage kind="native" />)}
+              onClick={() => openWith(<NativeMultisigSetupWizardModal />, { size: "lg" })}
               size="lg"
               variant="tertiary"
             >

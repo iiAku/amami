@@ -63,7 +63,7 @@ describe("<EarnTab />", () => {
         expect(screen.getByRole("link", { name: /View Bakers/ })).toBeVisible();
       });
 
-      it("opens the reveal proof modal for a native multisig without proof", async () => {
+      it("opens the setup wizard for a native multisig without proof", async () => {
         const native = mockNativeMultisigAccount(0, { proof: undefined });
         addTestAccount(store, native);
         const user = userEvent.setup();
@@ -71,7 +71,7 @@ describe("<EarnTab />", () => {
 
         await act(() => user.click(screen.getByRole("button", { name: "Delegate" })));
 
-        expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Reveal Multisig");
+        expect(await screen.findByTestId("native-multisig-setup-wizard")).toBeInTheDocument();
         expect(isAccountRevealedOnChainMock).toHaveBeenCalledWith(
           native.address.pkh,
           expect.anything()

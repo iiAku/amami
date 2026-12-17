@@ -1,4 +1,3 @@
-import { type MultisigKind } from "@amami/core";
 import { FormLabel } from "../../FormLabel";
 import {
   Button,
@@ -25,13 +24,7 @@ type FormValues = {
   name: string;
 };
 
-export const NameMultisigFormPage = ({
-  name,
-  kind = "contract",
-}: {
-  name?: string;
-  kind?: MultisigKind;
-}) => {
+export const NameMultisigFormPage = ({ name }: { name?: string }) => {
   const form = useForm<FormValues>({
     mode: "onTouched",
     defaultValues: { name: name || "" },
@@ -50,9 +43,8 @@ export const NameMultisigFormPage = ({
     openWith(
       <SelectApproversFormPage
         form={{ name: name.trim() } as any}
-        goBack={() => openWith(<NameMultisigFormPage name={name} kind={kind} />)}
+        goBack={() => openWith(<NameMultisigFormPage name={name} />)}
         sender={getMostFundedImplicitAccount(implicitAccounts)}
-        {...(kind === "native" ? { kind } : {})}
       />
     );
 

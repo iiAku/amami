@@ -377,7 +377,16 @@ describe("backup import — restore and rehydrate", () => {
   it("round-trips a V3 backup with a native multisig proof and pending proposals", async () => {
     const tz4Account = mockBlsSecretKeyAccount("tz4 Address");
     const encryptedSecretKey = { iv: "00", salt: "00", data: "00" };
-    const native = mockNativeMultisigAccount(0, { proof: mockBlsProof });
+    const native = mockNativeMultisigAccount(0, {
+      proof: mockBlsProof,
+      setup: {
+        role: "coordinator",
+        stage: "share-ready",
+        networkName: "shadownet",
+        chainId: "NetX",
+      },
+      proofFragments: { [mockBlsAddress().pkh]: mockBlsProof },
+    });
     const pendingProposal: NativeMultisigPendingOperation = {
       id: "request-1",
       multisigAddress: native.address.pkh,
@@ -392,8 +401,10 @@ describe("backup import — restore and rehydrate", () => {
       protocol: "Proto",
       createdAt: 1,
       expiresAt: 2,
+      wizardStage: "collect-signatures",
       signatureShares: [
         {
+          requestId: "request-1",
           participant: mockBlsAddress().pkh,
           signature: mockBlsProof,
         },

@@ -8,6 +8,7 @@ export * from "./estimate";
 export * from "./execute";
 export * from "./helpers";
 export * from "./nativeMultisig";
+export * from "./nativeMultisigPackets";
 export * from "./Operation";
 export * from "./testUtils";
 export * from "./Token";

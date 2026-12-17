@@ -1,33 +1,12 @@
-import {
-  type ImplicitAccount,
-  type MultisigKind,
-} from "@amami/core";
+import { type ImplicitAccount } from "@amami/core";
 import { contract, makeStorageJSON } from "@amami/multisig";
-import {
-  type RawPkh,
-  aggregateBlsPublicKeys,
-  parsePkh,
-} from "@amami/tezos";
-import { useDynamicModalActions } from "@amami/components";
-import {
-  useAsyncActionHandler,
-  useGetImplicitAccountSafe,
-  useImplicitAccounts,
-  useMultisigAccounts,
-  useSelectedNetwork,
-} from "@amami/state";
-import { CustomError } from "@amami/utils";
+import { parsePkh } from "@amami/tezos";
 
 import { type FunctionComponent, useMemo } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
 import { type FormValues } from "./FormValues";
 import { getDuplicateSignerIndices } from "./getDuplicateSignerIndices";
-import {
-  NATIVE_MULTISIG_ALREADY_EXISTS,
-  NativeMultisigReviewFormPage,
-} from "./NativeMultisigReviewFormPage";
-import { getNativeMultisigParticipants } from "./nativeMultisigParticipants";
 import { SignTransactionFormPage } from "./SignTransactionFormPage";
 import {
   useHandleOnSubmitFormActions,
@@ -38,7 +17,6 @@ import { type FormPageProps, formDefaultValues } from "../utils";
 export type SelectApproversFormPageProps = FormPageProps<FormValues> & {
   sender?: ImplicitAccount;
   goBack: () => void;
-  kind?: MultisigKind;
 };
 
 const toOperation = (formValues: FormValues) => ({
@@ -47,7 +25,7 @@ const toOperation = (formValues: FormValues) => ({
   code: contract,
   storage: makeStorageJSON(
     formValues.sender,
-    formValues.signers.map(s => s.val),
+    formValues.signers.map(signer => signer.val),
     String(formValues.threshold)
   ),
 });
@@ -56,14 +34,13 @@ export const useSelectApproversForm = (
   props: SelectApproversFormPageProps,
   FormPage: FunctionComponent<SelectApproversFormPageProps>
 ) => {
-  const { kind = "contract", sender, ...formValues } = props;
-  const isNative = kind === "native";
+  const { sender, ...formValues } = props;
   const form = useForm<FormValues>({
     mode: "onTouched",
     defaultValues: {
       sender: sender?.address.pkh ?? "",
-      signers: isNative ? [{ val: "" }, { val: "" }] : [{ val: "" }],
-      threshold: isNative ? 2 : 1,
+      signers: [{ val: "" }],
+      threshold: 1,
       ...formDefaultValues(formValues),
     },
   });
@@ -71,7 +48,7 @@ export const useSelectApproversForm = (
   const signersArray = useFieldArray({
     control,
     name: "signers",
-    rules: { minLength: isNative ? 2 : 1 },
+    rules: { minLength: 1 },
   });
   const signPageExtraData = useWatch({ control }) as FormValues;
   const duplicateSignerIndices = useMemo(
@@ -89,89 +66,21 @@ export const useSelectApproversForm = (
   });
   const {
     onFormSubmitActionHandlers: [onSingleSubmit],
-    isLoading: contractIsLoading,
+    isLoading,
   } = useHandleOnSubmitFormActions([openSignPage]);
-  const { handleAsyncAction, isLoading: nativeIsLoading } = useAsyncActionHandler();
-  const getImplicitAccount = useGetImplicitAccountSafe();
-  const multisigAccounts = useMultisigAccounts();
-  const network = useSelectedNetwork();
-  const implicitAccounts = useImplicitAccounts();
-  const { openWith } = useDynamicModalActions();
-  const ownedTz4Pkhs = useMemo(
-    () =>
-      new Set<RawPkh>(
-        implicitAccounts
-          .filter(
-            account =>
-              account.type === "secret_key" && account.curve === "bls" && !!account.proof
-          )
-          .map(account => account.address.pkh)
-      ),
-    [implicitAccounts]
-  );
-  const isLoading = contractIsLoading || nativeIsLoading;
 
   const onSubmit = (values: FormValues) => {
     if (getDuplicateSignerIndices(values.signers).size > 0) {
       return;
     }
-
-    if (!isNative) {
-      return onSingleSubmit(values);
-    }
-
-    return handleAsyncAction(async () => {
-      const { participants, errors: fieldErrors } = getNativeMultisigParticipants(
-        values.signers,
-        getImplicitAccount
-      );
-
-      if (fieldErrors.length > 0) {
-        fieldErrors.forEach(({ index, field, message }) => {
-          form.setError(`signers.${index}.${field}`, { message });
-        });
-        return;
-      }
-
-      const aggregated = await aggregateBlsPublicKeys(participants, network);
-      if (
-        multisigAccounts.some(
-          multisig => multisig.address.pkh === aggregated.address.pkh
-        )
-      ) {
-        throw new CustomError(NATIVE_MULTISIG_ALREADY_EXISTS);
-      }
-
-      await openWith(
-        <NativeMultisigReviewFormPage
-          aggregated={aggregated}
-          goBack={() =>
-            openWith(
-              <FormPage
-                {...props}
-                form={values}
-                goBack={props.goBack}
-                kind={kind}
-                sender={sender}
-              />
-            )
-          }
-          name={values.name.trim()}
-          signers={participants}
-        />,
-        { size: "sm" }
-      );
-    });
+    return onSingleSubmit(values);
   };
 
   return {
     form,
-    isNative,
     signersArray,
-    signPageExtraData,
     duplicateSignerIndices,
     signersCount,
-    ownedTz4Pkhs,
     isLoading,
     onSubmit: handleSubmit(onSubmit),
     addSigner: () => signersArray.append({ val: "" }),

@@ -71,26 +71,6 @@ describe("SelectApproversFormPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("links to the tz4 guide for native multisigs", () => {
-    render(
-      <Dialog.Root open={true}>
-        <Portal>
-          <SelectApproversFormPage
-            form={{ name: MULTISIG_NAME } as any}
-            goBack={goBackSpy}
-            kind="native"
-            sender={SENDER}
-          />
-        </Portal>
-      </Dialog.Root>,
-      { store }
-    );
-
-    const link = screen.getByRole("link", { name: "Learn more about tz4 addresses" });
-    expect(link).toHaveAttribute("href", "https://amami.jtez.xyz/tz4");
-    expect(link).toHaveAttribute("target", "_blank");
-  });
-
   it("has a title", () => {
     render(fixture(), { store });
 

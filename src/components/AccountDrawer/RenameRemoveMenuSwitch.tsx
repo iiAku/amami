@@ -11,9 +11,9 @@ import {
 import { useNavigate } from "react-router";
 
 import { ConfirmationModal } from "../ConfirmationModal";
-import { NativeMultisigProofModal } from "../SendFlow/Multisig/NativeMultisigProofModal";
-import { NativeMultisigProofRequestModal } from "../SendFlow/Multisig/NativeMultisigProofRequestModal";
-import { NativeMultisigSigningRequestModal } from "../SendFlow/Multisig/NativeMultisigSigningRequestModal";
+import { NativeMultisigRequestWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
+import { NativeMultisigSetupWizardModal } from "../SendFlow/Multisig/Wizard/NativeMultisigSetupWizardModal";
+import { getNativeMultisigSetupStatus } from "../SendFlow/Multisig/Wizard/nativeMultisigSetup";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
 import { RenameAccountModal } from "./RenameAccountModal";
 import { RenameRemoveMenu } from "../RenameRemoveMenu";
@@ -39,17 +39,31 @@ export const RenameRemoveMenuSwitch = ({
   const removeAccount = useRemoveAccount();
   const removeNativeMultisigAccount = useRemoveNativeMultisigAccount();
   const onShowAccountInfo = () => openWith(<AccountInfoModal account={account} />);
-  const onSignRevealProof =
-    account.type === "secret_key" && account.curve === "bls"
-      ? () => openWith(<NativeMultisigProofRequestModal account={account} />)
+  const nativeAccount =
+    account.type === "multisig" && isNativeMultisigAccount(account)
+      ? account
       : undefined;
-  const onSignOperationRequest =
-    account.type === "secret_key" && account.curve === "bls"
-      ? () => openWith(<NativeMultisigSigningRequestModal account={account} />)
+  const setupStatus = nativeAccount
+    ? getNativeMultisigSetupStatus(nativeAccount)
+    : undefined;
+  const onContinueSetup =
+    nativeAccount && setupStatus
+      ? () =>
+          openWith(
+            <NativeMultisigSetupWizardModal initialAccount={nativeAccount} />,
+            { size: "lg" }
+          )
       : undefined;
-  const onCollectRevealProof =
-    account.type === "multisig" && isNativeMultisigAccount(account) && !account.proof
-      ? () => openWith(<NativeMultisigProofModal account={account} />, { size: "sm" })
+  const onSignMultisigRequest =
+    account.type === "secret_key" && account.curve === "bls"
+      ? () =>
+          openWith(
+            <NativeMultisigRequestWizardModal
+              preferredPkh={account.address.pkh}
+              role="participant"
+            />,
+            { size: "lg" }
+          )
       : undefined;
 
   const onHide = isLastVisibleAccount
@@ -124,13 +138,12 @@ export const RenameRemoveMenuSwitch = ({
 
   return (
     <RenameRemoveMenu
+      onContinueSetup={onContinueSetup}
       onHide={onHide}
-      onCollectRevealProof={onCollectRevealProof}
       onRemove={onRemove}
       onRename={() => openWith(<RenameAccountModal account={account} />)}
       onShowAccountInfo={onShowAccountInfo}
-      onSignOperationRequest={onSignOperationRequest}
-      onSignRevealProof={onSignRevealProof}
+      onSignMultisigRequest={onSignMultisigRequest}
     />
   );
 };

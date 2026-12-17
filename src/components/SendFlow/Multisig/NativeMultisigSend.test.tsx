@@ -11,7 +11,7 @@ import { MAINNET, mockBlsProof } from "@amami/tezos";
 import { Dialog, Portal } from "@amami/components";
 
 import { SignPage } from "../Tez/SignPage";
-import { NativeMultisigProposalModal } from "./NativeMultisigProposalModal";
+import { NativeMultisigRequestWizardModal } from "./Wizard/NativeMultisigRequestWizardModal";
 import {
   act,
   dynamicModalContextMock,
@@ -65,8 +65,11 @@ describe("native multisig send flow", () => {
       branch: "branch",
       counter: 1,
       protocol: "proto",
+      chainId: "NetX",
       createdAt: 1,
+      expiresAt: 1893456000000,
       signatureShares: [],
+      wizardStage: "share-request" as const,
     };
     vi.mocked(createNativeMultisigProposal).mockResolvedValue(proposal);
     render(fixture(), { store });
@@ -88,12 +91,12 @@ describe("native multisig send flow", () => {
     ]);
 
     const opened = dynamicModalContextMock.openWith.mock.calls.at(-1)![0];
-    expect(opened.type).toBe(NativeMultisigProposalModal);
+    expect(opened.type).toBe(NativeMultisigRequestWizardModal);
     expect(opened.props).toEqual(
-      expect.objectContaining({ account, proposalId: proposal.id })
+      expect.objectContaining({ role: "coordinator", account, proposalId: proposal.id })
     );
     expect(dynamicModalContextMock.openWith.mock.calls.at(-1)![1]).toEqual({
-      size: "md",
+      size: "lg",
     });
   });
 });

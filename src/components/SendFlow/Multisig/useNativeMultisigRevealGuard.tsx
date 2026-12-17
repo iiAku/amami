@@ -5,7 +5,7 @@ import { isAccountRevealedOnChain } from "@amami/tezos";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useToast } from "../../../hooks/useToast";
-import { NativeMultisigProofModal } from "./NativeMultisigProofModal";
+import { NativeMultisigSetupWizardModal } from "./Wizard/NativeMultisigSetupWizardModal";
 
 const getRevealedQueryKey = (
   network: { name: string; rpcUrl: string },
@@ -51,10 +51,13 @@ export const useNativeMultisigRevealGuard = () => {
 
     toast({
       title: "Reveal required",
-      description: "Collect the reveal proof before sending operations.",
+      description: "Complete the multisig setup before sending operations.",
       status: "info",
     });
-    await openWith(<NativeMultisigProofModal account={account} />, { size: "sm" });
+    await openWith(
+      <NativeMultisigSetupWizardModal initialAccount={account} />,
+      { size: "lg" }
+    );
     return false;
   };
 

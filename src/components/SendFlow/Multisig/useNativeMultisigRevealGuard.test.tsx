@@ -1,7 +1,7 @@
 import { mockNativeMultisigAccount } from "@amami/core";
 import { type AmamiStore, makeStore } from "@amami/state";
 
-import { NativeMultisigProofModal } from "./NativeMultisigProofModal";
+import { NativeMultisigSetupWizardModal } from "./Wizard/NativeMultisigSetupWizardModal";
 import {
   useNativeMultisigNeedsProof,
   useNativeMultisigRevealGuard,
@@ -37,7 +37,7 @@ const renderGuard = (account: ReturnType<typeof mockNativeMultisigAccount>) =>
   );
 
 describe("useNativeMultisigRevealGuard", () => {
-  it("opens the reveal proof modal when the multisig is not revealed on chain", async () => {
+  it("opens the setup wizard when the multisig is not revealed on chain", async () => {
     const account = mockNativeMultisigAccount(0, { proof: undefined });
     isAccountRevealedOnChainMock.mockResolvedValue(false);
     const { result } = renderGuard(account);
@@ -53,9 +53,9 @@ describe("useNativeMultisigRevealGuard", () => {
       expect.anything()
     );
     const opened = dynamicModalContextMock.openWith.mock.calls.at(-1)!;
-    expect(opened[0].type).toBe(NativeMultisigProofModal);
-    expect(opened[0].props).toEqual({ account });
-    expect(opened[1]).toEqual({ size: "sm" });
+    expect(opened[0].type).toBe(NativeMultisigSetupWizardModal);
+    expect(opened[0].props).toEqual({ initialAccount: account });
+    expect(opened[1]).toEqual({ size: "lg" });
     expect(result.current.needsProof).toBe(true);
   });
 

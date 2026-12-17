@@ -25,13 +25,10 @@ import {
 import {
   aggregateNativeMultisigProof,
   aggregateNativeMultisigSignature,
-  createNativeMultisigProofRequest,
   createNativeMultisigProposal,
   decodeNativeMultisigSigningRequest,
   estimateNativeMultisig,
   injectNativeMultisigProposal,
-  parseNativeMultisigProofRequest,
-  parseNativeMultisigSigningRequest,
 } from "./nativeMultisig";
 import {
   mockImplicitAccount,
@@ -165,10 +162,36 @@ describe("nativeMultisig", () => {
           protocol: "Proto",
           signatureShares: [],
           estimates: estimated.estimates,
+          chainId: "NetX",
+          wizardStage: "share-request",
         })
       );
       expect(proposal.id).toMatch(/^[0-9a-f]{12}$/);
       expect(proposal.expiresAt).toBeGreaterThan(proposal.createdAt);
+    });
+
+    it("fails when the node cannot provide expiry constants", async () => {
+      workflow.prepare.batch.mockResolvedValue({
+        opOb: { branch: "BLockBranch", protocol: "Proto", contents: [] },
+        counter: 5,
+      });
+      workflow.toSignable.mockResolvedValue({
+        unsignedBytes: "aabbcc",
+        watermarkedBytes: "03aabbcc",
+      });
+      rpc.getConstants.mockRejectedValue(new Error("RPC failed"));
+
+      await expect(
+        createNativeMultisigProposal(
+          {
+            ...nativeOperations,
+            estimates: [executeParams({ fee: 123, gasLimit: 456, storageLimit: 7 })],
+            network: MAINNET,
+            chainId: "NetX",
+          } as any,
+          MAINNET
+        )
+      ).rejects.toThrow("Could not determine the signing request expiry from the node");
     });
 
     it("rejects non native multisig operations", async () => {
@@ -244,156 +267,6 @@ describe("nativeMultisig", () => {
     });
   });
 
-  describe("native multisig proof requests", () => {
-    const request = createNativeMultisigProofRequest(multisig, MAINNET.name);
-
-    it("creates and parses a proof request", () => {
-      expect(request).toEqual({
-        type: "native-multisig-proof-request",
-        version: 1,
-        multisigAddress: multisig.address.pkh,
-        multisigPublicKey: multisig.publicKey,
-        networkName: MAINNET.name,
-        participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
-      });
-      expect(parseNativeMultisigProofRequest(JSON.stringify(request))).toEqual(request);
-    });
-
-    it("round-trips the optional chain ID", () => {
-      const chainedRequest = createNativeMultisigProofRequest(multisig, MAINNET.name, "NetX");
-      expect(chainedRequest).toEqual({ ...request, chainId: "NetX" });
-      expect(parseNativeMultisigProofRequest(JSON.stringify(chainedRequest))).toEqual(
-        chainedRequest
-      );
-    });
-
-    it("supports three participants", () => {
-      const threeParticipantRequest = createNativeMultisigProofRequest(
-        threeParticipantMultisig,
-        MAINNET.name,
-        "NetX"
-      );
-
-      expect(threeParticipantRequest.participants).toEqual(
-        threeParticipantSigners.map(signer => signer.pkh)
-      );
-      expect(
-        parseNativeMultisigProofRequest(JSON.stringify(threeParticipantRequest))
-      ).toEqual(threeParticipantRequest);
-    });
-
-    it.each([
-      ["invalid JSON", "not json", "Paste a valid reveal proof request JSON"],
-      ["unsupported type", JSON.stringify({ ...request, type: "other" }), "Unsupported reveal proof request"],
-      [
-        "invalid chain ID",
-        JSON.stringify({ ...request, chainId: " " }),
-        "The reveal proof request has an invalid chain ID",
-      ],
-      [
-        "invalid multisig address",
-        JSON.stringify({ ...request, multisigAddress: "invalid" }),
-        "The reveal proof request has an invalid multisig address",
-      ],
-      [
-        "mismatched multisig public key",
-        JSON.stringify({ ...request, multisigPublicKey: mockBlsPublicKeyB }),
-        "The reveal proof request public key does not match the multisig address",
-      ],
-      [
-        "invalid participants",
-        JSON.stringify({ ...request, participants: [mockBlsAddress().pkh] }),
-        "The reveal proof request has invalid participants",
-      ],
-      [
-        "duplicate participants",
-        JSON.stringify({
-          ...request,
-          participants: [mockBlsAddress().pkh, mockBlsAddress().pkh],
-        }),
-        "The reveal proof request has duplicate participants",
-      ],
-    ])("rejects %s", (_, raw, message) => {
-      expect(() => parseNativeMultisigProofRequest(raw)).toThrow(message);
-    });
-  });
-
-  describe("native multisig signing requests", () => {
-    const request = {
-      type: "native-multisig-request",
-      version: 1,
-      id: "request-1",
-      multisigAddress: multisig.address.pkh,
-      multisigPublicKey: multisig.publicKey,
-      networkName: MAINNET.name,
-      chainId: "NetX",
-      participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
-      unsignedBytes: "aabbcc",
-      watermarkedBytes: "03aabbcc",
-      expiresAt: 1893456000000,
-    };
-
-    it("parses the signing data and ignores extra fields", () => {
-      expect(
-        parseNativeMultisigSigningRequest(
-          JSON.stringify({ ...request, operations: [], estimates: [] })
-        )
-      ).toEqual(request);
-    });
-
-    it("accepts three participants", () => {
-      const threeParticipantRequest = {
-        ...request,
-        participants: threeParticipantSigners.map(signer => signer.pkh),
-      };
-
-      expect(
-        parseNativeMultisigSigningRequest(JSON.stringify(threeParticipantRequest))
-      ).toEqual(threeParticipantRequest);
-    });
-
-    it.each([
-      ["invalid JSON", "not json", "Paste a valid signing request JSON"],
-      [
-        "unsupported type",
-        JSON.stringify({ ...request, type: "other" }),
-        "Unsupported signing request",
-      ],
-      [
-        "invalid ID",
-        JSON.stringify({ ...request, id: "" }),
-        "The signing request has an invalid ID",
-      ],
-      [
-        "invalid unsigned bytes",
-        JSON.stringify({ ...request, unsignedBytes: "zz" }),
-        "The signing request has invalid unsigned bytes",
-      ],
-      [
-        "mismatched watermarked bytes",
-        JSON.stringify({ ...request, watermarkedBytes: "03aabbcd" }),
-        "The signing request watermarked bytes do not match its unsigned bytes",
-      ],
-      [
-        "invalid chain ID",
-        JSON.stringify({ ...request, chainId: "" }),
-        "The signing request has an invalid chain ID",
-      ],
-      [
-        "invalid expiry",
-        JSON.stringify({ ...request, expiresAt: -1 }),
-        "The signing request has an invalid expiry",
-      ],
-      [
-        "mismatched public key",
-        JSON.stringify({ ...request, multisigPublicKey: mockBlsPublicKeyB }),
-        "The signing request public key does not match the multisig address",
-      ],
-    ])("rejects %s", (_, raw, message) => {
-      expect(() => parseNativeMultisigSigningRequest(raw)).toThrow(message);
-    });
-  });
-
   describe("decodeNativeMultisigSigningRequest", () => {
     const branch = "BLr3xAWdfd7BEnhUXU7vzcTBMy52upMWLiLDvwd8VdHyzKnmho4";
     const request: Omit<
@@ -402,11 +275,19 @@ describe("nativeMultisig", () => {
     > = {
       type: "native-multisig-request",
       version: 1,
-      id: "request-1",
+      requestId: "request-1",
       multisigAddress: multisig.address.pkh,
       multisigPublicKey: multisig.publicKey,
-      networkName: MAINNET.name,
       participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+      operations: [],
+      estimates: [],
+      branch,
+      counter: 1,
+      protocol: "Proto",
+      networkName: MAINNET.name,
+      chainId: "NetX",
+      createdAt: 1,
+      expiresAt: 1893456000000,
     };
     const transaction: OperationContents = {
       kind: OpKind.TRANSACTION,

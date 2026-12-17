@@ -268,6 +268,32 @@ describe("migrations", () => {
       expect(mainStoreMigrations[20]({})).toEqual({});
     });
 
+    test("22 marks legacy pending proposals for signature collection and tolerates sparse roots", () => {
+      expect(
+        mainStoreMigrations[22]({
+          multisigs: {
+            pendingProposals: {
+              tz4addr: [{ id: "request-1" }, { id: "request-2", wizardStage: "share-request" }],
+              broken: null,
+            },
+          },
+        })
+      ).toEqual({
+        multisigs: {
+          pendingProposals: {
+            tz4addr: [
+              { id: "request-1", wizardStage: "collect-signatures" },
+              { id: "request-2", wizardStage: "share-request" },
+            ],
+            broken: null,
+          },
+        },
+      });
+      expect(mainStoreMigrations[22]({})).toEqual({
+        multisigs: { pendingProposals: {} },
+      });
+    });
+
     test("5 and 7 tolerate a pruned root without assets", () => {
       const state = { multisigs: {}, networks: {} };
 

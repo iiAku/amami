@@ -11,25 +11,22 @@ export const RenameRemoveMenu = ({
   onRemove,
   onHide,
   onShowAccountInfo,
-  onSignOperationRequest,
-  onSignRevealProof,
-  onCollectRevealProof,
+  onContinueSetup,
+  onSignMultisigRequest,
 }: {
   onRename: () => void;
   onRemove?: () => void;
   onHide?: () => void;
   onShowAccountInfo?: () => void;
-  onSignOperationRequest?: () => void;
-  onSignRevealProof?: () => void;
-  onCollectRevealProof?: () => void;
+  onContinueSetup?: () => void;
+  onSignMultisigRequest?: () => void;
 }) => {
   const itemHeight =
     onRemove ||
     onHide ||
     onShowAccountInfo ||
-    onSignOperationRequest ||
-    onSignRevealProof ||
-    onCollectRevealProof
+    onContinueSetup ||
+    onSignMultisigRequest
       ? "24px"
       : "28px";
 
@@ -53,36 +50,25 @@ export const RenameRemoveMenu = ({
               />
             </>
           )}
-          {onCollectRevealProof && (
+          {onContinueSetup && (
             <>
               <Separator className="my-1" />
               <MenuItem
                 height={itemHeight}
-                label="Collect reveal proof"
-                onClick={onCollectRevealProof}
-                testId="popover-collect-reveal-proof"
+                label="Continue setup"
+                onClick={onContinueSetup}
+                testId="popover-continue-setup"
               />
             </>
           )}
-          {onSignRevealProof && (
+          {onSignMultisigRequest && (
             <>
               <Separator className="my-1" />
               <MenuItem
                 height={itemHeight}
-                label="Sign reveal proof"
-                onClick={onSignRevealProof}
-                testId="popover-sign-reveal-proof"
-              />
-            </>
-          )}
-          {onSignOperationRequest && (
-            <>
-              <Separator className="my-1" />
-              <MenuItem
-                height={itemHeight}
-                label="Sign operation request"
-                onClick={onSignOperationRequest}
-                testId="popover-sign-operation-request"
+                label="Sign multisig request"
+                onClick={onSignMultisigRequest}
+                testId="popover-sign-multisig-request"
               />
             </>
           )}

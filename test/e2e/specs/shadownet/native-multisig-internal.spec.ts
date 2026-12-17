@@ -14,7 +14,6 @@ import {
   hasNativeMultisigConfig,
   importBlsAccount,
   openPublicInfo,
-  prepareRevealProofAsOwned,
   signNativeProposalInternally,
 } from "../../helpers/native-multisig";
 import {
@@ -90,7 +89,7 @@ test.beforeEach(() => {
   test.setTimeout(360_000);
 });
 
-test("imports both tz4 accounts and creates the native multisig", async () => {
+test("imports both tz4 accounts and completes the native multisig setup", async () => {
   await importBlsAccount(page, {
     secretKey: setup.participants[0].secretKey,
     name: PARTICIPANT_1_NAME,
@@ -108,14 +107,13 @@ test("imports both tz4 accounts and creates the native multisig", async () => {
   ).toContainText(setup.address);
 });
 
-test("shows public info and saves the reveal proof for both participants", async () => {
+test("shows public info and the saved reveal proof for both participants", async () => {
   await openPublicInfo(page, multisigAccount());
 
   await expect(page.getByTestId("multisig-public-key")).toContainText(
     truncateMiddle(setup.publicKey)
   );
   await expect(page.getByTestId("multisig-public-key").getByTitle(setup.publicKey)).toBeVisible();
-  await expect(page.getByTestId("multisig-reveal-proof")).toContainText("Not collected yet");
 
   for (const [index, participant] of setup.participants.entries()) {
     await expect(page.getByTestId(`participant-${index}-address`)).toContainText(
@@ -133,15 +131,7 @@ test("shows public info and saves the reveal proof for both participants", async
     page.getByRole("button", { name: "Copy public key" }).click()
   );
   expect(copiedPublicKey).toBe(setup.publicKey);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Close", exact: true })
-    .first()
-    .click();
 
-  await prepareRevealProofAsOwned(page, setup, multisigAccount());
-
-  await openPublicInfo(page, multisigAccount());
   await expect(page.getByTestId("multisig-reveal-proof")).not.toContainText(
     "Not collected yet"
   );

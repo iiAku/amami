@@ -29,7 +29,7 @@ import { repeat } from "@amami/utils";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { NativeMultisigProposalModal } from "./Multisig/NativeMultisigProposalModal";
+import { NativeMultisigRequestWizardModal } from "./Multisig/Wizard/NativeMultisigRequestWizardModal";
 import { SuccessStep } from "./SuccessStep";
 
 // Convert given optional fields to required
@@ -202,11 +202,12 @@ export const useSignPageHelpers = (
         clearBatch(operations.sender, network);
       }
       await openWith(
-        <NativeMultisigProposalModal
+        <NativeMultisigRequestWizardModal
           account={operations.sender}
           proposalId={proposal.id}
+          role="coordinator"
         />,
-        { size: "md" }
+        { size: "lg" }
       );
     });
 

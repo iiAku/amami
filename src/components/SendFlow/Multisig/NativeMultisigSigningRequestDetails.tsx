@@ -37,7 +37,7 @@ export const NativeMultisigSigningRequestDetails = ({
       <DetailRow
         data-testid="signing-request-id"
         label="Request ID"
-        value={<span className="font-mono">{request.id}</span>}
+        value={<span className="font-mono">{request.requestId}</span>}
       />
       <DetailRow
         data-testid="signing-request-network"
@@ -58,17 +58,15 @@ export const NativeMultisigSigningRequestDetails = ({
           </span>
         }
       />
-      {request.expiresAt !== undefined && (
-        <DetailRow
-          data-testid="signing-request-expires"
-          label="Expires"
-          value={
-            <span className="font-mono">
-              {new Date(request.expiresAt).toLocaleString()}
-            </span>
-          }
-        />
-      )}
+      <DetailRow
+        data-testid="signing-request-expires"
+        label="Expires"
+        value={
+          <span className="font-mono">
+            {new Date(request.expiresAt).toLocaleString()}
+          </span>
+        }
+      />
       <DetailRow
         className="border-transparent"
         label="Operations"

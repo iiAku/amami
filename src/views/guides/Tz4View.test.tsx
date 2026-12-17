@@ -37,6 +37,12 @@ describe("Tz4View", () => {
       screen.getByText(/secret key during the backup step/)
     ).toBeInTheDocument();
     expect(
+      screen.getByText(/native-multisig-invite/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/native-multisig-signature-share/)
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("octez-client gen keys <alias> --sig bls")
     ).toBeInTheDocument();
     expect(

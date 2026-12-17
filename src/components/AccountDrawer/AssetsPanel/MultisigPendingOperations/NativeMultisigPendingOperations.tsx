@@ -8,7 +8,7 @@ import { useGetNativePendingProposals } from "@amami/state";
 import { CheckmarkIcon } from "../../../../assets/icons";
 import { useIsExpired } from "../../../../hooks/useIsExpired";
 import { BatchOperationList } from "../../../OperationDetails/BatchOperationList";
-import { NativeMultisigProposalModal } from "../../../SendFlow/Multisig/NativeMultisigProposalModal";
+import { NativeMultisigRequestWizardModal } from "../../../SendFlow/Multisig/Wizard/NativeMultisigRequestWizardModal";
 import { MultisigParticipantRow } from "./MultisigParticipantRow";
 import { MultisigPendingCard } from "./MultisigPendingCard";
 
@@ -52,17 +52,21 @@ const NativePendingProposalCard = ({
       })}
       <div className="mbs-2 flex justify-end">
         <Button
-          data-testid={`open-native-request-${proposal.id}`}
+          data-testid={`continue-native-request-${proposal.id}`}
           onClick={() =>
             openWith(
-              <NativeMultisigProposalModal account={account} proposalId={proposal.id} />,
-              { size: "md" }
+              <NativeMultisigRequestWizardModal
+                account={account}
+                proposalId={proposal.id}
+                role="coordinator"
+              />,
+              { size: "lg" }
             )
           }
           size="sm"
           type="button"
         >
-          Review & sign
+          Continue request
         </Button>
       </div>
     </MultisigPendingCard>

@@ -3,6 +3,7 @@ import {
   type FA12TokenBalance,
   type FA2TokenBalance,
   type NFTBalance,
+  isNativeMultisigAccount,
 } from "@amami/core";
 import { useHasPendingMultisigOperations, useHasUnstakeRequests, useSelectedNetwork } from "@amami/state";
 import { Button, Tabs } from "@amami/components";
@@ -17,6 +18,7 @@ import { ExternalLink } from "../../ExternalLink";
 import { RoundStatusDot } from "../../RoundStatusDot";
 import { SmallTab } from "../../SmallTab";
 import { useNativeMultisigNeedsProof } from "../../SendFlow/Multisig/useNativeMultisigRevealGuard";
+import { getNativeMultisigSetupStatus } from "../../SendFlow/Multisig/Wizard/nativeMultisigSetup";
 
 /**
  * Component that displays account assets in the account drawer
@@ -45,8 +47,13 @@ export const AssetsPanel = ({
   const hasPendingMultisigOperations = useHasPendingMultisigOperations(account);
   const hasPendingUnstakeRequests = useHasUnstakeRequests(account.address.pkh);
   const nativeNeedsProof = useNativeMultisigNeedsProof(account);
+  const nativeSetupStatus = isNativeMultisigAccount(account)
+    ? getNativeMultisigSetupStatus(account)
+    : undefined;
+  const hasActiveSetup = isNativeMultisigAccount(account) && !!account.setup;
+  const showSetupPrompt = !!nativeSetupStatus && (hasActiveSetup || nativeNeedsProof);
   const showPendingTab =
-    hasPendingMultisigOperations || hasPendingUnstakeRequests || nativeNeedsProof;
+    hasPendingMultisigOperations || hasPendingUnstakeRequests || showSetupPrompt;
 
   const network = useSelectedNetwork();
 
@@ -100,7 +107,7 @@ export const AssetsPanel = ({
               account={account}
               hasPendingMultisigOperations={hasPendingMultisigOperations}
               hasPendingUnstakeRequests={hasPendingUnstakeRequests}
-              needsRevealProof={nativeNeedsProof}
+              showSetupPrompt={showSetupPrompt}
             />
           </Tabs.Content>
         )}

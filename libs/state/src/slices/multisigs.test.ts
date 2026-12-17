@@ -1,6 +1,6 @@
 import { mockMultisigAccount, mockNativeMultisigAccount } from "@amami/core";
 import { multisigOperationFixture, multisigsFixture } from "@amami/multisig";
-import { mockContractAddress } from "@amami/tezos";
+import { mockBlsAddress, mockContractAddress } from "@amami/tezos";
 
 import { multisigsActions } from "./multisigs";
 import { type AmamiStore, makeStore } from "../store";
@@ -206,14 +206,18 @@ describe("Multisig reducer", () => {
       store.dispatch(
         multisigsActions.setNativePendingProposal({
           ...proposal,
-          signatureShares: [{ participant: native.address.pkh, signature: "BLsig" }],
+          signatureShares: [
+            { requestId: "request-1", participant: native.address.pkh, signature: "BLsig" },
+          ],
         })
       );
 
       expect(store.getState().multisigs.pendingProposals[native.address.pkh]).toEqual([
         {
           ...proposal,
-          signatureShares: [{ participant: native.address.pkh, signature: "BLsig" }],
+          signatureShares: [
+            { requestId: "request-1", participant: native.address.pkh, signature: "BLsig" },
+          ],
         },
       ]);
 
@@ -237,6 +241,91 @@ describe("Multisig reducer", () => {
         ...native,
         proof: "BLsigProof",
       });
+    });
+
+    it("persists setup progress, proof fragments and updates pending stages", () => {
+      const native = mockNativeMultisigAccount(0, { proof: undefined });
+      const setup = {
+        role: "coordinator" as const,
+        stage: "share-invite" as const,
+        networkName: "mainnet",
+        chainId: "NetX",
+      };
+      store.dispatch(multisigsActions.addNativeMultisig(native));
+      store.dispatch(
+        multisigsActions.setNativeMultisigSetup({ pkh: native.address.pkh, setup })
+      );
+      store.dispatch(
+        multisigsActions.setNativeMultisigStage({
+          pkh: native.address.pkh,
+          stage: "collect-proof-fragments",
+        })
+      );
+      store.dispatch(
+        multisigsActions.setNativeMultisigProofFragment({
+          pkh: native.address.pkh,
+          participant: mockBlsAddress().pkh,
+          fragment: "BLsigFragment",
+        })
+      );
+
+      expect(store.getState().multisigs.items[0]).toEqual(
+        expect.objectContaining({
+          setup: { ...setup, stage: "collect-proof-fragments" },
+          proofFragments: { [mockBlsAddress().pkh]: "BLsigFragment" },
+        })
+      );
+
+      store.dispatch(
+        multisigsActions.setNativeMultisigProof({
+          pkh: native.address.pkh,
+          proof: "BLsigProof",
+          setup: { ...setup, stage: "share-ready" },
+        })
+      );
+      expect(store.getState().multisigs.items[0]).toEqual(
+        expect.objectContaining({
+          proof: "BLsigProof",
+          setup: { ...setup, stage: "share-ready" },
+        })
+      );
+      expect(
+        (store.getState().multisigs.items[0] as any).proofFragments
+      ).toBeUndefined();
+
+      const proposal = {
+        id: "request-1",
+        multisigAddress: native.address.pkh,
+        networkName: "mainnet",
+        chainId: "NetX",
+        operations: [],
+        estimates: [],
+        unsignedBytes: "aa",
+        watermarkedBytes: "03aa",
+        branch: "branch",
+        counter: 1,
+        protocol: "proto",
+        createdAt: 1,
+        expiresAt: 10,
+        signatureShares: [],
+        wizardStage: "share-request" as const,
+      };
+      store.dispatch(multisigsActions.setNativePendingProposal(proposal));
+      store.dispatch(
+        multisigsActions.setNativePendingProposalStage({
+          multisigAddress: native.address.pkh,
+          id: proposal.id,
+          wizardStage: "collect-signatures",
+        })
+      );
+      expect(store.getState().multisigs.pendingProposals[native.address.pkh]).toEqual([
+        { ...proposal, wizardStage: "collect-signatures" },
+      ]);
+
+      store.dispatch(
+        multisigsActions.setNativeMultisigSetup({ pkh: native.address.pkh, setup: null })
+      );
+      expect((store.getState().multisigs.items[0] as any).setup).toBeUndefined();
     });
   });
 

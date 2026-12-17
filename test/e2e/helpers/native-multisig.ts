@@ -116,6 +116,30 @@ export const clickAndReadClipboard = async (page: Page, click: () => Promise<voi
   return copied;
 };
 
+const copyFrom = (page: Page, testId: string) =>
+  clickAndReadClipboard(page, () => page.getByTestId(testId).click());
+
+const clickAndPaste = async (page: Page, testId: string, value: string) => {
+  await page.evaluate(text => navigator.clipboard.writeText(text), value);
+  await page.getByTestId(`${testId}-paste`).click();
+  await expect(page.getByTestId(testId)).toHaveValue(value);
+};
+
+const submitPassword = async (page: Page) => {
+  await page.getByTestId("password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Submit" }).click();
+};
+
+const closeDialog = async (page: Page) => {
+  const close = page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .first();
+  if (await close.isVisible()) {
+    await close.click();
+  }
+};
+
 export const importBlsAccount = async (
   page: Page,
   {
@@ -163,31 +187,178 @@ export const openAccountDrawer = async (
   return drawer;
 };
 
-export const createNativeMultisig = async (
-  page: Page,
-  setup: NativeMultisigSetup,
-  { name, externalParticipant2 = false }: { name: string; externalParticipant2?: boolean }
-) => {
-  const [participant1, participant2] = setup.participants;
-
+export const openNativeMultisigSetupWizard = async (page: Page) => {
   await page.goto("/#/home");
   await page.getByRole("button", { name: "Create New Multisig" }).click();
   await page.getByTestId("native-multisig-option").click();
-  await page.getByTestId("multisig-account-name").fill(name);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("native-multisig-role-chooser")).toBeVisible();
+};
 
-  await page.getByTestId("signer-input-0").getByRole("textbox").fill(participant1.pkh);
-  await page.getByTestId("signer-input-1").getByRole("textbox").fill(participant2.pkh);
-  if (externalParticipant2) {
-    await expect(page.getByTestId("signer-public-key-1")).toBeVisible();
-    await page.getByTestId("signer-public-key-1").fill(participant2.publicKey);
-    await page.getByTestId("signer-proof-1").fill(participant2.proof);
+export const participantPackageJson = (pkh: string, label: string, setup: NativeMultisigSetup) => {
+  const participant = [...setup.participants].find(item => item.pkh === pkh);
+  if (!participant) {
+    throw new Error(`Unknown participant ${pkh}`);
+  }
+  return JSON.stringify(
+    {
+      type: "native-multisig-participant",
+      version: 1,
+      address: participant.pkh,
+      publicKey: participant.publicKey,
+      proof: participant.proof,
+      label,
+    },
+    null,
+    2
+  );
+};
+
+export const startParticipantSetup = async (page: Page) => {
+  await openNativeMultisigSetupWizard(page);
+  await page.getByTestId("setup-role-participant").click();
+  await expect(page.getByTestId("native-participant-json-value")).toBeVisible();
+  const packageJson = await copyFrom(page, "native-participant-json-copy");
+  expect(packageJson).toContain('"type": "native-multisig-participant"');
+  return packageJson;
+};
+
+export const continueParticipantWithInvite = async (page: Page, inviteJson: string) => {
+  await page.getByTestId("participant-share-next").click();
+  await clickAndPaste(page, "native-invite-input", inviteJson);
+  await page.getByTestId("continue-invite-button").click();
+  await expect(page.getByTestId("add-invited-multisig")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("add-invited-multisig").click();
+  await expect(
+    page.getByTestId("generate-participant-fragment").or(page.getByTestId("no-local-participant-error"))
+  ).toBeVisible({ timeout: 30_000 });
+};
+
+export const generateParticipantFragment = async (page: Page) => {
+  await page.getByTestId("generate-participant-fragment").click();
+  await submitPassword(page);
+  const field = page.getByTestId("native-proof-fragment-json-value");
+  await expect(field).toBeVisible({ timeout: 60_000 });
+  const fragmentJson = await field.inputValue();
+  const copied = await copyFrom(page, "native-proof-fragment-json-copy");
+  expect(copied).toBe(fragmentJson);
+  await page.getByTestId("participant-fragment-done").click();
+  return fragmentJson;
+};
+
+export const completeParticipantSetup = async (
+  page: Page,
+  account: NamedAccount,
+  readyJson: string
+) => {
+  const drawer = await openAccountDrawer(page, account);
+  await drawer.getByTestId("popover-cta").click();
+  await page.getByTestId("popover-continue-setup").click();
+  await expect(page.getByTestId("native-ready-input")).toBeVisible({ timeout: 30_000 });
+  await clickAndPaste(page, "native-ready-input", readyJson);
+  await page.getByTestId("save-ready-button").click();
+  await expect(page.getByText("The multisig is ready in your Amami")).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.getByTestId("finish-participant-setup").click();
+};
+
+export const createNativeMultisigAsCoordinator = async (
+  page: Page,
+  {
+    name,
+    ownedPkhs,
+    externalPackageJsons = [],
+  }: {
+    name: string;
+    ownedPkhs: string[];
+    externalPackageJsons?: string[];
+  }
+) => {
+  await openNativeMultisigSetupWizard(page);
+  await page.getByTestId("setup-role-coordinator").click();
+
+  for (const pkh of ownedPkhs) {
+    const checkbox = page.getByTestId(`owned-participant-${pkh}`);
+    await checkbox.dispatchEvent("click");
+    await expect(checkbox).toBeChecked();
+  }
+  for (const packageJson of externalPackageJsons) {
+    await clickAndPaste(page, "participant-package-json", packageJson);
+    await page.getByTestId("add-participant-button").click();
   }
 
-  const review = page.getByRole("button", { name: "Review" });
+  const review = page.getByTestId("review-multisig-button");
   await expect(review).toBeEnabled();
   await review.click();
-  await page.getByRole("button", { name: "Create Native Multisig" }).click();
+  await expect(page.getByTestId("native-multisig-name")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("native-multisig-name").fill(name);
+  await page.getByTestId("create-native-multisig-button").click();
+
+  const inviteField = page.getByTestId("native-invite-json-value");
+  await expect(inviteField).toBeVisible({ timeout: 30_000 });
+  const inviteJson = await inviteField.inputValue();
+  const copied = await copyFrom(page, "native-invite-json-copy");
+  expect(copied).toBe(inviteJson);
+  return inviteJson;
+};
+
+export const generateOwnedProofFragment = async (page: Page, pkh: string) => {
+  await page.getByTestId(`generate-proof-fragment-${pkh}`).click();
+  await submitPassword(page);
+  await expect(page.getByTestId(`proof-fragment-row-${pkh}`)).toContainText(
+    "Generated locally",
+    { timeout: 60_000 }
+  );
+};
+
+export const addExternalProofFragment = async (page: Page, fragmentJson: string) => {
+  await clickAndPaste(page, "proof-fragment-json", fragmentJson);
+  await page.getByTestId("add-proof-fragment-button").click();
+  await expect(page.getByTestId("proof-fragment-json")).toHaveValue("");
+};
+
+export const collectProofAsCoordinator = async (
+  page: Page,
+  {
+    ownedPkhs,
+    externalFragmentJsons = [],
+  }: { ownedPkhs: string[]; externalFragmentJsons?: string[] }
+) => {
+  await page.getByTestId("invite-done-button").click();
+  await expect(page.getByTestId("proof-fragment-json")).toBeVisible({ timeout: 30_000 });
+  for (const pkh of ownedPkhs) {
+    await generateOwnedProofFragment(page, pkh);
+  }
+  for (const fragmentJson of externalFragmentJsons) {
+    await addExternalProofFragment(page, fragmentJson);
+  }
+  await page.getByTestId("aggregate-proof-button").click();
+  const readyField = page.getByTestId("native-ready-json-value");
+  await expect(readyField).toBeVisible({ timeout: 120_000 });
+  const readyJson = await readyField.inputValue();
+  const copied = await copyFrom(page, "native-ready-json-copy");
+  expect(copied).toBe(readyJson);
+  return readyJson;
+};
+
+export const finishCoordinatorSetup = async (page: Page) => {
+  await page.getByTestId("finish-coordinator-setup").click();
+  await expect(page.getByTestId("native-multisig-setup-wizard")).not.toBeVisible();
+};
+
+export const createNativeMultisig = async (
+  page: Page,
+  setup: NativeMultisigSetup,
+  { name }: { name: string }
+) => {
+  await createNativeMultisigAsCoordinator(page, {
+    name,
+    ownedPkhs: setup.participants.map(participant => participant.pkh),
+  });
+  await collectProofAsCoordinator(page, {
+    ownedPkhs: setup.participants.map(participant => participant.pkh),
+  });
+  await finishCoordinatorSetup(page);
   await expect(
     page.getByTestId("account-tile-container").filter({ hasText: name })
   ).toBeVisible({ timeout: 30_000 });
@@ -200,84 +371,6 @@ export const openPublicInfo = async (page: Page, account: NamedAccount) => {
   await expect(
     page.getByTestId("multisig-public-key").or(page.getByTestId("account-public-key"))
   ).toBeVisible({ timeout: 10_000 });
-};
-
-export const openRevealProofModal = async (page: Page, account: NamedAccount) => {
-  const drawer = await openAccountDrawer(page, account);
-  await drawer.getByTestId("popover-cta").click();
-  await page.getByTestId("popover-collect-reveal-proof").click();
-  await expect(page.getByRole("button", { name: "Save reveal proof" })).toBeVisible();
-};
-
-export const copyRevealProofRequest = (page: Page) =>
-  clickAndReadClipboard(page, () =>
-    page.getByTestId("copy-reveal-proof-request").click()
-  );
-
-export const generateOwnedRevealProof = async (page: Page, pkh: string) => {
-  await page.getByTestId(`generate-proof-${pkh}`).click();
-  await page.getByTestId("password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Submit" }).click();
-  await expect(page.getByTestId(`copy-fragment-${pkh}`)).toBeVisible({ timeout: 60_000 });
-};
-
-export const pasteExternalRevealProof = async (
-  page: Page,
-  pkh: string,
-  fragment: string
-) => {
-  await page.getByTestId(`proof-fragment-${pkh}`).fill(fragment);
-  await expect(page.getByTestId(`proof-fragment-${pkh}`)).toHaveValue(fragment);
-};
-
-export const saveRevealProof = async (page: Page) => {
-  const save = page.getByRole("button", { name: "Save reveal proof" });
-  await expect(save).toBeEnabled({ timeout: 30_000 });
-  await save.click();
-  await expect(
-    page.getByText("Reveal proof saved. The multisig can now send operations.")
-  ).toBeVisible({ timeout: 120_000 });
-};
-
-export const signRevealProofAsExternal = async (
-  page: Page,
-  account: NamedAccount,
-  requestJson: string
-) => {
-  const drawer = await openAccountDrawer(page, account);
-  await drawer.getByTestId("popover-cta").click();
-  await page.getByText("Sign reveal proof", { exact: true }).click();
-  await page.getByTestId("reveal-proof-request").fill(requestJson);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByTestId("password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Submit" }).click();
-  const fragmentField = page.getByTestId("generated-proof-fragment");
-  await expect(fragmentField).toBeVisible({ timeout: 60_000 });
-  const fragment = await fragmentField.inputValue();
-
-  const copied = await clickAndReadClipboard(page, () =>
-    page.getByTestId("copy-generated-proof-fragment").click()
-  );
-  expect(copied).toBe(fragment);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Close", exact: true })
-    .first()
-    .click();
-
-  return copied;
-};
-
-export const prepareRevealProofAsOwned = async (
-  page: Page,
-  setup: NativeMultisigSetup,
-  account: NamedAccount
-) => {
-  await openRevealProofModal(page, account);
-  for (const participant of setup.participants) {
-    await generateOwnedRevealProof(page, participant.pkh);
-  }
-  await saveRevealProof(page);
 };
 
 export const clickPreviewUntilSignPage = async (page: Page) => {
@@ -302,13 +395,12 @@ export const clickCreateSigningRequest = async (page: Page) => {
   const create = page.getByRole("button", { name: "Create signing request" });
   await expect(create).toBeEnabled({ timeout: 120_000 });
   await create.click();
-  await expect(page.getByTestId("native-request-id")).toBeVisible({ timeout: 180_000 });
+  await expect(page.getByTestId("native-request-json-value")).toBeVisible({
+    timeout: 180_000,
+  });
 };
 
-export const copySigningRequest = (page: Page) =>
-  clickAndReadClipboard(page, () =>
-    page.getByRole("button", { name: "Copy signing request" }).click()
-  );
+export const copySigningRequest = (page: Page) => copyFrom(page, "native-request-json-copy");
 
 export const signSigningRequestAsExternal = async (
   page: Page,
@@ -317,65 +409,68 @@ export const signSigningRequestAsExternal = async (
 ) => {
   const drawer = await openAccountDrawer(page, account);
   await drawer.getByTestId("popover-cta").click();
-  await page.getByText("Sign operation request", { exact: true }).click();
-  await page.getByTestId("signing-request").fill(requestJson);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByTestId("popover-sign-multisig-request").click();
+  await expect(page.getByTestId("native-signing-request-input")).toBeVisible({
+    timeout: 30_000,
+  });
+  await clickAndPaste(page, "native-signing-request-input", requestJson);
+  await page.getByTestId("continue-signing-request-button").click();
   await expect(page.getByTestId("signing-request-review")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("decoded-signing-operations")).toBeVisible();
-  await page.getByTestId("review-signing-request-submit").click();
-  await page.getByTestId("password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Submit" }).click();
-  const shareField = page.getByTestId("generated-signature-share");
+  await page.getByTestId("sign-native-request-button").click();
+  await submitPassword(page);
+  const shareField = page.getByTestId("native-signature-share-json-value");
   await expect(shareField).toBeVisible({ timeout: 60_000 });
-  const share = await shareField.inputValue();
-
-  const copied = await clickAndReadClipboard(page, () =>
-    page.getByTestId("copy-generated-signature-share").click()
-  );
-  expect(copied).toBe(share);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Close", exact: true })
-    .first()
-    .click();
-
-  return copied;
-};
-
-export const signProposalAsOwned = async (page: Page, pkh: string) => {
-  await page.getByTestId(`sign-request-${pkh}`).click();
-  await page.getByTestId("password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Submit" }).click();
-  await expect(page.getByTestId(`copy-share-${pkh}`)).toBeVisible({ timeout: 60_000 });
+  const shareJson = await shareField.inputValue();
+  const copied = await copyFrom(page, "native-signature-share-json-copy");
+  expect(copied).toBe(shareJson);
+  await page.getByTestId("finish-signing-request").click();
+  return shareJson;
 };
 
 export const addSignatureShare = async (page: Page, shareJson: string) => {
-  await page.getByTestId("import-signature-share").fill(shareJson);
-  await page.getByRole("button", { name: "Add signature share" }).click();
-  await expect(page.getByTestId("import-signature-share")).toHaveValue("");
+  await clickAndPaste(page, "signature-share-json", shareJson);
+  await page.getByTestId("add-signature-share-button").click();
+  await expect(page.getByTestId("signature-share-json")).toHaveValue("");
+};
+
+export const goToRequestSignatures = async (page: Page) => {
+  await page.getByTestId("continue-to-signatures-button").click();
+  await expect(page.getByTestId("native-request-signature-count")).toBeVisible({
+    timeout: 30_000,
+  });
+};
+
+export const signSelectedLocals = async (page: Page) => {
+  await page.getByTestId("sign-selected-participants-button").click();
+  await submitPassword(page);
+  await expect(page.getByTestId("sign-selected-participants-button")).toBeDisabled({
+    timeout: 60_000,
+  });
 };
 
 export const submitNativeProposal = async (page: Page) => {
-  const submit = page.getByRole("button", { name: "Submit operation" });
+  const submit = page.getByTestId("submit-native-request-button");
   await expect(submit).toBeEnabled({ timeout: 30_000 });
   await submit.click();
   await expect(page.getByRole("heading", { name: "Operation Submitted" })).toBeVisible({
     timeout: 180_000,
   });
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Close", exact: true })
-    .first()
-    .click();
+  await closeDialog(page);
   await page.goto("/#/home");
 };
 
 export const signNativeProposalInternally = async (
   page: Page,
-  setup: NativeMultisigSetup
+  _setup?: NativeMultisigSetup
 ) => {
-  for (const participant of setup.participants) {
-    await signProposalAsOwned(page, participant.pkh);
+  if (await page.getByTestId("continue-to-signatures-button").isVisible()) {
+    await goToRequestSignatures(page);
+  } else {
+    await expect(page.getByTestId("native-request-signature-count")).toBeVisible({
+      timeout: 60_000,
+    });
   }
+  await signSelectedLocals(page);
   await submitNativeProposal(page);
 };
