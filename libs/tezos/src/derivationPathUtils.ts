@@ -1,6 +1,6 @@
 export const defaultDerivationPathTemplate = "44'/1729'/?'/0'";
 export const DEFAULT_DERIVATION_PATH_TEMPLATE = {
-  label: "Default - m/44'/1729'/?'/0'",
+  label: "m/44'/1729'/?'/0' — Default",
   value: defaultDerivationPathTemplate,
 };
 // Taken from https://github.com/LedgerHQ/ledger-live-common/blob/60b8e77b44107b98f50758b80a01ebb850ab4e26/src/derivation.ts#L89C1-L104

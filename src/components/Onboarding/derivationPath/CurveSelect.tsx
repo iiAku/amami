@@ -27,6 +27,7 @@ export const CurveSelect = ({
       onChange={newValue => onChange(newValue as SupportedCurve)}
       options={CURVE_OPTIONS}
       selected={CURVE_OPTIONS.find(option => option.value === selected) ?? CURVE_OPTIONS[0]}
+      testId="curve-select"
     />
   </div>
 );

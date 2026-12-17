@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 
 import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
 import {
+  CURVE_PATH,
   DERIVATION_PATH_PATH,
   MULTISIG_COMPARISON_PATH,
   MULTISIG_TUTORIAL_PATH,
@@ -36,6 +37,12 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
       "Learn how Amami derives HD Tezos accounts from a single seed phrase, which BIP-44 derivation paths it uses and how to restore accounts safely.",
     path: DERIVATION_PATH_PATH,
     title: "Derivation paths — Amami",
+  },
+  [CURVE_PATH]: {
+    description:
+      "Learn how Ed25519 (tz1), Secp256k1 (tz2) and P-256 (tz3) signing curves work in Amami and what to keep in mind when restoring a Tezos account.",
+    path: CURVE_PATH,
+    title: "Signing curves — Amami",
   },
   [TZ4_PATH]: {
     description:

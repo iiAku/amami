@@ -16,8 +16,7 @@ export type OnboardingStep =
   | RestoreLedgerStep
   | RestoreBackupStep
   | MasterPasswordStep
-  | ShowTz4BackupStep
-  | FakeAccountStep;
+  | ShowTz4BackupStep;
 
 type EulaStep = { type: "eula" };
 type ConnectOrCreateStep = { type: "connectOrCreate" };
@@ -85,4 +84,3 @@ export type ShowTz4BackupStep = {
   account: SecretKeyAccount;
   encryptedSecretKey: EncryptedData;
 };
-type FakeAccountStep = { type: "fakeAccount" };

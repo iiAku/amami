@@ -6,7 +6,7 @@ import { act, render, screen, userEvent, waitFor, within } from "../../../mocks/
 const goToStepMock = vi.fn();
 
 describe("<DerivationPath />", () => {
-  it("links to the derivation path guide", () => {
+  it("links to the derivation path and curve guides", () => {
     render(
       <DerivationPath
         account={{ type: "ledger", label: "ledger account" }}
@@ -14,10 +14,32 @@ describe("<DerivationPath />", () => {
       />
     );
 
-    const link = screen.getByRole("link", { name: "What's a Derivation Path?" });
+    expect(
+      screen.getByRole("heading", { name: "Derivation Path & Curve" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("derivation-path-field")).toBeInTheDocument();
+    expect(screen.getByTestId("curve-field")).toBeInTheDocument();
+    expect(screen.getByTestId("derivation-path-select-input")).toHaveTextContent(
+      "m/44'/1729'/?'/0' — Default"
+    );
+    expect(screen.getByTestId("curve-select-input")).toHaveTextContent("Ed25519 (tz1) — Default");
+    expect(screen.queryByText(/Only select this curve/)).not.toBeInTheDocument();
 
-    expect(link).toHaveAttribute("href", "https://amami.jtez.xyz/derivation-path");
-    expect(link).toHaveAttribute("target", "_blank");
+    const derivationPathLink = within(screen.getByTestId("derivation-path-field")).getByRole(
+      "link",
+      { name: "What's a Derivation Path?" }
+    );
+    expect(derivationPathLink).toHaveAttribute(
+      "href",
+      "https://amami.jtez.xyz/derivation-path"
+    );
+    expect(derivationPathLink).toHaveAttribute("target", "_blank");
+
+    const curveLink = within(screen.getByTestId("curve-field")).getByRole("link", {
+      name: "What's a Curve?",
+    });
+    expect(curveLink).toHaveAttribute("href", "https://amami.jtez.xyz/curve");
+    expect(curveLink).toHaveAttribute("target", "_blank");
   });
 
   describe.each([
@@ -60,12 +82,16 @@ describe("<DerivationPath />", () => {
 
       const confirmBtn = screen.getByRole("button", { name: "Continue" });
 
-      await act(() => user.click(screen.getByTestId("select-input")));
+      await act(() => user.click(screen.getByTestId("derivation-path-select-input")));
 
-      expect(screen.getByTestId("select-options")).toBeInTheDocument();
+      expect(screen.getByTestId("derivation-path-select-options")).toBeInTheDocument();
 
-      await act(() => user.click(screen.getByText(`m/${standard5PieceDerivationPath}`)));
-      expect(screen.getByTestId("select-input")).toHaveTextContent(standard5PieceDerivationPath);
+      await act(() =>
+        user.click(screen.getByText(`m/${standard5PieceDerivationPath}`))
+      );
+      expect(screen.getByTestId("derivation-path-select-input")).toHaveTextContent(
+        standard5PieceDerivationPath
+      );
       expect(confirmBtn).toBeEnabled();
 
       await act(() => user.click(confirmBtn));
@@ -105,20 +131,15 @@ describe("<DerivationPath />", () => {
     it.each([
       { curve: "secp256k1", label: "Secp256k1 (tz2)" },
       { curve: "p256", label: "P-256 (tz3)" },
-    ] as const)("allows selecting the $curve curve in advanced options", async ({
-      curve,
-      label,
-    }) => {
+    ] as const)("allows selecting the $curve curve", async ({ curve, label }) => {
       const user = userEvent.setup();
       render(<DerivationPath account={account} goToStep={goToStepMock} />);
 
-      expect(screen.queryByTestId("curve-select")).not.toBeInTheDocument();
-
-      await act(() => user.click(screen.getByTestId("advanced-options-toggle")));
-      expect(screen.getByTestId("curve-select")).toBeInTheDocument();
+      expect(screen.getByTestId("curve-select-input")).toBeInTheDocument();
+      expect(screen.getByTestId("derivation-path-select-input")).toBeInTheDocument();
 
       const curveSelect = within(screen.getByTestId("curve-select"));
-      await act(() => user.click(curveSelect.getByTestId("select-input")));
+      await act(() => user.click(curveSelect.getByTestId("curve-select-input")));
       await act(() => user.click(screen.getByText(label)));
 
       const confirmBtn = screen.getByRole("button", { name: "Continue" });
@@ -162,6 +183,7 @@ describe("validateDerivationPath", () => {
 
   it("returns error message when path is invalid", () => {
     expect(validateDerivationPath("44'/1729'/abc'/0'")).toBe("Invalid derivation path");
+    expect(validateDerivationPath("44'/1729'/0/0'")).toBe("Invalid derivation path");
   });
 
   it("returns true when path is valid", () => {

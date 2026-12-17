@@ -30,8 +30,11 @@ test("creates a new wallet without the dev bypass", async ({ page }) => {
   // Account name and default derivation path
   await page.getByTestId("name").fill("Created E2E");
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByTestId("select-input").click();
-  await page.getByTestId("select-options").getByText("Default").click();
+  await page.getByTestId("derivation-path-select-input").click();
+  await page
+    .getByTestId("derivation-path-select-options")
+    .getByText("m/44'/1729'/?'/0' — Default")
+    .click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await submitMasterPassword(page);

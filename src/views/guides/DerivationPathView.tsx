@@ -1,3 +1,4 @@
+import { CURVE_PATH } from "./constants";
 import {
   CodeSample,
   LegalLink,
@@ -81,15 +82,16 @@ export const DerivationPathView = () => (
 
     <LegalSection title="Signing curves: tz1, tz2 and tz3">
       <p>
-        Under <strong>Advanced options</strong> in the derivation path screen you can choose the
-        signing curve used to derive the account. <code>Ed25519</code> is the default and produces
-        <code>tz1</code> addresses; <code>Secp256k1</code> produces <code>tz2</code> addresses; and
-        <code>P-256</code> produces <code>tz3</code> addresses.
+        In the derivation path and curve screen you can choose the signing curve used to derive
+        the account. <code>Ed25519</code> is the default and produces <code>tz1</code> addresses;{" "}
+        <code>Secp256k1</code> produces <code>tz2</code> addresses; and <code>P-256</code>{" "}
+        produces <code>tz3</code> addresses.
       </p>
       <p>
         All three curves provide comparable classical security (around 128 bits). Ed25519 is
         recommended by default for compatibility with the wider Tezos ecosystem. To restore an
-        account, use the same curve and derivation path that were used to create it.
+        account, use the same curve and derivation path that were used to create it. See{" "}
+        <LegalLink href={CURVE_PATH}>Signing curves</LegalLink> for more details.
       </p>
       <p>
         Each seed group in Amami uses one curve, and accounts derived from that group keep the same

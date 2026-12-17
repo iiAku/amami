@@ -7,8 +7,10 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import { DownloadsView } from "../src/views/web-landing/downloads-page/DownloadsView";
 import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
+import { CurveView } from "../src/views/guides/CurveView";
 import { DerivationPathView } from "../src/views/guides/DerivationPathView";
 import {
+  CURVE_PATH,
   DERIVATION_PATH_PATH,
   MULTISIG_COMPARISON_PATH,
   MULTISIG_TUTORIAL_PATH,
@@ -34,6 +36,7 @@ const App = () => {
       <Route element={<LandingView />} path="/" />
       <Route element={<DownloadsView />} path={DOWNLOADS_PATH} />
       <Route element={<DerivationPathView />} path={DERIVATION_PATH_PATH} />
+      <Route element={<CurveView />} path={CURVE_PATH} />
       <Route element={<Tz4View />} path={TZ4_PATH} />
       <Route element={<MultisigComparisonView />} path={MULTISIG_COMPARISON_PATH} />
       <Route element={<MultisigTutorialView />} path={MULTISIG_TUTORIAL_PATH} />

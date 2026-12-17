@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 
 import { CurveSelect, DEFAULT_CURVE } from "./CurveSelect";
 import { SlashIcon } from "../../../assets/icons";
-import { DERIVATION_PATH_URL } from "../../../views/guides/constants";
+import { CURVE_URL, DERIVATION_PATH_URL } from "../../../views/guides/constants";
 import { ExternalLink } from "../../ExternalLink";
 import { FormErrorMessage } from "../../FormErrorMessage";
 import { FormLabel } from "../../FormLabel";
@@ -38,7 +38,6 @@ export const DerivationPath = ({
   account: DerivationPathStep["account"];
 }) => {
   const [isCustomPath, setIsCustomPath] = useState(false);
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [curve, setCurve] = useState<SupportedCurve>(account.curve ?? DEFAULT_CURVE);
   const {
     handleSubmit,
@@ -110,79 +109,74 @@ export const DerivationPath = ({
   return (
     <ModalContentWrapper
       icon={<SlashIcon />}
-      subtitle="Choose a custom derivation path or select the default derivation path and use the default key."
-      title="Derivation Path"
+      subtitle="Choose the derivation path and signing curve for this account."
+      title="Derivation Path & Curve"
     >
-      <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-        <div className="mbe-3 flex items-center justify-center inline-full">
-          <p className="text-sm" style={{ fontWeight: isCustomPath ? 400 : 600 }}>
-            Default Path
-          </p>
-          <Switch.Root
-            className="mx-2.5"
-
-            checked={isCustomPath}
-            onCheckedChange={() => setIsCustomPath(v => !v)}
-            variant="danger"
-          >
-            <Switch.HiddenInput />
-            <Switch.Control data-testid="custom-path-switch">
-              <Switch.Thumb />
-            </Switch.Control>
-          </Switch.Root>
-          <p className="text-sm" style={{ fontWeight: isCustomPath ? 600 : 400 }}>
-            Custom Path
-          </p>
-        </div>
-        {isCustomPath && (
-          <>
-            <div className="mbs-4 mbe-8 flex items-center justify-center">
-              <p className="text-center text-xs text-orange inline-85">
-                Please write down to your derivation path. You may not be able to restore your data
-                if you lose it.
-              </p>
+      <form className="flex flex-col inline-full" onSubmit={handleSubmit(onSubmit)}>
+        <div className="grid grid-cols-2 gap-4 inline-full">
+          <div className="flex flex-col min-inline-0" data-testid="derivation-path-field">
+            <div className="flex items-center justify-between gap-2 block-5">
+              <FormLabel className="mbe-0!" size="sm">
+                Derivation Path
+              </FormLabel>
+              <Switch.Root
+                aria-label="Use custom derivation path"
+                checked={isCustomPath}
+                className="gap-1.5"
+                onCheckedChange={() => setIsCustomPath(v => !v)}
+                variant="danger"
+              >
+                <span className="text-xs text-gray-400">
+                  {isCustomPath ? "Custom" : "Default"}
+                </span>
+                <Switch.Control data-testid="custom-path-switch">
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Root>
             </div>
-            <Field.Root className="mbe-5" invalid={!!errors.derivationPath}>
-              <Input
-                data-testid="custom-path-input"
-                {...register("derivationPath", {
-                  validate: validateDerivationPath,
-                })}
-                className="text-center text-sm"
-              />
-              {errors.derivationPath && (
-                <FormErrorMessage data-testid="error-message">
-                  {errors.derivationPath.message}
-                </FormErrorMessage>
+            <div className="mbs-1">
+              {isCustomPath ? (
+                <Field.Root invalid={!!errors.derivationPath}>
+                  <Input
+                    data-testid="custom-path-input"
+                    {...register("derivationPath", {
+                      validate: validateDerivationPath,
+                    })}
+                    className="text-center text-sm"
+                  />
+                  {errors.derivationPath && (
+                    <FormErrorMessage data-testid="error-message">
+                      {errors.derivationPath.message}
+                    </FormErrorMessage>
+                  )}
+                </Field.Root>
+              ) : (
+                <Select
+                  onChange={newVal => setValue("derivationPathTemplate", newVal)}
+                  options={AVAILABLE_DERIVATION_PATH_TEMPLATES}
+                  selected={DEFAULT_DERIVATION_PATH_TEMPLATE}
+                  testId="derivation-path-select"
+                />
               )}
-            </Field.Root>
-          </>
-        )}
-        {!isCustomPath && (
-          <Field.Root className="mbs-8 mbe-5">
-            <Select
-              onChange={newVal => setValue("derivationPathTemplate", newVal)}
-              options={AVAILABLE_DERIVATION_PATH_TEMPLATES}
-              selected={DEFAULT_DERIVATION_PATH_TEMPLATE}
-            />
-          </Field.Root>
-        )}
-        <div className="mbs-4 flex flex-col">
-          <Button
-            aria-expanded={showAdvanced}
-            className="
-              self-start text-sm font-normal text-green underline
-              hover:underline
-            "
-            data-testid="advanced-options-toggle"
-            onClick={() => setShowAdvanced(value => !value)}
-            variant="plain"
-          >
-            {showAdvanced ? "Hide advanced options" : "Advanced options"}
-          </Button>
-          {showAdvanced && (
-            <Field.Root className="mbs-4">
-              <FormLabel size="sm">Curve</FormLabel>
+            </div>
+            <div className="mbs-2 flex justify-end">
+              <ExternalLink href={DERIVATION_PATH_URL}>
+                <span className="
+                  text-sm font-semibold text-green underline
+                  hover:underline
+                ">
+                  What's a Derivation Path?
+                </span>
+              </ExternalLink>
+            </div>
+          </div>
+          <div className="flex flex-col min-inline-0" data-testid="curve-field">
+            <div className="flex items-center block-5">
+              <FormLabel className="mbe-0!" size="sm">
+                Curve
+              </FormLabel>
+            </div>
+            <div className="mbs-1">
               <CurveSelect
                 onChange={newCurve => {
                   setCurve(newCurve);
@@ -190,24 +184,30 @@ export const DerivationPath = ({
                 }}
                 selected={curve}
               />
-              <p className="mbs-2 text-xs text-gray-400">
-                Only change this if you are restoring a wallet that uses another curve.
-              </p>
-            </Field.Root>
-          )}
+            </div>
+            <div className="mbs-2 flex justify-end">
+              <ExternalLink href={CURVE_URL}>
+                <span className="
+                  text-sm font-semibold text-green underline
+                  hover:underline
+                ">
+                  What's a Curve?
+                </span>
+              </ExternalLink>
+            </div>
+          </div>
         </div>
-        <Button className="mbs-4 inline-full" disabled={!isValid} size="lg" type="submit">
+        {isCustomPath && (
+          <p className="
+            mbs-4 self-center text-center text-xs text-orange inline-85
+          ">
+            Please write down your derivation path. You may not be able to restore your data if
+            you lose it.
+          </p>
+        )}
+        <Button className="mbs-5 inline-full" disabled={!isValid} size="lg" type="submit">
           Continue
         </Button>
-
-        <ExternalLink className="mbs-8 justify-center" href={DERIVATION_PATH_URL}>
-          <p className="
-            text-sm font-semibold text-green underline
-            hover:underline
-          ">
-            What's a Derivation Path?
-          </p>
-        </ExternalLink>
       </form>
     </ModalContentWrapper>
   );

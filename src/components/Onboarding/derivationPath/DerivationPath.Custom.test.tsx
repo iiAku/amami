@@ -128,9 +128,8 @@ describe("<DerivationPath />", () => {
       const expectedSecretKey = await deriveSecretKey(mnemonic1, derivationPath, curve);
       render(<DerivationPath account={mnemonicAccount} goToStep={goToStepMock} />);
 
-      await userEvent.click(screen.getByTestId("advanced-options-toggle"));
       const curveSelect = within(screen.getByTestId("curve-select"));
-      await userEvent.click(curveSelect.getByTestId("select-input"));
+      await userEvent.click(curveSelect.getByTestId("curve-select-input"));
       await userEvent.click(screen.getByText(label));
       await userEvent.click(screen.getByTestId("custom-path-switch"));
 

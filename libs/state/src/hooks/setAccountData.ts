@@ -131,6 +131,10 @@ export const useDeriveMnemonicAccount = () => {
       (acc): acc is MnemonicAccount =>
         acc.type === "mnemonic" && acc.seedFingerPrint === fingerPrint
     );
+    // Decision: each mnemonic group uses a single curve. Derived accounts inherit the
+    // group's curve; restoring the same seed with another curve requires importing it
+    // again as a separate group. The optional `curve` argument is intentionally kept,
+    // but the UI does not pass it.
     // Newly derived accounts use a derivation path in the same pattern as the first account
     const { derivationPathTemplate, curve: existingCurve } = existingGroupAccounts[0];
 

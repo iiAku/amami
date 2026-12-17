@@ -28,9 +28,19 @@ export const submitMasterPassword = async (page: Page, password = PASSWORD) => {
  * Imports an existing mnemonic account group through the onboarding UI and
  * lands on the home page.
  */
+const CURVE_LABELS = {
+  ed25519: "Ed25519 (tz1) — Default",
+  secp256k1: "Secp256k1 (tz2)",
+  p256: "P-256 (tz3)",
+} as const;
+
 export const importMnemonic = async (
   page: Page,
-  { mnemonic, name }: { mnemonic: string; name: string }
+  {
+    mnemonic,
+    name,
+    curve = "ed25519",
+  }: { mnemonic: string; name: string; curve?: keyof typeof CURVE_LABELS }
 ) => {
   await openOnboarding(page);
 
@@ -49,8 +59,13 @@ export const importMnemonic = async (
   await page.getByTestId("name").fill(name);
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await page.getByTestId("select-input").click();
-  await page.getByTestId("select-options").getByText("Default").click();
+  await page.getByTestId("derivation-path-select-input").click();
+  await page
+    .getByTestId("derivation-path-select-options")
+    .getByText("m/44'/1729'/?'/0' — Default")
+    .click();
+  await page.getByTestId("curve-select-input").click();
+  await page.getByTestId("curve-select-options").getByText(CURVE_LABELS[curve]).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await submitMasterPassword(page);

@@ -38,6 +38,25 @@ describe("<Select />", () => {
     expect(screen.getByTestId("select-options")).toBeInTheDocument();
   });
 
+  it("renders options in a portal above the app with a custom test id", async () => {
+    const user = userEvent.setup();
+
+    const { container } = render(
+      <Select
+        onChange={() => { }}
+        options={[{ label: "test label", value: "test" }]}
+        selected={{ label: "test label", value: "test" }}
+        testId="custom-select"
+      />
+    );
+
+    await act(() => user.click(screen.getByTestId("custom-select-input")));
+
+    const options = screen.getByTestId("custom-select-options");
+    expect(options).toBeInTheDocument();
+    expect(container).not.toContainElement(options);
+  });
+
   it("sets the selected option on option click and calls onChange", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

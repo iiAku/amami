@@ -7,7 +7,6 @@ import { ConnectOptions } from "./connectOptions/ConnectOptions";
 import { ConnectOrCreate } from "./connectOrCreate/ConnectOrCreate";
 import { DerivationPath } from "./derivationPath/DerivationPath";
 import { Eula } from "./eula/Eula";
-import { FakeAccount } from "./FakeAccount";
 import { MasterPassword } from "./masterPassword/MasterPassword";
 import { NameAccount } from "./nameAccount/NameAccount";
 import { Notice } from "./notice/Notice";
@@ -100,8 +99,6 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
             secretKey={currentStep.secretKey}
           />
         );
-      case "fakeAccount":
-        return <FakeAccount onClose={onClose} />;
       case "restoreSecretKey":
         return <RestoreSecretKey goToStep={safeGoToStep} />;
     }
