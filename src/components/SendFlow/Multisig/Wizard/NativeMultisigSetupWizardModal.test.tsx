@@ -11,10 +11,12 @@ import {
   type AmamiStore,
   addTestAccount,
   makeStore,
+  networksActions,
   useGetSecretKey,
 } from "@amami/state";
 import {
   MAINNET,
+  SHADOWNET,
   mockBlsAddress,
   mockBlsAddressB,
   mockBlsAddressC,
@@ -505,7 +507,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     expect((fragmentValue as HTMLTextAreaElement).value).toContain(
       '"type": "native-multisig-proof-fragment"'
     );
-    expect(getAccount().setup?.stage).toBe("awaiting-ready");
+    expect(getAccount().setup?.stage).toBe("generate-proof-fragment");
 
     await act(() => user.click(screen.getByTestId("participant-fragment-continue")));
     expect(screen.getByTestId("native-ready-input")).toBeInTheDocument();
@@ -572,5 +574,241 @@ describe("<NativeMultisigSetupWizardModal />", () => {
       "No local tz4 account matches a participant in this multisig"
     );
     expect(screen.queryByTestId("generate-participant-fragment")).not.toBeInTheDocument();
+  });
+
+  it("rejects an invite whose participants do not aggregate to the advertised multisig key", async () => {
+    const user = userEvent.setup();
+    addTestAccount(store, accountA);
+    const mismatchedAccount = mockNativeMultisigAccount(0, {
+      address: mockBlsAddress(),
+      publicKey: mockBlsPublicKey,
+      proof: undefined,
+      threshold: 2,
+      signers: [
+        {
+          ...mockBlsAddressB(),
+          publicKey: mockBlsPublicKeyB,
+          proof: mockBlsProofB,
+          label: "Two",
+        },
+        {
+          ...mockBlsAddressC(),
+          publicKey: mockBlsPublicKeyC,
+          proof: mockBlsProofC,
+          label: "Three",
+        },
+      ],
+    });
+    const invite = createNativeMultisigInvite(mismatchedAccount, {
+      networkName: MAINNET.name,
+      chainId: "NetX",
+      label: "Mismatched Multisig",
+    });
+    aggregateBlsPublicKeysMock.mockResolvedValueOnce({
+      address: mockBlsAddressC(),
+      publicKey: mockBlsPublicKeyC,
+    });
+
+    renderWizard();
+    await act(() => user.click(screen.getByTestId("setup-role-participant")));
+    await act(() => user.click(screen.getByTestId("participant-share-next")));
+    pasteJson("native-invite-input", invite);
+    await act(() => user.click(screen.getByTestId("continue-invite-button")));
+
+    expect(await screen.findByTestId("native-invite-input-error")).toHaveTextContent(
+      /does not match.*participants|aggregate/i
+    );
+    expect(aggregateBlsPublicKeysMock).toHaveBeenCalledWith(
+      [
+        { publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+        { publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+      ],
+      expect.anything()
+    );
+    expect(screen.queryByTestId("add-invited-multisig")).not.toBeInTheDocument();
+  });
+
+  it("rejects a final proof whose participants do not aggregate to the multisig key", async () => {
+    const user = userEvent.setup();
+    mockClipboard();
+    addTestAccount(store, accountB);
+    const mismatchedAccount = mockNativeMultisigAccount(0, {
+      address: mockBlsAddress(),
+      publicKey: mockBlsPublicKey,
+      proof: undefined,
+      threshold: 2,
+      signers: [
+        {
+          ...mockBlsAddressB(),
+          publicKey: mockBlsPublicKeyB,
+          proof: mockBlsProofB,
+          label: "Two",
+        },
+        {
+          ...mockBlsAddressC(),
+          publicKey: mockBlsPublicKeyC,
+          proof: mockBlsProofC,
+          label: "Three",
+        },
+      ],
+      setup: {
+        role: "participant",
+        stage: "awaiting-ready",
+        networkName: MAINNET.name,
+        chainId: "NetX",
+      },
+    });
+    addTestAccount(store, mismatchedAccount);
+    const ready = createNativeMultisigReady(
+      mockNativeMultisigAccount(0, {
+        address: mockBlsAddress(),
+        publicKey: mockBlsPublicKey,
+        proof: mockBlsProof,
+        threshold: 2,
+        signers: mismatchedAccount.signers,
+      }),
+      { networkName: MAINNET.name, chainId: "NetX" }
+    );
+    aggregateBlsPublicKeysMock.mockResolvedValueOnce({
+      address: mockBlsAddressC(),
+      publicKey: mockBlsPublicKeyC,
+    });
+
+    renderWizard(mismatchedAccount);
+    pasteJson("native-ready-input", ready);
+    await act(() => user.click(screen.getByTestId("save-ready-button")));
+
+    expect(await screen.findByTestId("native-ready-input-error")).toHaveTextContent(
+      /does not match.*participants|aggregate/i
+    );
+    expect(aggregateBlsPublicKeysMock).toHaveBeenCalled();
+    expect(getAccount().proof).toBeUndefined();
+  });
+
+  it("keeps the participant fragment available after closing and reopening setup", async () => {
+    const user = userEvent.setup();
+    mockClipboard();
+    addTestAccount(store, accountA);
+    const coordinatorAccount = mockNativeMultisigAccount(0, {
+      proof: mockBlsProof,
+      threshold: 2,
+      signers: [
+        {
+          ...mockBlsAddress(),
+          publicKey: mockBlsPublicKey,
+          proof: mockBlsProof,
+          label: "One",
+        },
+        {
+          ...mockBlsAddressB(),
+          publicKey: mockBlsPublicKeyB,
+          proof: mockBlsProofB,
+          label: "Two",
+        },
+      ],
+    });
+    const invite = createNativeMultisigInvite(coordinatorAccount, {
+      networkName: MAINNET.name,
+      chainId: "NetX",
+    });
+
+    const { unmount } = renderWizard();
+    await act(() => user.click(screen.getByTestId("setup-role-participant")));
+    await act(() => user.click(screen.getByTestId("participant-share-next")));
+    pasteJson("native-invite-input", invite);
+    await act(() => user.click(screen.getByTestId("continue-invite-button")));
+    const addInvited = await screen.findByTestId("add-invited-multisig");
+    await act(() => user.click(addInvited));
+    const generateFragment = await screen.findByTestId("generate-participant-fragment");
+    await act(() => user.click(generateFragment));
+    await submitPassword(user);
+    const fragmentField = (await screen.findByTestId(
+      "native-proof-fragment-json-value"
+    )) as HTMLTextAreaElement;
+    const fragmentJson = fragmentField.value;
+
+    unmount();
+    renderWizard(getAccount());
+
+    expect(
+      (await screen.findByTestId("native-proof-fragment-json-value")) as HTMLTextAreaElement
+    ).toHaveValue(fragmentJson);
+    expect(screen.queryByTestId("native-ready-input")).not.toBeInTheDocument();
+  });
+
+  it("lets a participant holding multiple local signers keep generating fragments", async () => {
+    const user = userEvent.setup();
+    mockClipboard();
+    addTestAccount(store, accountA);
+    addTestAccount(store, accountB);
+    const coordinatorAccount = mockNativeMultisigAccount(0, {
+      proof: mockBlsProof,
+      threshold: 2,
+      signers: [
+        {
+          ...mockBlsAddress(),
+          publicKey: mockBlsPublicKey,
+          proof: mockBlsProof,
+          label: "One",
+        },
+        {
+          ...mockBlsAddressB(),
+          publicKey: mockBlsPublicKeyB,
+          proof: mockBlsProofB,
+          label: "Two",
+        },
+      ],
+    });
+    const invite = createNativeMultisigInvite(coordinatorAccount, {
+      networkName: MAINNET.name,
+      chainId: "NetX",
+    });
+
+    renderWizard();
+    await act(() => user.click(screen.getByTestId("setup-role-participant")));
+    await act(() => user.click(screen.getByTestId("participant-share-next")));
+    pasteJson("native-invite-input", invite);
+    await act(() => user.click(screen.getByTestId("continue-invite-button")));
+    const addInvited = await screen.findByTestId("add-invited-multisig");
+    await act(() => user.click(addInvited));
+    expect(await screen.findByTestId("participant-fragment-account-select")).toBeInTheDocument();
+
+    await act(() => user.click(screen.getByTestId("generate-participant-fragment")));
+    await submitPassword(user);
+    expect(await screen.findByTestId("native-proof-fragment-json-value")).toBeInTheDocument();
+
+    expect(screen.getByTestId("participant-fragment-account-select")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("participant-fragment-account-select")).getByTestId(
+        `selected-address-tile-${mockBlsAddressB().pkh}`
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("generate-participant-fragment")).toBeInTheDocument();
+  });
+
+  it("rejects resuming a saved setup on a different selected network", async () => {
+    const setupNetworkAccount = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      label: "Mainnet Multisig",
+      setup: {
+        role: "coordinator",
+        stage: "collect-proof-fragments",
+        networkName: MAINNET.name,
+        chainId: "NetX",
+      },
+      proofFragments: {
+        [mockBlsAddress().pkh]: mockBlsProof,
+        [mockBlsAddressB().pkh]: mockBlsProofB,
+      },
+    });
+    store.dispatch(networksActions.setCurrent(SHADOWNET));
+    addTestAccount(store, setupNetworkAccount);
+
+    renderWizard(setupNetworkAccount);
+
+    expect(await screen.findByTestId("native-multisig-network-error")).toHaveTextContent(
+      /mainnet/i
+    );
+    expect(aggregateNativeMultisigProofMock).not.toHaveBeenCalled();
   });
 });

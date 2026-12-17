@@ -13,6 +13,7 @@ import {
   type AmamiStore,
   addTestAccount,
   makeStore,
+  mockToast,
   multisigsActions,
   useGetSecretKey,
 } from "@amami/state";
@@ -34,6 +35,8 @@ import {
   signBlsMessage,
 } from "@amami/tezos";
 import { Dialog, Portal } from "@amami/components";
+import { LocalForger } from "@taquito/local-forging";
+import { OpKind, type OperationContents } from "@taquito/rpc";
 
 import { NativeMultisigRequestWizardModal } from "./NativeMultisigRequestWizardModal";
 import {
@@ -55,6 +58,7 @@ const injectProposalMock = vi.hoisted(() => vi.fn());
 const createProposalMock = vi.hoisted(() => vi.fn());
 const estimateMock = vi.hoisted(() => vi.fn());
 const getNetworkChainIdMock = vi.hoisted(() => vi.fn());
+const aggregateBlsPublicKeysMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@amami/core", async () => ({
   ...(await vi.importActual("@amami/core")),
@@ -66,6 +70,7 @@ vi.mock("@amami/core", async () => ({
 
 vi.mock("@amami/tezos", async () => ({
   ...(await vi.importActual("@amami/tezos")),
+  aggregateBlsPublicKeys: aggregateBlsPublicKeysMock,
   getNetworkChainId: getNetworkChainIdMock,
 }));
 
@@ -100,6 +105,7 @@ const coordinatorAccount = mockNativeMultisigAccount(0, {
   label: "Team Multisig",
 });
 const watermarkedBytes = "03aabbcc";
+const requestBranch = "BLr3xAWdfd7BEnhUXU7vzcTBMy52upMWLiLDvwd8VdHyzKnmho4";
 
 const makeProposal = (
   overrides: Partial<NativeMultisigPendingOperation> = {}
@@ -200,6 +206,10 @@ beforeEach(() => {
   store = makeStore();
   mockClipboard();
   getNetworkChainIdMock.mockResolvedValue("NetX");
+  aggregateBlsPublicKeysMock.mockResolvedValue({
+    address: mockBlsAddress(),
+    publicKey: mockBlsPublicKey,
+  });
   aggregateSignatureMock.mockResolvedValue(mockBlsProof);
   injectProposalMock.mockResolvedValue("ooHash");
   vi.mocked(useGetSecretKey).mockReturnValue(((account: {
@@ -412,6 +422,67 @@ describe("<NativeMultisigRequestWizardModal /> coordinator", () => {
       (await screen.findByTestId("native-request-json-value") as HTMLTextAreaElement).value
     ).toContain('"requestId": "request-2"');
   });
+
+  it("refuses to submit when the configured RPC chain no longer matches the request", async () => {
+    const user = userEvent.setup();
+    const signedProposal = makeProposal({
+      wizardStage: "collect-signatures",
+      signatureShares: nativeSigners.map((signer, index) => ({
+        requestId: "request-1",
+        participant: signer.pkh,
+        signature: [mockBlsProof, mockBlsProofB, mockBlsProofC][index],
+      })),
+    });
+    store.dispatch(multisigsActions.setNativePendingProposal(signedProposal));
+    addTestAccount(store, coordinatorAccount);
+    getNetworkChainIdMock.mockResolvedValue("OtherChain");
+    renderCoordinator(coordinatorAccount);
+
+    const submit = await screen.findByTestId("submit-native-request-button");
+    await waitFor(() => expect(submit).toBeEnabled());
+    await act(() => user.click(submit));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringMatching(/network changed|chain/i),
+        })
+      )
+    );
+    expect(getNetworkChainIdMock).toHaveBeenCalled();
+    expect(aggregateSignatureMock).not.toHaveBeenCalled();
+    expect(injectProposalMock).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back to the selected network when the request network is unavailable", async () => {
+    const user = userEvent.setup();
+    const signedProposal = makeProposal({
+      networkName: "removed-network",
+      wizardStage: "collect-signatures",
+      signatureShares: nativeSigners.map((signer, index) => ({
+        requestId: "request-1",
+        participant: signer.pkh,
+        signature: [mockBlsProof, mockBlsProofB, mockBlsProofC][index],
+      })),
+    });
+    store.dispatch(multisigsActions.setNativePendingProposal(signedProposal));
+    addTestAccount(store, coordinatorAccount);
+    renderCoordinator(coordinatorAccount);
+
+    const submit = await screen.findByTestId("submit-native-request-button");
+    await waitFor(() => expect(submit).toBeEnabled());
+    await act(() => user.click(submit));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringMatching(/network/i),
+        })
+      )
+    );
+    expect(aggregateSignatureMock).not.toHaveBeenCalled();
+    expect(injectProposalMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("<NativeMultisigRequestWizardModal /> participant", () => {
@@ -575,5 +646,148 @@ describe("<NativeMultisigRequestWizardModal /> participant", () => {
     await act(() => user.click(screen.getByTestId("continue-signing-request-button")));
     expect(await screen.findByTestId("signing-request-review")).toBeInTheDocument();
     expect(screen.getByTestId("signing-participant")).toHaveTextContent("BLS One");
+  });
+
+  it("rejects a signing request whose embedded ready participants do not aggregate to its key", async () => {
+    const user = userEvent.setup();
+    addTestAccount(store, accountB);
+    const mismatchedAccount = mockNativeMultisigAccount(0, {
+      address: mockBlsAddress(),
+      publicKey: mockBlsPublicKey,
+      proof: mockBlsProof,
+      threshold: 2,
+      signers: [
+        {
+          ...mockBlsAddressB(),
+          publicKey: mockBlsPublicKeyB,
+          proof: mockBlsProofB,
+          label: "Two",
+        },
+        {
+          ...mockBlsAddressC(),
+          publicKey: mockBlsPublicKeyC,
+          proof: mockBlsProofC,
+          label: "Three",
+        },
+      ],
+    });
+    const ready = createNativeMultisigReady(mismatchedAccount, {
+      networkName: MAINNET.name,
+      chainId: "NetX",
+    });
+    const request = makeParticipantRequest(ready, {
+      participants: [mockBlsAddressB().pkh, mockBlsAddressC().pkh],
+    });
+    aggregateBlsPublicKeysMock.mockResolvedValueOnce({
+      address: mockBlsAddressC(),
+      publicKey: mockBlsPublicKeyC,
+    });
+
+    renderParticipant();
+    pasteJson("native-signing-request-input", request);
+    await act(() => user.click(screen.getByTestId("continue-signing-request-button")));
+
+    expect(await screen.findByTestId("native-signing-request-input-error")).toHaveTextContent(
+      /does not match.*participants|aggregate/i
+    );
+    expect(aggregateBlsPublicKeysMock).toHaveBeenCalledWith(
+      [
+        { publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+        { publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+      ],
+      expect.anything()
+    );
+    expect(store.getState().multisigs.items).toHaveLength(0);
+    expect(screen.queryByTestId("signing-request-review")).not.toBeInTheDocument();
+  });
+
+  it("rejects a signing request whose participants differ from the local multisig", async () => {
+    const user = userEvent.setup();
+    addTestAccount(store, accountA);
+    addTestAccount(
+      store,
+      mockNativeMultisigAccount(0, {
+        label: "Local Multisig",
+        proof: mockBlsProof,
+        threshold: 3,
+        signers: nativeSigners,
+      })
+    );
+    const mismatchRequest = makeParticipantRequest(undefined, {
+      participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+    });
+
+    renderParticipant();
+    pasteJson("native-signing-request-input", mismatchRequest);
+    await act(() => user.click(screen.getByTestId("continue-signing-request-button")));
+
+    expect(await screen.findByTestId("native-signing-request-input-error")).toHaveTextContent(
+      /does not match.*local multisig|participants/i
+    );
+    expect(screen.queryByTestId("signing-request-review")).not.toBeInTheDocument();
+  });
+
+  it("rejects a signing request containing a contract origination", async () => {
+    const user = userEvent.setup();
+    addTestAccount(store, accountA);
+    addTestAccount(
+      store,
+      mockNativeMultisigAccount(0, {
+        label: "Local Multisig",
+        proof: mockBlsProof,
+      })
+    );
+    const unsignedBytes = await new LocalForger().forge({
+      branch: requestBranch,
+      contents: [
+        {
+          kind: OpKind.ORIGINATION,
+          source: mockBlsAddress().pkh,
+          fee: "1420",
+          counter: "1",
+          gas_limit: "1000",
+          storage_limit: "60000",
+          balance: "0",
+          script: {
+            code: [
+              { prim: "parameter", args: [{ prim: "unit" }] },
+              { prim: "storage", args: [{ prim: "unit" }] },
+              {
+                prim: "code",
+                args: [
+                  [
+                    { prim: "CDR" },
+                    { prim: "NIL", args: [{ prim: "operation" }] },
+                    { prim: "PAIR" },
+                  ],
+                ],
+              },
+            ],
+            storage: { prim: "Unit" },
+          },
+        } as OperationContents,
+      ],
+    });
+    const requestWithOrigination = makeParticipantRequest(undefined, {
+      unsignedBytes,
+      watermarkedBytes: `03${unsignedBytes}`,
+      operations: [
+        {
+          type: "contract_origination",
+          sender: mockBlsAddress(),
+          code: [],
+          storage: {},
+        },
+      ],
+    });
+
+    renderParticipant();
+    pasteJson("native-signing-request-input", requestWithOrigination);
+    await act(() => user.click(screen.getByTestId("continue-signing-request-button")));
+
+    expect(await screen.findByTestId("native-signing-request-input-error")).toHaveTextContent(
+      /origination/i
+    );
+    expect(screen.queryByTestId("signing-request-review")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@amami/core";
-import { SHADOWNET, mockContractAddress, mockImplicitAddress } from "@amami/tezos";
+import { SHADOWNET, mockBlsAddress, mockBlsAddressB, mockContractAddress, mockImplicitAddress } from "@amami/tezos";
 import { NetworkType } from "@tezos-x/octez.connect-wallet";
 import { produce } from "immer";
 
@@ -292,6 +292,65 @@ describe("migrations", () => {
       expect(mainStoreMigrations[22]({})).toEqual({
         multisigs: { pendingProposals: {} },
       });
+    });
+
+    test("23 removes legacy proposals that cannot build a request and tags legacy shares", () => {
+      const migrate = mainStoreMigrations[23];
+      expect(migrate).toBeTypeOf("function");
+
+      const pkh = mockBlsAddress().pkh;
+      const legacyShare = {
+        participant: mockBlsAddressB().pkh,
+        signature: "BLsigLegacyShare",
+      };
+      const kept = {
+        id: "keep",
+        chainId: "NetX",
+        createdAt: 1,
+        expiresAt: 100,
+        signatureShares: [legacyShare],
+      };
+      const missingExpiry = {
+        id: "missing-expiry",
+        chainId: "NetX",
+        createdAt: 1,
+        signatureShares: [],
+      };
+      const missingChain = {
+        id: "missing-chain",
+        createdAt: 1,
+        expiresAt: 100,
+        signatureShares: [],
+      };
+
+      expect(
+        migrate({
+          multisigs: {
+            pendingProposals: {
+              [pkh]: [kept, missingExpiry, missingChain],
+              broken: null,
+            },
+          },
+        })
+      ).toEqual({
+        multisigs: {
+          pendingProposals: {
+            [pkh]: [
+              {
+                ...kept,
+                signatureShares: [
+                  { ...legacyShare, requestId: kept.id },
+                ],
+              },
+            ],
+            broken: null,
+          },
+        },
+      });
+      expect(migrate({})).toEqual({
+        multisigs: { pendingProposals: {} },
+      });
+      expect(VERSION).toBeGreaterThanOrEqual(23);
     });
 
     test("5 and 7 tolerate a pruned root without assets", () => {

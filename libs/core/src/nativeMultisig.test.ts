@@ -354,6 +354,40 @@ describe("nativeMultisig", () => {
         decodeNativeMultisigSigningRequest(withBytes(unsignedBytes))
       ).rejects.toThrow("The reveal public key does not match the multisig account");
     });
+
+    it("rejects contract origination operations because their full script cannot be reviewed", async () => {
+      const origination = {
+        kind: OpKind.ORIGINATION,
+        source: multisig.address.pkh,
+        fee: "1420",
+        counter: "1",
+        gas_limit: "1000",
+        storage_limit: "60000",
+        balance: "0",
+        script: {
+          code: [
+            { prim: "parameter", args: [{ prim: "unit" }] },
+            { prim: "storage", args: [{ prim: "unit" }] },
+            {
+              prim: "code",
+              args: [
+                [
+                  { prim: "CDR" },
+                  { prim: "NIL", args: [{ prim: "operation" }] },
+                  { prim: "PAIR" },
+                ],
+              ],
+            },
+          ],
+          storage: { prim: "Unit" },
+        },
+      } as OperationContents;
+      const unsignedBytes = await forge([origination]);
+
+      await expect(
+        decodeNativeMultisigSigningRequest(withBytes(unsignedBytes))
+      ).rejects.toThrow(/origination/i);
+    });
   });
 
   describe("injectNativeMultisigProposal", () => {
