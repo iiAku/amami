@@ -200,7 +200,9 @@ describe("<RenameRemoveMenuSwitch />", () => {
     render(<RenameRemoveMenuSwitch account={account} />, { store });
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
-    await act(() => user.click(screen.getByTestId("popover-share-ready-json")));
+    const shareFinalProof = screen.getByTestId("popover-share-ready-json");
+    expect(shareFinalProof).toHaveTextContent("Final proof");
+    await act(() => user.click(shareFinalProof));
 
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
       <NativeMultisigReadyModal account={account} />,

@@ -67,7 +67,7 @@ export const Tz4View = () => (
         <code>native-multisig-participant</code> package, add the invite, generate their proof
         fragment and complete the multisig with the ready packet. Incomplete setups are saved and
         can be resumed from the account menu or Pending tab. The coordinator can regenerate and
-        copy the final ready JSON later from the multisig account menu to resend it to participants
+        copy the final proof JSON later from the multisig account menu to resend it to participants
         who still need to complete their setup.
       </p>
       <p>

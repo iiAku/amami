@@ -43,7 +43,7 @@ describe("Tz4View", () => {
       screen.getByText(/native-multisig-signature-share/)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/regenerate and copy the final ready JSON later/)
+      screen.getByText(/regenerate and copy the final proof JSON later/)
     ).toBeInTheDocument();
     expect(
       screen.getByText("octez-client gen keys <alias> --sig bls")

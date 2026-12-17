@@ -72,8 +72,8 @@ export const NativeMultisigReadyModal = ({
         <FlowPageHeading
           icon={<KeyIcon className="block-6 inline-6" />}
           network={network}
-          subTitle="Send this JSON to participants who still need to finish multisig setup."
-          title="Share ready JSON"
+          subTitle="Send this final proof JSON to participants who still need to finish multisig setup."
+          title="Final proof"
         />
         <p className="mbs-4 rounded-md bg-gray-800/40 p-3 text-xs text-gray-400">
           This packet contains public keys and the aggregated proof only. It does not contain
@@ -114,9 +114,9 @@ export const NativeMultisigReadyModal = ({
         {state.status === "ready" && (
           <div className="mbs-4">
             <JsonPacketBox
-              copyLabel="Copy ready JSON"
+              copyLabel="Copy final proof JSON"
               testId="native-ready-shared-json"
-              title="Final JSON for participants"
+              title="Final proof JSON for participants"
               value={state.json}
             />
           </div>

@@ -64,7 +64,7 @@ export const RenameRemoveMenu = ({
               <Separator className="my-1" />
               <MenuItem
                 height={itemHeight}
-                label="Share ready JSON"
+                label="Final proof"
                 onClick={onShareReadyJson}
                 testId="popover-share-ready-json"
               />

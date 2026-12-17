@@ -67,6 +67,10 @@ describe("<NativeMultisigReadyModal />", () => {
     const field = (await screen.findByTestId(
       "native-ready-shared-json-value"
     )) as HTMLTextAreaElement;
+    expect(screen.getByRole("heading", { name: "Final proof" })).toBeInTheDocument();
+    expect(screen.getByTestId("native-ready-shared-json-copy")).toHaveTextContent(
+      "Copy final proof JSON"
+    );
     const ready = JSON.parse(field.value);
     expect(ready).toEqual(
       expect.objectContaining({
