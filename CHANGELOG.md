@@ -1,5 +1,56 @@
 # Changelog
 
+## [0.17.0](https://github.com/melon-dog/amami/compare/v0.16.0...v0.17.0) (2026-12-17)
+
+
+### Features
+
+* **accounts:** add public account info modal ([14725db](https://github.com/melon-dog/amami/commit/14725dbc62d5b65b003c3ea4ed3a70fb6b5d962dae2c7b3930d3e8943d4e7a56))
+* **multisig:** add guided native multisig setup and signing wizards ([0746815](https://github.com/melon-dog/amami/commit/074681571e7df6be8f402aba923ecdc1dc97fb8544da53d82631cd47ded930f9))
+* **multisig:** add safe back navigation to wizards ([3b909cf](https://github.com/melon-dog/amami/commit/3b909cf1eab97462d7d635236fb023a214c364efa6379bfe5065bb814798bd71))
+* **multisig:** clarify wizard continue button labels ([3176176](https://github.com/melon-dog/amami/commit/3176176265dccba3538caf959ed21c58a6ac13ca35446bbeb7262994c8ead9c5))
+* **multisig:** disable incomplete multisig operations ([10d56f5](https://github.com/melon-dog/amami/commit/10d56f56d22c72b7aaf660425f6def3068bc7dcf9c36483d5c86522c37e1b312))
+* **multisig:** label final proof action consistently ([f37c2c7](https://github.com/melon-dog/amami/commit/f37c2c743bf8074f7ee66dd3819eae660c84f1abe677f656e5632fa8cdda7105))
+* **multisig:** polish wizard account selectors and JSON fields ([0989564](https://github.com/melon-dog/amami/commit/09895646965d676239469500a9b3364c81cb15cc999a7770086a5a30d75f168e))
+* **multisig:** refine request actions and setup wizard width ([baf106d](https://github.com/melon-dog/amami/commit/baf106def769a468056b7e6f00a30fba3603a59c45877c6fe914ce87dbb78ce1))
+* **multisig:** refine wizard layout and JSON paste controls ([77464d1](https://github.com/melon-dog/amami/commit/77464d1e0d2aeb7b976a4901537bfdcb2ad3e6927d6933041e160459140efe2e))
+* **multisig:** regenerate and share ready JSON later ([a60f0fb](https://github.com/melon-dog/amami/commit/a60f0fb22b3e6e92ee3151d07db8e4b4ff97ddb55650be66e6630d2bd8effbd5))
+* **multisig:** share reveal proof requests and fragments ([f270b8c](https://github.com/melon-dog/amami/commit/f270b8c914b07613652ebe63bacd35b212ee26c74be67039c7efb0a4802cbaa4))
+* **multisig:** support external operation signing requests ([3b10693](https://github.com/melon-dog/amami/commit/3b10693c721b64da9c191e31a56c767b8ae84ceb6c1c0f94e65b74e930cab525))
+* **tz4:** add multisig comparison page and contextual links ([b013af9](https://github.com/melon-dog/amami/commit/b013af93a9c7ab639a0eaf69901fc3bdf5cb642ff711d079028aaffb26a9e9f7))
+* **tz4:** generate random tz4 addresses in onboarding ([25b2077](https://github.com/melon-dog/amami/commit/25b20771ec8b76b38229d1232e3fc0de2f4ac6415a7bf1ffc447e0858a66fd63))
+* **tz4:** support BLS accounts and native multisig ([84fece4](https://github.com/melon-dog/amami/commit/84fece4b0feec15956536fe89a3b348d6c77eeadd118e25f7e60056fa75e6094))
+* **web:** add downloads page and move landing to web-landing ([370019c](https://github.com/melon-dog/amami/commit/370019c2640186e02c87dc29669dd4cc9c2b6eeae0c082d69069158f369c1e96))
+* **web:** apply mainnet gradient to shell pages ([01f01f7](https://github.com/melon-dog/amami/commit/01f01f7b6a61e4692bceeced3a649c4226f64147ce45bcc2f018bd4648bda3fc))
+
+
+### Bug Fixes
+
+* **bls:** validate proofs and centralize possession helper ([134efc2](https://github.com/melon-dog/amami/commit/134efc2ccaeed9f4bc6b0e2a667ca5bef7abc9449517c6c12172bc9b163bf471))
+* **multisig:** apply estimates and simplify native signing request ([646dadb](https://github.com/melon-dog/amami/commit/646dadb56ea00ebdb59e27689da1ff502ec78a04b893608a180e30a981a33d09))
+* **multisig:** guard actions until reveal proof is available ([9f5cae3](https://github.com/melon-dog/amami/commit/9f5cae3a3c3f61494b7cfffaee311c502d645ab3770bccf23095dd9cf0fe68fb))
+* **multisig:** handle native multisig proof and removal actions ([dbd8fad](https://github.com/melon-dog/amami/commit/dbd8fad4d4a87d1fd03bc5e43b0f78b20db0b764a1aea541fa85c0195eeaf9e0))
+* **multisig:** keep reveal proof fragments editable and validated ([400cbff](https://github.com/melon-dog/amami/commit/400cbff081bb75940a8f307036235b643225f86ce3e818595e8b4fe8b7761680))
+* **multisig:** let participants complete setup in the same wizard ([ddbcb9c](https://github.com/melon-dog/amami/commit/ddbcb9c1855f34d9a4fad5dcc70b7e986a39eeac977021d535d49f7f5ef5dd42))
+* **multisig:** reject duplicate creations and validate approvers ([20962d5](https://github.com/melon-dog/amami/commit/20962d55e9353de0dd5578600c58a419353e2c8042070d77a552e4da8d1c3f98))
+* **multisig:** require complete local fragments and verify setup chain ([4f60fbf](https://github.com/melon-dog/amami/commit/4f60fbf244f3bf11497560187e83f5196726b5e75144770507ac8d111ecf968a))
+* **multisig:** validate external signing and proof requests ([2e2862f](https://github.com/melon-dog/amami/commit/2e2862f0540b4443619e628e61187c3db470e63221a9fd8c5d63bd3233c2edb3))
+* **multisig:** validate imported shares and split proposal modal ([a379248](https://github.com/melon-dog/amami/commit/a37924897767f57bc3f6929c3f4b58babed57d76b6007f8f133cf078c29ec954))
+* **multisig:** validate native signing requests ([ae15e57](https://github.com/melon-dog/amami/commit/ae15e57eec37594c68540456c18955d22eb042f1bc75ba74ef314fec48bf6a51))
+* **multisig:** validate setup packets and preserve fragments ([e95be54](https://github.com/melon-dog/amami/commit/e95be5473523a947ba3a1aa2c0c84939e95a14dbd96b20170fa04432d3c1f5c9))
+* **state:** prune legacy native multisig requests ([e88227a](https://github.com/melon-dog/amami/commit/e88227aff97b16ba26bf293eec0fa580b04995cbdaf3d0a3a715c758ed1a4231))
+* **tz4:** harden backup confirmation for generated addresses ([25d4aaf](https://github.com/melon-dog/amami/commit/25d4aaf12ea38389b0d4180ba89fac081c0967383a7ba4a77858ab66ba79793f))
+* **ui:** align multisig review and staking notices ([db9bc0f](https://github.com/melon-dog/amami/commit/db9bc0fb332ecac9beb50f673463b6d9c0947d422120d046fff6bb4ab3725df1))
+* **ui:** hide exchange controls for local multisig participants ([2e138b7](https://github.com/melon-dog/amami/commit/2e138b7659ca7914b372b7bafa8613d237087204f8da7788bd73b8b598483873))
+* **ui:** refine native multisig request and address selection ([57deddb](https://github.com/melon-dog/amami/commit/57deddb984505f04a5a9804b0f4e629f57fc608be7d460fbdd129fb4b6bacb7a))
+* **ui:** rename native tz4 multisig option ([ea9d6c1](https://github.com/melon-dog/amami/commit/ea9d6c127b5ec8f2f39b379300ff4d160cb3dcde1539560a50d6a624594e6344))
+* **ui:** use shared copied notice for secret copy button ([29591d5](https://github.com/melon-dog/amami/commit/29591d512ff1fd9c7142fc4ac951aa3b90c9f48a6bf2e244491517bb761cb49b))
+
+
+### Refactors
+
+* **landing:** build release download links from package version ([0178d58](https://github.com/melon-dog/amami/commit/0178d58c4af77002752ae8fefc3b2bcc3d239ed1607134430d541a33f87d93c1))
+
 ## [0.16.0](https://github.com/melon-dog/amami/compare/v0.15.0...v0.16.0) (2026-12-16)
 
 
