@@ -65,8 +65,8 @@ export const Tz4View = () => (
         proofs over the aggregate key.
       </p>
       <p>
-        Amami guides native multisig coordination through two wizards, both using clipboard JSON
-        packets and no shared files or relay. The setup wizard lets a coordinator create the
+        Amami guides native multisig coordination through two wizards, both using JSON packets and
+        no shared files or relay. The setup wizard lets a coordinator create the
         multisig, share a <code>native-multisig-invite</code>, collect{" "}
         <code>native-multisig-proof-fragment</code> packets and share a{" "}
         <code>native-multisig-ready</code> packet. Participants share a{" "}
@@ -144,7 +144,7 @@ export const Tz4View = () => (
         items={[
           "tz4 accounts are standalone keys: no seed phrase restores them, and Amami only shows a newly generated secret key during the initial backup step. After confirmation, the key can only be restored from your saved copy or an encrypted backup.",
           "Only N-of-N native multisig accounts are supported. M-of-N threshold multisig setup and signing are not available.",
-          "Signing and setup coordination for native multisig is manual: JSON packets are copied and pasted between participants. There is no relay or shared inbox.",
+          "Signing and setup coordination for native multisig is manual: JSON packets are shared between participants. There is no relay or shared inbox.",
           "tz4 accounts are supported as software keys only; Ledger does not support tz4.",
         ]}
       />

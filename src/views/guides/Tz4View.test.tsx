@@ -33,6 +33,8 @@ describe("Tz4View", () => {
     expect(
       screen.getByText(/Amami currently supports only/)
     ).toHaveTextContent("N-of-N (signature aggregation)");
+    expect(screen.getByText(/both using JSON packets/)).toBeInTheDocument();
+    expect(screen.queryByText(/clipboard/i)).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Compare contract and native multisig" })
     ).toHaveAttribute("href", "/multisig-comparison");

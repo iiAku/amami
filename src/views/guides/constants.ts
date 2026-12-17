@@ -6,3 +6,5 @@ export const TZ4_URL = `https://amami.jtez.xyz${TZ4_PATH}`;
 
 export const MULTISIG_COMPARISON_PATH = "/multisig-comparison";
 export const MULTISIG_COMPARISON_URL = `https://amami.jtez.xyz${MULTISIG_COMPARISON_PATH}`;
+
+export const MULTISIG_TUTORIAL_PATH = "/multisig";

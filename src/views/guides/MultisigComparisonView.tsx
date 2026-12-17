@@ -1,4 +1,10 @@
-import { LegalList, LegalPage, LegalSection } from "../legal/legal-components";
+import {
+  LegalLink,
+  LegalList,
+  LegalPage,
+  LegalSection,
+} from "../legal/legal-components";
+import { MULTISIG_TUTORIAL_PATH } from "./constants";
 
 export const MultisigComparisonView = () => (
   <LegalPage
@@ -25,7 +31,7 @@ export const MultisigComparisonView = () => (
       <p>
         Native tz4 multisigs are implicit accounts with no contract code or storage. Amami
         supports them only as N-of-N (all participants must sign every operation) using signature
-        aggregation; setup and signing use clipboard JSON packets.
+        aggregation; setup and signing use JSON packets.
       </p>
       <p>
         Native tz4 multisig keys are standalone BLS keys: each participant needs a reveal proof of
@@ -45,6 +51,16 @@ export const MultisigComparisonView = () => (
           "Choose a native tz4 multisig when you need a simpler N-of-N implicit account with delegation and staking support; coordination is manual and requires every participant to sign every operation.",
         ]}
       />
+    </LegalSection>
+
+    <LegalSection title="Step-by-step tutorial">
+      <p>
+        Follow the{" "}
+        <LegalLink href={MULTISIG_TUTORIAL_PATH}>
+          Step-by-step multisig tutorial
+        </LegalLink>{" "}
+        for both creation and signing workflows.
+      </p>
     </LegalSection>
   </LegalPage>
 );

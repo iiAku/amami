@@ -20,11 +20,15 @@ describe("MultisigComparisonView", () => {
     expect(
       screen.getByText(/N-of-N \(all participants must sign every operation\)/)
     ).toBeInTheDocument();
-    expect(screen.getByText(/clipboard JSON packets/)).toBeInTheDocument();
+    expect(screen.getByText(/JSON packets/)).toBeInTheDocument();
+    expect(screen.queryByText(/clipboard/i)).not.toBeInTheDocument();
     expect(screen.getByText(/reveal proof of possession/)).toBeInTheDocument();
     expect(
       screen.getByText(/not derived from the seed phrase or supported by Ledger/)
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Step-by-step multisig tutorial" })
+    ).toHaveAttribute("href", "/multisig");
     expect(document.title).toBe("Contract vs native multisig — Amami");
   });
 });
