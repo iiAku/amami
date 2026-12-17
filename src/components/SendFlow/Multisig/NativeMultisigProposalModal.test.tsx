@@ -9,6 +9,7 @@ import {
   type AmamiStore,
   addTestAccount,
   makeStore,
+  mockToast,
   multisigsActions,
   useGetSecretKey,
 } from "@amami/state";
@@ -17,12 +18,16 @@ import {
   formatPkh,
   mockBlsAddress,
   mockBlsAddressB,
+  mockBlsAddressC,
   mockBlsProof,
   mockBlsProofB,
+  mockBlsProofC,
   mockBlsPublicKey,
   mockBlsPublicKeyB,
+  mockBlsPublicKeyC,
   mockBlsSecretKey,
   mockBlsSecretKeyB,
+  mockBlsSecretKeyC,
   signBlsMessage,
 } from "@amami/tezos";
 import { Dialog, Portal } from "@amami/components";
@@ -73,6 +78,7 @@ beforeEach(() => {
       id: "request-1",
       multisigAddress: account.address.pkh,
       networkName: "mainnet",
+      chainId: "NetX",
       operations: [mockTezOperation(0)],
       estimates: [executeParams({ fee: 1234567 })],
       unsignedBytes: "aabbcc",
@@ -173,10 +179,38 @@ describe("<NativeMultisigProposalModal />", () => {
         multisigAddress: mockBlsAddress().pkh,
         multisigPublicKey: mockBlsPublicKey,
         networkName: "mainnet",
+        chainId: "NetX",
         participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+        unsignedBytes: "aabbcc",
         watermarkedBytes,
       })
     );
+  });
+
+  it("rejects a signature share that does not sign this request", async () => {
+    const user = userEvent.setup();
+    const wrongSignature = await signBlsMessage(mockBlsSecretKeyB, "03deadbeef");
+    renderModal();
+
+    fireEvent.change(screen.getByTestId("import-signature-share"), {
+      target: {
+        value: JSON.stringify({
+          participant: mockBlsAddressB().pkh,
+          signature: wrongSignature,
+        }),
+      },
+    });
+    await act(() => user.click(screen.getByRole("button", { name: "Add signature share" })));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: "The signature share is not valid for this signing request",
+          status: "error",
+        })
+      )
+    );
+    expect(getProposal()?.signatureShares).toHaveLength(0);
   });
 
   it("signs locally, imports an external share, aggregates and injects", async () => {
@@ -230,5 +264,109 @@ describe("<NativeMultisigProposalModal />", () => {
     await waitFor(() => expect(getProposal()).toBeUndefined());
     await waitFor(() => expect(dynamicModalContextMock.openWith).toHaveBeenCalled());
     expect(dynamicModalContextMock.openWith.mock.calls.at(-1)).toHaveLength(1);
+  });
+
+  it("requires and aggregates signature shares from three participants", async () => {
+    const user = userEvent.setup();
+    store = makeStore();
+    const signers = [
+      { ...mockBlsAddress(), publicKey: mockBlsPublicKey, proof: mockBlsProof },
+      { ...mockBlsAddressB(), publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+      { ...mockBlsAddressC(), publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+    ];
+    addTestAccount(
+      store,
+      mockBlsSecretKeyAccount("BLS One", {
+        address: mockBlsAddress(),
+        proof: mockBlsProof,
+      })
+    );
+    addTestAccount(
+      store,
+      mockBlsSecretKeyAccount("BLS Two", {
+        address: mockBlsAddressB(),
+        pk: mockBlsPublicKeyB,
+        proof: mockBlsProofB,
+      })
+    );
+    addTestAccount(
+      store,
+      mockBlsSecretKeyAccount("BLS Three", {
+        address: mockBlsAddressC(),
+        pk: mockBlsPublicKeyC,
+        proof: mockBlsProofC,
+      })
+    );
+    const account = mockNativeMultisigAccount(0, {
+      proof: mockBlsProof,
+      threshold: 3,
+      signers,
+    });
+    addTestAccount(store, account);
+    store.dispatch(
+      multisigsActions.setNativePendingProposal({
+        id: "request-1",
+        multisigAddress: account.address.pkh,
+        networkName: "mainnet",
+        chainId: "NetX",
+        operations: [mockTezOperation(0)],
+        estimates: [executeParams({ fee: 1234567 })],
+        unsignedBytes: "aabbcc",
+        watermarkedBytes,
+        branch: "branch",
+        counter: 5,
+        protocol: "proto",
+        createdAt: 1,
+        signatureShares: [],
+      })
+    );
+    vi.mocked(useGetSecretKey).mockReturnValue(((owned: {
+      address: { pkh: string };
+    }) => {
+      if (owned.address.pkh === mockBlsAddressB().pkh) {
+        return Promise.resolve(mockBlsSecretKeyB);
+      }
+      if (owned.address.pkh === mockBlsAddressC().pkh) {
+        return Promise.resolve(mockBlsSecretKeyC);
+      }
+      return Promise.resolve(mockBlsSecretKey);
+    }) as any);
+    vi.mocked(aggregateNativeMultisigSignature).mockResolvedValue(mockBlsProof);
+    vi.mocked(injectNativeMultisigProposal).mockResolvedValue("ooHash");
+    renderModal();
+
+    expect(screen.queryByTestId("import-signature-share")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit operation" })).toBeDisabled();
+
+    for (const [index, signer] of signers.entries()) {
+      await act(() =>
+        user.click(screen.getByTestId(`sign-request-${signer.pkh}`))
+      );
+      await act(() => user.type(screen.getByTestId("password"), "password"));
+      await act(() => user.tab());
+      const submit = screen.getByRole("button", { name: "Submit" });
+      await waitFor(() => expect(submit).toBeEnabled());
+      await act(() => user.click(submit));
+
+      await waitFor(() =>
+        expect(getProposal()?.signatureShares).toHaveLength(index + 1)
+      );
+      if (index < signers.length - 1) {
+        expect(screen.getByRole("button", { name: "Submit operation" })).toBeDisabled();
+      }
+    }
+
+    expect(
+      getProposal()?.signatureShares.map(({ participant }) => participant)
+    ).toEqual(signers.map(({ pkh }) => pkh));
+    const submitOperation = screen.getByRole("button", { name: "Submit operation" });
+    await waitFor(() => expect(submitOperation).toBeEnabled());
+    await act(() => user.click(submitOperation));
+
+    await waitFor(() => expect(aggregateNativeMultisigSignature).toHaveBeenCalled());
+    expect(
+      vi.mocked(aggregateNativeMultisigSignature).mock.calls[0][1].signatureShares
+    ).toHaveLength(3);
+    await waitFor(() => expect(injectNativeMultisigProposal).toHaveBeenCalled());
   });
 });

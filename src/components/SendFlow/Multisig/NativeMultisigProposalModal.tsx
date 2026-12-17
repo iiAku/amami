@@ -1,65 +1,12 @@
-import {
-  type NativeMultisigAccount,
-  type NativeMultisigPendingOperation,
-  aggregateNativeMultisigSignature,
-  injectNativeMultisigProposal,
-  signNativeMultisigProposal,
-  totalFee,
-} from "@amami/core";
-import {
-  multisigsActions,
-  useAppDispatch,
-  useAsyncActionHandler,
-  useFindNetwork,
-  useGetImplicitAccountSafe,
-  useGetNativePendingProposals,
-  useGetSecretKey,
-  useSelectedNetwork,
-} from "@amami/state";
-import { type RawPkh, prettyTezAmount } from "@amami/tezos";
-import { Button, Dialog, Textarea, useDynamicModalActions } from "@amami/components";
-import { CustomError } from "@amami/utils";
-import { ValidationResult, validateSignature } from "@taquito/utils";
+import { type NativeMultisigAccount } from "@amami/core";
+import { Button, Dialog } from "@amami/components";
 
-import { useState } from "react";
-
-import { CheckmarkIcon } from "../../../assets/icons";
-import { useIsExpired } from "../../../hooks/useIsExpired";
-import { MultisigParticipantRow } from "../../AccountDrawer/AssetsPanel/MultisigPendingOperations/MultisigParticipantRow";
-import { BatchOperationList } from "../../OperationDetails/BatchOperationList";
-import { DetailRow } from "../../DetailRow";
+import { NativeMultisigProposalSummary } from "./NativeMultisigProposalSummary";
+import { ProposalExchangeSection } from "./ProposalExchangeSection";
+import { ProposalParticipantsList } from "./ProposalParticipantsList";
+import { useNativeMultisigProposal } from "./useNativeMultisigProposal";
 import { EnterPassword } from "../../Onboarding/masterPassword/password/EnterPassword";
-import { useToast } from "../../../hooks/useToast";
-import { AddressField } from "../AddressField";
 import { SignPageHeader } from "../SignPageHeader";
-import { SuccessStep } from "../SuccessStep";
-
-type RequestPayload = {
-  participant: RawPkh;
-  signature: string;
-};
-
-const parseImportedShare = (raw: string): RequestPayload => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new CustomError("Paste a valid signature share JSON");
-  }
-  if (
-    typeof parsed !== "object" ||
-    parsed === null ||
-    typeof (parsed as any).participant !== "string" ||
-    typeof (parsed as any).signature !== "string"
-  ) {
-    throw new CustomError("Signature share must contain participant and signature");
-  }
-  const { participant, signature } = parsed as RequestPayload;
-  if (validateSignature(signature) !== ValidationResult.VALID) {
-    throw new CustomError("The signature share is not a valid BLS signature");
-  }
-  return { participant, signature };
-};
 
 export const NativeMultisigProposalModal = ({
   account,
@@ -68,20 +15,26 @@ export const NativeMultisigProposalModal = ({
   account: NativeMultisigAccount;
   proposalId: string;
 }) => {
-  const dispatch = useAppDispatch();
-  const getPendingProposals = useGetNativePendingProposals();
-  const findNetwork = useFindNetwork();
-  const selectedNetwork = useSelectedNetwork();
-  const getImplicitAccount = useGetImplicitAccountSafe();
-  const getSecretKey = useGetSecretKey();
-  const { openWith } = useDynamicModalActions();
-  const toast = useToast();
-  const { isLoading, handleAsyncAction } = useAsyncActionHandler();
-  const [passwordFor, setPasswordFor] = useState<RawPkh | undefined>();
-  const [importValue, setImportValue] = useState("");
+  const {
+    proposal,
+    network,
+    isExpired,
+    isLoading,
+    passwordFor,
+    setPasswordFor,
+    isOwnedBlsAccount,
+    hasExternalParticipants,
+    importValue,
+    setImportValue,
+    allSigned,
+    signAsParticipant,
+    copySignatureShare,
+    importShare,
+    submit,
+    copyRequest,
+    discard,
+  } = useNativeMultisigProposal(account, proposalId);
 
-  const proposal = getPendingProposals(account).find(({ id }) => id === proposalId);
-  const isExpired = useIsExpired(proposal?.expiresAt);
   if (!proposal) {
     return (
       <Dialog.Positioner>
@@ -94,109 +47,6 @@ export const NativeMultisigProposalModal = ({
       </Dialog.Positioner>
     );
   }
-
-  const network = findNetwork(proposal.networkName) ?? selectedNetwork;
-
-  const isOwnedBlsAccount = (pkh: RawPkh) => {
-    const owned = getImplicitAccount(pkh);
-    return owned?.type === "secret_key" && owned.curve === "bls" ? owned : undefined;
-  };
-  const hasExternalParticipants = account.signers.some(
-    signer => !isOwnedBlsAccount(signer.pkh)
-  );
-
-  const saveProposal = (updated: NativeMultisigPendingOperation) =>
-    dispatch(multisigsActions.setNativePendingProposal(updated));
-
-  const signAsParticipant = (pkh: RawPkh, password: string) =>
-    handleAsyncAction(async () => {
-      const owned = isOwnedBlsAccount(pkh);
-      if (!owned) {
-        throw new CustomError("This participant is not stored in this wallet");
-      }
-      const secretKey = await getSecretKey(owned, password);
-      const signature = await signNativeMultisigProposal(secretKey, proposal);
-      saveProposal({
-        ...proposal,
-        signatureShares: [
-          ...proposal.signatureShares.filter(share => share.participant !== pkh),
-          { participant: pkh, signature },
-        ],
-      });
-      setPasswordFor(undefined);
-    });
-
-  const copySignatureShare = (share: { participant: RawPkh; signature: string }) =>
-    handleAsyncAction(async () => {
-      await navigator.clipboard.writeText(JSON.stringify(share, null, 2));
-      toast({ description: "Signature share copied to clipboard.", status: "success" });
-    });
-
-  const importShare = () =>
-    handleAsyncAction(() => {
-      const share = parseImportedShare(importValue);
-      if (!account.signers.some(signer => signer.pkh === share.participant)) {
-        throw new CustomError("The signature belongs to an unknown participant");
-      }
-      saveProposal({
-        ...proposal,
-        signatureShares: [
-          ...proposal.signatureShares.filter(
-            ({ participant }) => participant !== share.participant
-          ),
-          share,
-        ],
-      });
-      setImportValue("");
-      return Promise.resolve();
-    });
-
-  const submit = () =>
-    handleAsyncAction(async () => {
-      const aggregateSignature = await aggregateNativeMultisigSignature(
-        account,
-        proposal,
-        network
-      );
-      const hash = await injectNativeMultisigProposal(
-        account,
-        proposal,
-        aggregateSignature,
-        network
-      );
-      dispatch(
-        multisigsActions.removeNativePendingProposal({
-          multisigAddress: proposal.multisigAddress,
-          id: proposal.id,
-        })
-      );
-      await openWith(<SuccessStep hash={hash} network={network} />);
-    });
-
-  const copyRequest = () =>
-    handleAsyncAction(async () => {
-      const request = {
-        type: "native-multisig-request",
-        version: 1,
-        id: proposal.id,
-        multisigAddress: proposal.multisigAddress,
-        multisigPublicKey: account.publicKey,
-        networkName: proposal.networkName,
-        participants: account.signers.map(({ pkh }) => pkh),
-        watermarkedBytes: proposal.watermarkedBytes,
-        unsignedBytes: proposal.unsignedBytes,
-        branch: proposal.branch,
-        counter: proposal.counter,
-        protocol: proposal.protocol,
-        createdAt: proposal.createdAt,
-        expiresAt: proposal.expiresAt,
-        estimates: proposal.estimates,
-        revealEstimate: proposal.revealEstimate,
-        operations: proposal.operations,
-      };
-      await navigator.clipboard.writeText(JSON.stringify(request, null, 2));
-      toast({ description: "Signing request copied to clipboard.", status: "success" });
-    });
 
   if (passwordFor) {
     return (
@@ -211,10 +61,6 @@ export const NativeMultisigProposalModal = ({
       </Dialog.Positioner>
     );
   }
-
-  const allSigned = account.signers.every(signer =>
-    proposal.signatureShares.some(share => share.participant === signer.pkh)
-  );
 
   return (
     <Dialog.Positioner>
@@ -233,134 +79,31 @@ export const NativeMultisigProposalModal = ({
             />
           </div>
           <Dialog.Body className="flex-1 overflow-y-auto pe-2 min-block-0">
-            <AddressField address={account.address} label="Multisig" pkhVisibleChars={10} />
-
-            <div className="mbs-5">
-              <DetailRow
-                data-testid="native-request-id"
-                label="Request ID"
-                value={<span className="font-mono">{proposal.id}</span>}
-              />
-              <DetailRow
-                className="border-transparent"
-                label="Fee"
-                value={
-                  <span className="font-mono" data-testid="fee">
-                    {prettyTezAmount(totalFee(proposal.estimates, proposal.revealEstimate))}
-                  </span>
-                }
-              />
-              {isExpired && (
-                <p className="
-                  mbs-2 rounded-md bg-orange/10 p-3 text-sm text-orange-light
-                ">
-                  This request has expired. Create a new signing request to continue.
-                </p>
-              )}
-            </div>
-
-            <div className="mbs-5">
-              <p className="mbe-1 font-mono text-xs text-gray-400">Operations</p>
-              <BatchOperationList operations={proposal.operations} pkhDisplayLength={13} />
-            </div>
-
-            <div className="mbs-5 flex flex-col">
-              {account.signers.map(participant => {
-                const share = proposal.signatureShares.find(
-                  ({ participant: pkh }) => pkh === participant.pkh
-                );
-                const owned = isOwnedBlsAccount(participant.pkh);
-                return (
-                  <MultisigParticipantRow
-                    address={participant}
-                    key={participant.pkh}
-                    pkhVisibleChars={6}
-                  >
-                    {share ? (
-                      <div className="flex items-center gap-2">
-                        <div className="
-                          flex items-center gap-1 text-sm text-gray-300
-                        ">
-                          <CheckmarkIcon className="block-4 inline-4" />
-                          Signed
-                        </div>
-                        {owned && (
-                          <Button
-                            data-testid={`copy-share-${participant.pkh}`}
-                            onClick={() => void copySignatureShare(share)}
-                            size="sm"
-                            type="button"
-                            variant="tertiary"
-                          >
-                            Copy share
-                          </Button>
-                        )}
-                      </div>
-                    ) : owned ? (
-                      <Button
-                        data-testid={`sign-request-${participant.pkh}`}
-                        onClick={() => setPasswordFor(participant.pkh)}
-                        size="sm"
-                        type="button"
-                      >
-                        Sign
-                      </Button>
-                    ) : (
-                      <span className="text-sm text-gray-450">Awaiting signature</span>
-                    )}
-                  </MultisigParticipantRow>
-                );
-              })}
-            </div>
-
+            <NativeMultisigProposalSummary
+              account={account}
+              isExpired={isExpired}
+              proposal={proposal}
+            />
+            <ProposalParticipantsList
+              account={account}
+              isOwnedBlsAccount={isOwnedBlsAccount}
+              onCopyShare={share => void copySignatureShare(share)}
+              onSignRequest={setPasswordFor}
+              proposal={proposal}
+            />
             {hasExternalParticipants && (
-              <div className="mbs-5">
-                <p className="mbe-2 text-sm font-semibold">Exchange signatures</p>
-                <Button
-                  className="mbs-2 inline-full"
-                  disabled={isLoading}
-                  onClick={() => void copyRequest()}
-                  size="lg"
-                  type="button"
-                  variant="tertiary"
-                >
-                  Copy signing request
-                </Button>
-                <div className="mbs-4">
-                  <Textarea
-                    aria-label="Import signature share"
-                    className="font-mono text-xs min-block-24"
-                    data-testid="import-signature-share"
-                    onChange={event => setImportValue(event.target.value)}
-                    placeholder='{"participant":"tz4...","signature":"BLsig..."}'
-                    value={importValue}
-                  />
-                  <Button
-                    className="mbs-2 inline-full"
-                    disabled={!importValue.trim()}
-                    loading={isLoading}
-                    onClick={() => void importShare()}
-                    size="lg"
-                    type="button"
-                    variant="tertiary"
-                  >
-                    Add signature share
-                  </Button>
-                </div>
-              </div>
+              <ProposalExchangeSection
+                importValue={importValue}
+                isLoading={isLoading}
+                onCopyRequest={() => void copyRequest()}
+                onImport={() => void importShare()}
+                onImportValueChange={setImportValue}
+              />
             )}
-
             <Button
               className="mbs-2 inline-full"
               disabled={isLoading}
-              onClick={() =>
-                dispatch(
-                  multisigsActions.removeNativePendingProposal({
-                    multisigAddress: proposal.multisigAddress,
-                    id: proposal.id,
-                  })
-                )
-              }
+              onClick={discard}
               size="sm"
               type="button"
               variant="unstyled"
