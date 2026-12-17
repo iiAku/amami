@@ -282,16 +282,17 @@ test("keeps the participant fragment when setup is closed and reopened", async (
   });
 });
 
-test("keeps both local participants available after generating the first fragment", async ({
+test("requires a fragment for every local participant and shows the selected fragment", async ({
   browser,
 }) => {
   const setup = await getNativeMultisigSetup();
   const chainId = await getShadownetChainId();
+  const [firstParticipant, secondParticipant] = setup.participants;
 
   await withPage(browser, async page => {
     await bootstrapParticipant(page, setup);
     await importBlsAccount(page, {
-      secretKey: setup.participants[1].secretKey,
+      secretKey: secondParticipant.secretKey,
       name: "Validation Participant 2",
       additional: true,
     });
@@ -299,16 +300,40 @@ test("keeps both local participants available after generating the first fragmen
 
     await page.getByTestId("generate-participant-fragment").click();
     await submitWizardPassword(page);
-
-    await expect(page.getByTestId("participant-fragment-account-select")).toBeVisible({
-      timeout: 5_000,
-    });
+    const fragmentField = page.getByTestId("native-proof-fragment-json-value");
+    expect(JSON.parse(await fragmentField.inputValue()).participant).toBe(
+      firstParticipant.pkh
+    );
+    await expect(page.getByTestId("participant-fragment-progress")).toContainText(
+      "1 of 2 local participant fragments generated"
+    );
+    await expect(page.getByTestId("participant-fragment-continue")).toBeDisabled();
     await expect(
       page
         .getByTestId("participant-fragment-account-select")
-        .getByTestId(`selected-address-tile-${setup.participants[1].pkh}`)
+        .getByTestId(`selected-address-tile-${firstParticipant.pkh}`)
     ).toBeVisible();
-    await expect(page.getByTestId("generate-participant-fragment")).toBeVisible();
+
+    const select = page.getByTestId("participant-fragment-account-select");
+    await select.getByTestId(`selected-address-tile-${firstParticipant.pkh}`).click();
+    await page.getByTestId(`suggestion-${secondParticipant.pkh}`).click();
+    await expect(page.getByTestId("native-proof-fragment-json-value")).toHaveCount(0);
+    await page.getByTestId("generate-participant-fragment").click();
+    await submitWizardPassword(page);
+    expect(JSON.parse(await fragmentField.inputValue()).participant).toBe(
+      secondParticipant.pkh
+    );
+    await expect(page.getByTestId("participant-fragment-progress")).toContainText(
+      "2 of 2 local participant fragments generated"
+    );
+    await expect(page.getByTestId("participant-fragment-continue")).toBeEnabled();
+
+    await select.getByTestId(`selected-address-tile-${secondParticipant.pkh}`).click();
+    await page.getByTestId(`suggestion-${firstParticipant.pkh}`).click();
+    expect(JSON.parse(await fragmentField.inputValue()).participant).toBe(
+      firstParticipant.pkh
+    );
+    await expect(page.getByTestId("participant-fragment-continue")).toBeEnabled();
   });
 });
 
@@ -414,5 +439,34 @@ test("rejects signing requests that contain a contract origination", async ({
       { timeout: 5_000 }
     );
     await expect(page.getByTestId("signing-request-review")).toHaveCount(0);
+  });
+});
+
+
+test("rejects resuming a saved setup when the RPC chain changed", async ({
+  browser,
+}) => {
+  const setup = await getNativeMultisigSetup();
+  const chainId = await getShadownetChainId();
+
+  await withPage(browser, async page => {
+    await bootstrapParticipant(page, setup);
+    await addValidInvite(page, setup, chainId);
+    await closeWizard(page);
+
+    await page.route("**/chains/main/chain_id", route =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify("WrongChain"),
+      })
+    );
+    await openAccountMenuAction(page, setup, "popover-continue-setup");
+
+    await expect(page.getByTestId("native-multisig-network-error")).toContainText(
+      /chain|network/i,
+      { timeout: 5_000 }
+    );
+    await expect(page.getByTestId("native-multisig-setup-wizard")).toHaveCount(0);
   });
 });

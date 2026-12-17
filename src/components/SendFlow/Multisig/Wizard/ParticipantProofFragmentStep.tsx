@@ -10,6 +10,8 @@ export const ParticipantProofFragmentStep = ({
   selectedPkh,
   onSelectAccount,
   selectedHasFragment,
+  allFragmentsReady,
+  generatedCount,
   fragmentJson,
   isLoading,
   onGenerate,
@@ -19,6 +21,8 @@ export const ParticipantProofFragmentStep = ({
   selectedPkh: string;
   onSelectAccount: (pkh: string) => void;
   selectedHasFragment: boolean;
+  allFragmentsReady: boolean;
+  generatedCount: number;
   fragmentJson?: string;
   isLoading: boolean;
   onGenerate: (pkh: string) => void;
@@ -32,6 +36,10 @@ export const ParticipantProofFragmentStep = ({
       </FormErrorMessage>
     );
   }
+
+  const selectedAccount =
+    localAccounts.find(candidate => candidate.address.pkh === selectedPkh) ??
+    localAccounts[0];
 
   return (
     <>
@@ -50,13 +58,20 @@ export const ParticipantProofFragmentStep = ({
         />
       )}
 
+      <p
+        className="mbs-3 text-xs text-gray-450"
+        data-testid="participant-fragment-progress"
+      >
+        {generatedCount} of {localAccounts.length} local participant fragments generated
+      </p>
+
       {fragmentJson && (
         <>
           <div className="mbs-4">
             <JsonPacketBox
               copyLabel="Copy proof fragment JSON"
               testId="native-proof-fragment-json"
-              title="JSON for coordinator"
+              title={`Proof fragment for ${selectedAccount.label}`}
               value={fragmentJson}
             />
           </div>
@@ -67,10 +82,11 @@ export const ParticipantProofFragmentStep = ({
         </>
       )}
 
-      {fragmentJson && (
+      {generatedCount > 0 && (
         <Button
           className="mbs-4 inline-full"
           data-testid="participant-fragment-continue"
+          disabled={!allFragmentsReady}
           onClick={onContinue}
           size="lg"
           type="button"

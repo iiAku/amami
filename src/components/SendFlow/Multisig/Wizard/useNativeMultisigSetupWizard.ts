@@ -40,7 +40,7 @@ import {
 } from "@amami/state";
 import { CustomError } from "@amami/utils";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useToast } from "../../../../hooks/useToast";
 import { useJsonPacketInput } from "./useJsonPacketInput";
@@ -140,8 +140,6 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
   const [inviteReview, setInviteReview] = useState<NativeMultisigInvite>();
   const [isCheckingInvite, setIsCheckingInvite] = useState(false);
   const [participantSignerPkh, setParticipantSignerPkh] = useState<RawPkh>();
-  const [participantFragmentPkhOverride, setParticipantFragmentPkhOverride] =
-    useState<RawPkh>();
   const readyInput = useJsonPacketInput(parseNativeMultisigReady);
   const [readyError, setReadyError] = useState<string>();
   const [completed, setCompleted] = useState(false);
@@ -183,28 +181,80 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
   const participantFragmentPkhs = participantLocalAccounts
     .map(candidate => candidate.address.pkh)
     .filter(pkh => !!account?.proofFragments?.[pkh]);
-  const displayedParticipantFragmentPkh =
-    participantFragmentPkhOverride &&
-    account?.proofFragments?.[participantFragmentPkhOverride]
-      ? participantFragmentPkhOverride
-      : selectedParticipantHasFragment
-        ? selectedParticipantLocalPkh
-        : participantFragmentPkhs[0];
+  const allParticipantFragmentsReady =
+    participantLocalAccounts.length > 0 &&
+    participantLocalAccounts.every(
+      candidate => !!account?.proofFragments?.[candidate.address.pkh]
+    );
   const displayedParticipantFragment =
     account &&
-    displayedParticipantFragmentPkh &&
-    account.proofFragments?.[displayedParticipantFragmentPkh]
+    selectedParticipantHasFragment &&
+    account.proofFragments?.[selectedParticipantLocalPkh]
       ? createNativeMultisigProofFragment(
           account,
-          displayedParticipantFragmentPkh,
-          account.proofFragments[displayedParticipantFragmentPkh]
+          selectedParticipantLocalPkh,
+          account.proofFragments[selectedParticipantLocalPkh]
         )
       : undefined;
-  const setupNetworkError =
-    account?.setup?.networkName &&
-    account.setup.networkName.toLowerCase() !== network.name.toLowerCase()
-      ? `This setup is for ${account.setup.networkName}. Switch to that network first.`
+
+  const savedSetup = initialAccount?.setup;
+  const savedSetupNetworkName = savedSetup?.networkName;
+  const setupNetworkNameMismatch =
+    !!savedSetupNetworkName &&
+    savedSetupNetworkName.toLowerCase() !== network.name.toLowerCase();
+  const setupChainToVerify =
+    !setupNetworkNameMismatch && savedSetup?.chainId
+      ? savedSetup.chainId
       : undefined;
+  const setupChainCheckKey =
+    setupChainToVerify && initialAccount
+      ? `${initialAccount.address.pkh}:${network.name}:${network.rpcUrl}:${setupChainToVerify}`
+      : undefined;
+  const [setupChainCheck, setSetupChainCheck] = useState<{
+    key: string;
+    error?: string;
+  }>();
+  useEffect(() => {
+    if (!setupChainCheckKey || !setupChainToVerify) {
+      return;
+    }
+    let cancelled = false;
+    getNetworkChainId(network)
+      .then(chainId => {
+        if (cancelled) {
+          return;
+        }
+        setSetupChainCheck({
+          key: setupChainCheckKey,
+          error:
+            chainId === setupChainToVerify
+              ? undefined
+              : "This setup belongs to another network chain. Switch to the saved network chain and try again.",
+        });
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
+        setSetupChainCheck({
+          key: setupChainCheckKey,
+          error:
+            "Could not verify the network chain ID for this setup. Check the network connection and try again.",
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [network, setupChainCheckKey, setupChainToVerify]);
+  const isCheckingSetupNetwork =
+    !!setupChainCheckKey && setupChainCheck?.key !== setupChainCheckKey;
+  const setupChainError =
+    setupChainCheckKey && setupChainCheck?.key === setupChainCheckKey
+      ? setupChainCheck.error
+      : undefined;
+  const setupNetworkError = setupNetworkNameMismatch
+    ? `This setup is for ${savedSetupNetworkName}. Switch to that network first.`
+    : setupChainError;
   const shareAccount: OwnedBlsAccount | undefined =
     ownedTz4Accounts.find(account => account.address.pkh === shareAccountPkh) ??
     (ownedTz4Accounts.length > 0 ? ownedTz4Accounts[0] : undefined);
@@ -722,15 +772,6 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
           fragment: signature,
         })
       );
-      setParticipantFragmentPkhOverride(signer.address.pkh);
-      const nextSigner = participantLocalAccounts.find(
-        candidate =>
-          candidate.address.pkh !== signer.address.pkh &&
-          !account.proofFragments?.[candidate.address.pkh]
-      );
-      setParticipantSignerPkh(
-        nextSigner ? nextSigner.address.pkh : signer.address.pkh
-      );
       setPasswordAction(undefined);
     });
 
@@ -812,12 +853,17 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     participantLocalAccounts,
     selectedParticipantLocalPkh,
     selectedParticipantHasFragment,
+    allParticipantFragmentsReady,
+    generatedParticipantFragmentsCount: participantFragmentPkhs.length,
     setParticipantSignerPkh,
     startParticipantFragment,
     participantFragmentJson: displayedParticipantFragment
       ? JSON.stringify(displayedParticipantFragment, null, 2)
       : undefined,
     continueParticipantToComplete: () => {
+      if (!allParticipantFragmentsReady) {
+        return;
+      }
       if (account) {
         dispatch(
           multisigsActions.setNativeMultisigStage({
@@ -828,6 +874,7 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
       }
       setStep(3);
     },
+    isCheckingSetupNetwork,
     setupNetworkError,
     participantDone,
     readyInput,

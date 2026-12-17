@@ -103,6 +103,14 @@ const pasteJson = (testId: string, value: unknown) => {
   });
 };
 
+const selectWizardAccount = (testId: string, fromPkh: string, toPkh: string) => {
+  const select = screen.getByTestId(testId);
+  fireEvent.click(
+    within(select).getByTestId(`selected-address-tile-${fromPkh}`)
+  );
+  fireEvent.mouseDown(screen.getByTestId(`suggestion-${toPkh}`));
+};
+
 const submitPassword = async (user: ReturnType<typeof userEvent.setup>) => {
   await act(() => user.type(screen.getByTestId("password"), "password"));
   await act(() => user.tab());
@@ -507,7 +515,38 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     expect((fragmentValue as HTMLTextAreaElement).value).toContain(
       '"type": "native-multisig-proof-fragment"'
     );
+    expect(JSON.parse((fragmentValue as HTMLTextAreaElement).value).participant).toBe(
+      mockBlsAddress().pkh
+    );
+    expect(screen.getByTestId("participant-fragment-progress")).toHaveTextContent(
+      "1 of 2 local participant fragments generated"
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeDisabled();
+    expect(
+      within(screen.getByTestId("participant-fragment-account-select")).getByTestId(
+        `selected-address-tile-${mockBlsAddress().pkh}`
+      )
+    ).toBeInTheDocument();
     expect(getAccount().setup?.stage).toBe("generate-proof-fragment");
+
+    selectWizardAccount(
+      "participant-fragment-account-select",
+      mockBlsAddress().pkh,
+      mockBlsAddressB().pkh
+    );
+    expect(screen.queryByTestId("native-proof-fragment-json-value")).not.toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("generate-participant-fragment")));
+    await submitPassword(user);
+    const secondFragmentValue = await screen.findByTestId(
+      "native-proof-fragment-json-value"
+    );
+    expect(JSON.parse((secondFragmentValue as HTMLTextAreaElement).value).participant).toBe(
+      mockBlsAddressB().pkh
+    );
+    expect(screen.getByTestId("participant-fragment-progress")).toHaveTextContent(
+      "2 of 2 local participant fragments generated"
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeEnabled();
 
     await act(() => user.click(screen.getByTestId("participant-fragment-continue")));
     expect(screen.getByTestId("native-ready-input")).toBeInTheDocument();
@@ -675,6 +714,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     });
 
     renderWizard(mismatchedAccount);
+    await screen.findByTestId("native-ready-input");
     pasteJson("native-ready-input", ready);
     await act(() => user.click(screen.getByTestId("save-ready-button")));
 
@@ -733,6 +773,10 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     expect(
       (await screen.findByTestId("native-proof-fragment-json-value")) as HTMLTextAreaElement
     ).toHaveValue(fragmentJson);
+    expect(screen.getByTestId("participant-fragment-progress")).toHaveTextContent(
+      "1 of 1 local participant fragments generated"
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeEnabled();
     expect(screen.queryByTestId("native-ready-input")).not.toBeInTheDocument();
   });
 
@@ -764,7 +808,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
       chainId: "NetX",
     });
 
-    renderWizard();
+    const { unmount } = renderWizard();
     await act(() => user.click(screen.getByTestId("setup-role-participant")));
     await act(() => user.click(screen.getByTestId("participant-share-next")));
     pasteJson("native-invite-input", invite);
@@ -775,15 +819,65 @@ describe("<NativeMultisigSetupWizardModal />", () => {
 
     await act(() => user.click(screen.getByTestId("generate-participant-fragment")));
     await submitPassword(user);
-    expect(await screen.findByTestId("native-proof-fragment-json-value")).toBeInTheDocument();
-
-    expect(screen.getByTestId("participant-fragment-account-select")).toBeInTheDocument();
+    const firstFragment = await screen.findByTestId("native-proof-fragment-json-value");
+    expect(JSON.parse((firstFragment as HTMLTextAreaElement).value).participant).toBe(
+      mockBlsAddress().pkh
+    );
+    expect(screen.getByTestId("participant-fragment-progress")).toHaveTextContent(
+      "1 of 2 local participant fragments generated"
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeDisabled();
     expect(
       within(screen.getByTestId("participant-fragment-account-select")).getByTestId(
-        `selected-address-tile-${mockBlsAddressB().pkh}`
+        `selected-address-tile-${mockBlsAddress().pkh}`
       )
     ).toBeInTheDocument();
-    expect(screen.getByTestId("generate-participant-fragment")).toBeInTheDocument();
+
+    selectWizardAccount(
+      "participant-fragment-account-select",
+      mockBlsAddress().pkh,
+      mockBlsAddressB().pkh
+    );
+    expect(screen.queryByTestId("native-proof-fragment-json-value")).not.toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("generate-participant-fragment")));
+    await submitPassword(user);
+    const secondFragment = await screen.findByTestId("native-proof-fragment-json-value");
+    expect(JSON.parse((secondFragment as HTMLTextAreaElement).value).participant).toBe(
+      mockBlsAddressB().pkh
+    );
+    expect(screen.getByTestId("participant-fragment-progress")).toHaveTextContent(
+      "2 of 2 local participant fragments generated"
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeEnabled();
+
+    const storedFragments = getAccount().proofFragments;
+    expect(storedFragments?.[mockBlsAddress().pkh]).toBeDefined();
+    expect(storedFragments?.[mockBlsAddressB().pkh]).toBeDefined();
+    expect(storedFragments?.[mockBlsAddress().pkh]).not.toBe(
+      storedFragments?.[mockBlsAddressB().pkh]
+    );
+
+    selectWizardAccount(
+      "participant-fragment-account-select",
+      mockBlsAddressB().pkh,
+      mockBlsAddress().pkh
+    );
+    const selectedFirstFragment = screen.getByTestId("native-proof-fragment-json-value");
+    expect(JSON.parse((selectedFirstFragment as HTMLTextAreaElement).value).participant).toBe(
+      mockBlsAddress().pkh
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeEnabled();
+
+    unmount();
+    renderWizard(getAccount());
+    const reopenedFragment = await screen.findByTestId("native-proof-fragment-json-value");
+    expect(JSON.parse((reopenedFragment as HTMLTextAreaElement).value).participant).toBe(
+      mockBlsAddress().pkh
+    );
+    expect(screen.getByTestId("participant-fragment-progress")).toHaveTextContent(
+      "2 of 2 local participant fragments generated"
+    );
+    expect(screen.getByTestId("participant-fragment-continue")).toBeEnabled();
   });
 
   it("rejects resuming a saved setup on a different selected network", async () => {
@@ -811,4 +905,59 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     );
     expect(aggregateNativeMultisigProofMock).not.toHaveBeenCalled();
   });
+  it("rejects resuming a saved setup when the current chain no longer matches its saved chain", async () => {
+    const setupChainAccount = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      label: "Chain Multisig",
+      setup: {
+        role: "coordinator",
+        stage: "collect-proof-fragments",
+        networkName: MAINNET.name,
+        chainId: "SavedChain",
+      },
+      proofFragments: {
+        [mockBlsAddress().pkh]: mockBlsProof,
+        [mockBlsAddressB().pkh]: mockBlsProofB,
+      },
+    });
+    addTestAccount(store, setupChainAccount);
+    getNetworkChainIdMock.mockResolvedValue("OtherChain");
+
+    renderWizard(setupChainAccount);
+
+    expect(await screen.findByTestId("native-multisig-network-error")).toHaveTextContent(
+      /chain|network/i
+    );
+    expect(getNetworkChainIdMock).toHaveBeenCalled();
+    expect(aggregateNativeMultisigProofMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("native-multisig-setup-wizard")).not.toBeInTheDocument();
+  });
+
+  it("shows a readable error when the saved setup chain cannot be verified", async () => {
+    const setupChainAccount = mockNativeMultisigAccount(0, {
+      proof: undefined,
+      label: "Chain Multisig",
+      setup: {
+        role: "coordinator",
+        stage: "collect-proof-fragments",
+        networkName: MAINNET.name,
+        chainId: "SavedChain",
+      },
+      proofFragments: {
+        [mockBlsAddress().pkh]: mockBlsProof,
+        [mockBlsAddressB().pkh]: mockBlsProofB,
+      },
+    });
+    addTestAccount(store, setupChainAccount);
+    getNetworkChainIdMock.mockRejectedValue(new Error("Node unavailable"));
+
+    renderWizard(setupChainAccount);
+
+    expect(await screen.findByTestId("native-multisig-network-error")).toHaveTextContent(
+      /could not verify|chain/i
+    );
+    expect(screen.queryByTestId("native-multisig-setup-wizard")).not.toBeInTheDocument();
+    expect(aggregateNativeMultisigProofMock).not.toHaveBeenCalled();
+  });
+
 });

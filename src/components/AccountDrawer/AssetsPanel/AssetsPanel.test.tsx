@@ -33,9 +33,11 @@ vi.mock("@amami/tzkt", async () => ({
 }));
 
 const isAccountRevealedOnChainMock = vi.hoisted(() => vi.fn());
+const getNetworkChainIdMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@amami/tezos", async () => ({
   ...(await vi.importActual("@amami/tezos")),
+  getNetworkChainId: getNetworkChainIdMock,
   isAccountRevealedOnChain: isAccountRevealedOnChainMock,
 }));
 
@@ -43,6 +45,7 @@ let store: AmamiStore;
 
 beforeEach(() => {
   store = makeStore();
+  getNetworkChainIdMock.mockReset().mockResolvedValue("NetX");
   isAccountRevealedOnChainMock.mockReset().mockResolvedValue(false);
 });
 

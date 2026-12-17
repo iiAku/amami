@@ -49,6 +49,7 @@ export const NativeMultisigSetupWizardModal = ({
     steps,
     network,
     account,
+    isCheckingSetupNetwork,
     setupNetworkError,
     isLoading,
     passwordAction,
@@ -56,6 +57,24 @@ export const NativeMultisigSetupWizardModal = ({
   } = wizard;
   const allFragmentsReady =
     !!account && account.signers.every(signer => !!account.proofFragments?.[signer.pkh]);
+
+  if (isCheckingSetupNetwork) {
+    return (
+      <Dialog.Positioner>
+        <Dialog.Content className="flex flex-col" data-testid="native-multisig-network-checking">
+          <Dialog.CloseTrigger aria-label="Close" />
+          <FlowPageHeading
+            icon={<KeyIcon className="block-6 inline-6" />}
+            subTitle="Verifying the network saved for this setup."
+            title="Native Multisig Setup"
+          />
+          <p className="mbs-4 text-sm text-gray-300" role="status">
+            Verifying the network chain…
+          </p>
+        </Dialog.Content>
+      </Dialog.Positioner>
+    );
+  }
 
   if (setupNetworkError) {
     return (
@@ -296,7 +315,9 @@ export const NativeMultisigSetupWizardModal = ({
           )}
           {step === 2 && account && (
             <ParticipantProofFragmentStep
+              allFragmentsReady={wizard.allParticipantFragmentsReady}
               fragmentJson={wizard.participantFragmentJson}
+              generatedCount={wizard.generatedParticipantFragmentsCount}
               isLoading={isLoading}
               localAccounts={wizard.participantLocalAccounts}
               onContinue={wizard.continueParticipantToComplete}
