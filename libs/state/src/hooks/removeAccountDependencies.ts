@@ -1,4 +1,9 @@
-import { type Account, type ImplicitAccount, isNativeMultisigAccount } from "@amami/core";
+import {
+  type Account,
+  type ImplicitAccount,
+  type NativeMultisigAccount,
+  isNativeMultisigAccount,
+} from "@amami/core";
 
 import { useRemoveBeaconPeersByAccounts } from "./beacon";
 import { useCurrentAccount, useImplicitAccounts } from "./getAccountData";
@@ -31,6 +36,20 @@ export const useRemoveDependenciesAndMultisigs = () => {
     removeAccountsDependencies([...accountsToRemove, ...multisigsToRemove]);
 
     dispatch(multisigsActions.removeMultisigsData(multisigsToRemove.map(m => m.address.pkh)));
+  };
+};
+
+/**
+ * Removes a native multisig account and every locally stored dependency
+ * (batches, assets, peers, connections, hidden state and pending proposals).
+ */
+export const useRemoveNativeMultisigAccount = () => {
+  const dispatch = useAppDispatch();
+  const removeAccountsDependencies = useRemoveAccountsDependencies();
+
+  return (account: NativeMultisigAccount) => {
+    removeAccountsDependencies([account]);
+    dispatch(multisigsActions.removeMultisigsData([account.address.pkh]));
   };
 };
 

@@ -7,14 +7,18 @@ import {
   makeAccountOperations,
   mockImplicitAccount,
   mockMultisigAccount,
+  mockNativeMultisigAccount,
   mockTezOperation,
   rawAccountFixture,
 } from "@amami/core";
 import { GHOSTNET, MAINNET } from "@amami/tezos";
 
-import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
+import {
+  useRemoveDependenciesAndMultisigs,
+  useRemoveNativeMultisigAccount,
+} from "./removeAccountDependencies";
 import { WalletClient } from "../beacon/WalletClient";
-import { assetsActions, batchesActions, beaconActions, multisigsActions } from "../slices";
+import { accountsActions, assetsActions, batchesActions, beaconActions, multisigsActions } from "../slices";
 import { type AmamiStore, makeStore } from "../store";
 import { act, addTestAccount, renderHook } from "../testUtils";
 
@@ -325,5 +329,72 @@ describe("useRemoveDependenciesAndMultisigs", () => {
         },
       });
     });
+  });
+});
+
+describe("useRemoveNativeMultisigAccount", () => {
+  const native = mockNativeMultisigAccount(0, { proof: undefined });
+
+  beforeEach(() => {
+    addTestAccount(store, native);
+    store.dispatch(
+      batchesActions.add({
+        operations: makeAccountOperations(native, undefined, [mockTezOperation(0)]),
+        network: MAINNET,
+      })
+    );
+    store.dispatch(
+      assetsActions.updateAccountStates([
+        rawAccountFixture({
+          address: native.address.pkh,
+          balance: 100,
+          stakedBalance: 0,
+          unstakedBalance: 0,
+          delegate: null,
+        }),
+      ])
+    );
+    store.dispatch(
+      multisigsActions.setNativePendingProposal({
+        id: "request-1",
+        multisigAddress: native.address.pkh,
+        networkName: MAINNET.name,
+        operations: [],
+        estimates: [],
+        unsignedBytes: "aa",
+        watermarkedBytes: "03aa",
+        branch: "branch",
+        counter: 1,
+        protocol: "proto",
+        createdAt: 1,
+        signatureShares: [],
+      })
+    );
+    store.dispatch(
+      beaconActions.addConnection({
+        dAppId: "dapp",
+        accountPkh: native.address.pkh,
+        networkType: NetworkType.MAINNET,
+        networkName: NetworkType.MAINNET,
+        scopes: [PermissionScope.SIGN],
+      })
+    );
+    store.dispatch(accountsActions.setAccountHidden({ pkh: native.address.pkh, hidden: true }));
+  });
+
+  it("removes the native multisig and all its local dependencies", () => {
+    const {
+      result: { current: removeNativeMultisig },
+    } = renderHook(() => useRemoveNativeMultisigAccount(), { store });
+
+    act(() => removeNativeMultisig(native));
+
+    expect(store.getState().multisigs.items).toEqual([]);
+    expect(store.getState().multisigs.labelsMap).toEqual({});
+    expect(store.getState().multisigs.pendingProposals[native.address.pkh]).toBeUndefined();
+    expect(store.getState().assets.accountStates[native.address.pkh]).toBeUndefined();
+    expect(store.getState().batches[MAINNET.name]).toEqual([]);
+    expect(store.getState().beacon).toEqual({});
+    expect(store.getState().accounts.hiddenAccounts).not.toContain(native.address.pkh);
   });
 });

@@ -1,20 +1,27 @@
 import {
+  makeAccountOperations,
   mockBlsSecretKeyAccount,
   mockLedgerAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
   mockNativeMultisigAccount,
   mockSecretKeyAccount,
+  mockTezOperation,
+  rawAccountFixture,
 } from "@amami/core";
 import {
   type AmamiStore,
   WalletClient,
   addTestAccount,
+  assetsActions,
+  batchesActions,
   makeStore,
   mockToast,
 } from "@amami/state";
+import { MAINNET } from "@amami/tezos";
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
+import { NativeMultisigProofModal } from "../SendFlow/Multisig/NativeMultisigProofModal";
 import { NativeMultisigProofRequestModal } from "../SendFlow/Multisig/NativeMultisigProofRequestModal";
 import { NativeMultisigSigningRequestModal } from "../SendFlow/Multisig/NativeMultisigSigningRequestModal";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
@@ -24,6 +31,7 @@ import {
   render,
   screen,
   userEvent,
+  waitFor,
 } from "../../mocks/testUtils";
 import { offboardKeepingSettings } from "../../utils/offboard";
 
@@ -152,6 +160,33 @@ describe("<RenameRemoveMenuSwitch />", () => {
     );
   });
 
+  it("offers collecting the reveal proof for native multisigs without local proof", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, { proof: undefined });
+    dynamicModalContextMock.openWith.mockClear();
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    await act(() => user.click(screen.getByText("Collect reveal proof")));
+
+    expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
+      <NativeMultisigProofModal account={account} />,
+      { size: "sm" }
+    );
+  });
+
+  it("does not offer collecting the reveal proof when the local proof exists", async () => {
+    const user = userEvent.setup();
+    const account = mockNativeMultisigAccount(0, { proof: "BLsigProof" });
+
+    render(<RenameRemoveMenuSwitch account={account} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+
+    expect(screen.queryByText("Collect reveal proof")).not.toBeInTheDocument();
+  });
+
   it("offers sign reveal proof for tz4 accounts", async () => {
     const user = userEvent.setup();
     const account = mockBlsSecretKeyAccount("BLS One");
@@ -192,6 +227,38 @@ describe("<RenameRemoveMenuSwitch />", () => {
 
     expect(screen.queryByText("Sign reveal proof")).not.toBeInTheDocument();
     expect(screen.queryByText("Sign operation request")).not.toBeInTheDocument();
+  });
+
+  it("removes a native multisig and cleans up its dependencies", async () => {
+    const user = userEvent.setup();
+    const native = mockNativeMultisigAccount(0, { proof: undefined });
+    addTestAccount(store, native);
+    store.dispatch(
+      batchesActions.add({
+        operations: makeAccountOperations(native, undefined, [mockTezOperation(0)]),
+        network: MAINNET,
+      })
+    );
+    store.dispatch(
+      assetsActions.updateAccountStates([
+        rawAccountFixture({
+          address: native.address.pkh,
+          balance: 100,
+          stakedBalance: 0,
+          unstakedBalance: 0,
+          delegate: null,
+        }),
+      ])
+    );
+    render(<RenameRemoveMenuSwitch account={native} />, { store });
+
+    await act(() => user.click(screen.getByTestId("popover-cta")));
+    await act(() => user.click(screen.getByTestId("popover-remove")));
+    await act(() => user.click(screen.getByRole("button", { name: "Remove Account" })));
+
+    await waitFor(() => expect(store.getState().multisigs.items).toEqual([]));
+    expect(store.getState().assets.accountStates[native.address.pkh]).toBeUndefined();
+    expect(store.getState().batches[MAINNET.name]).toEqual([]);
   });
 
   it("cleans up while keeping settings when removing the last account", async () => {

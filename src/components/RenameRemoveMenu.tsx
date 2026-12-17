@@ -13,6 +13,7 @@ export const RenameRemoveMenu = ({
   onShowAccountInfo,
   onSignOperationRequest,
   onSignRevealProof,
+  onCollectRevealProof,
 }: {
   onRename: () => void;
   onRemove?: () => void;
@@ -20,9 +21,15 @@ export const RenameRemoveMenu = ({
   onShowAccountInfo?: () => void;
   onSignOperationRequest?: () => void;
   onSignRevealProof?: () => void;
+  onCollectRevealProof?: () => void;
 }) => {
   const itemHeight =
-    onRemove || onHide || onShowAccountInfo || onSignOperationRequest || onSignRevealProof
+    onRemove ||
+    onHide ||
+    onShowAccountInfo ||
+    onSignOperationRequest ||
+    onSignRevealProof ||
+    onCollectRevealProof
       ? "24px"
       : "28px";
 
@@ -43,6 +50,17 @@ export const RenameRemoveMenu = ({
                 height={itemHeight}
                 label="Public info"
                 onClick={onShowAccountInfo}
+              />
+            </>
+          )}
+          {onCollectRevealProof && (
+            <>
+              <Separator className="my-1" />
+              <MenuItem
+                height={itemHeight}
+                label="Collect reveal proof"
+                onClick={onCollectRevealProof}
+                testId="popover-collect-reveal-proof"
               />
             </>
           )}

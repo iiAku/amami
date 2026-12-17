@@ -2,15 +2,16 @@ import { useDynamicModalActions } from "@amami/components";
 import { type Account, isNativeMultisigAccount } from "@amami/core";
 import {
   accountsActions,
-  multisigsActions,
   useAppDispatch,
   useImplicitAccounts,
   useRemoveAccount,
+  useRemoveNativeMultisigAccount,
   useVisibleAccounts,
 } from "@amami/state";
 import { useNavigate } from "react-router";
 
 import { ConfirmationModal } from "../ConfirmationModal";
+import { NativeMultisigProofModal } from "../SendFlow/Multisig/NativeMultisigProofModal";
 import { NativeMultisigProofRequestModal } from "../SendFlow/Multisig/NativeMultisigProofRequestModal";
 import { NativeMultisigSigningRequestModal } from "../SendFlow/Multisig/NativeMultisigSigningRequestModal";
 import { AccountInfoModal } from "./AccountInfo/AccountInfoModal";
@@ -36,6 +37,7 @@ export const RenameRemoveMenuSwitch = ({
   const isLastVisibleAccount =
     visibleAccounts.length === 1 && visibleAccounts[0].address.pkh === account.address.pkh;
   const removeAccount = useRemoveAccount();
+  const removeNativeMultisigAccount = useRemoveNativeMultisigAccount();
   const onShowAccountInfo = () => openWith(<AccountInfoModal account={account} />);
   const onSignRevealProof =
     account.type === "secret_key" && account.curve === "bls"
@@ -44,6 +46,10 @@ export const RenameRemoveMenuSwitch = ({
   const onSignOperationRequest =
     account.type === "secret_key" && account.curve === "bls"
       ? () => openWith(<NativeMultisigSigningRequestModal account={account} />)
+      : undefined;
+  const onCollectRevealProof =
+    account.type === "multisig" && isNativeMultisigAccount(account) && !account.proof
+      ? () => openWith(<NativeMultisigProofModal account={account} />, { size: "sm" })
       : undefined;
 
   const onHide = isLastVisibleAccount
@@ -95,7 +101,7 @@ export const RenameRemoveMenuSwitch = ({
               buttonLabel={buttonLabel}
               description={description}
               onSubmit={() => {
-                dispatch(multisigsActions.removeMultisigsData([account.address.pkh]));
+                removeNativeMultisigAccount(account);
                 void navigate("/");
               }}
               title={title}
@@ -119,6 +125,7 @@ export const RenameRemoveMenuSwitch = ({
   return (
     <RenameRemoveMenu
       onHide={onHide}
+      onCollectRevealProof={onCollectRevealProof}
       onRemove={onRemove}
       onRename={() => openWith(<RenameAccountModal account={account} />)}
       onShowAccountInfo={onShowAccountInfo}
