@@ -32,10 +32,6 @@ export const ParticipantRequestReviewStep = ({
 }) => {
   const selectedAccount =
     localAccounts.find(account => account.address.pkh === selectedPkh) ?? localAccounts[0];
-  const options = localAccounts.map(account => ({
-    pkh: account.address.pkh,
-    label: account.label,
-  }));
 
   return (
     <>
@@ -56,9 +52,9 @@ export const ParticipantRequestReviewStep = ({
       {localAccounts.length > 1 ? (
         <div className="mbs-5">
           <WizardAccountSelect
+            accounts={localAccounts}
             label="Sign as participant"
             onChange={onSelectAccount}
-            options={options}
             testId="signing-participant-select"
             value={selectedPkh}
           />

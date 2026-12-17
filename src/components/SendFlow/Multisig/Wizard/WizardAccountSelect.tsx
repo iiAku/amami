@@ -1,44 +1,58 @@
+import { type ImplicitAccount } from "@amami/core";
 import { Field } from "@amami/components";
-
 import { type RawPkh } from "@amami/tezos";
 
-import { FormLabel } from "../../../FormLabel";
+import { useEffect } from "react";
+import { FormProvider, useForm } from "react-hook-form";
 
-export type WizardAccountOption = {
-  pkh: RawPkh;
-  label: string;
-  detail?: string;
-};
+import { AddressAutocomplete } from "../../../AddressAutocomplete";
 
 export const WizardAccountSelect = ({
   label,
   value,
-  options,
+  accounts,
   onChange,
   testId,
 }: {
   label: string;
   value: RawPkh;
-  options: WizardAccountOption[];
+  accounts: ImplicitAccount[];
   onChange: (pkh: RawPkh) => void;
   testId: string;
-}) => (
-  <Field.Root>
-    <FormLabel size="sm">{label}</FormLabel>
-    <select
-      className="
-        rounded-md border border-gray-500 bg-gray-800 px-3 text-sm text-white
-        block-10 inline-full
-      "
-      data-testid={testId}
-      onChange={event => onChange(event.target.value)}
-      value={value}
-    >
-      {options.map(option => (
-        <option key={option.pkh} value={option.pkh}>
-          {option.label} · {option.detail ?? option.pkh}
-        </option>
-      ))}
-    </select>
-  </Field.Root>
-);
+}) => {
+  const selectedAccount = accounts.find(account => account.address.pkh === value) ?? accounts.at(0);
+  const selectedPkh = selectedAccount?.address.pkh ?? value;
+  const form = useForm<{ account: string }>({
+    mode: "onChange",
+    defaultValues: { account: selectedPkh },
+  });
+
+  useEffect(() => {
+    if (form.getValues("account") !== selectedPkh) {
+      form.setValue("account", selectedPkh);
+    }
+  }, [form, selectedPkh]);
+
+  const contacts = accounts.map(account => ({
+    name: account.label,
+    pkh: account.address.pkh,
+  }));
+
+  return (
+    <Field.Root data-testid={testId}>
+      <FormProvider {...form}>
+        <AddressAutocomplete
+          allowUnknown={false}
+          contacts={contacts}
+          inputName="account"
+          keepValid
+          key={selectedPkh}
+          label={label}
+          labelSize="sm"
+          onUpdate={pkh => onChange(pkh as RawPkh)}
+          suggestionsPlacement="auto"
+        />
+      </FormProvider>
+    </Field.Root>
+  );
+};

@@ -14,50 +14,43 @@ export const ParticipantShareAccountStep = ({
   selectedPkh: string;
   onSelectAccount: (pkh: string) => void;
   packageJson?: string;
-}) => {
-  const options = ownedTz4Accounts.map(account => ({
-    pkh: account.address.pkh,
-    label: account.label,
-  }));
+}) => (
+  <>
+    <p className="mbe-4 text-sm text-gray-400">
+      This JSON only contains your address, public key and proof of possession. It never
+      contains your private key.
+    </p>
 
-  return (
-    <>
-      <p className="mbe-4 text-sm text-gray-400">
-        This JSON only contains your address, public key and proof of possession. It never
-        contains your private key.
+    {ownedTz4Accounts.length === 0 ? (
+      <p className="mbe-4 text-sm text-orange-light" data-testid="no-tz4-for-package">
+        Import or generate a tz4 account first.
       </p>
+    ) : (
+      <WizardAccountSelect
+        accounts={ownedTz4Accounts}
+        label="Your tz4 account"
+        onChange={onSelectAccount}
+        testId="participant-share-account-select"
+        value={selectedPkh}
+      />
+    )}
 
-      {options.length === 0 ? (
-        <p className="mbe-4 text-sm text-orange-light" data-testid="no-tz4-for-package">
-          Import or generate a tz4 account first.
-        </p>
-      ) : (
-        <WizardAccountSelect
-          label="Your tz4 account"
-          onChange={onSelectAccount}
-          options={options}
-          testId="participant-share-account-select"
-          value={selectedPkh}
+    {packageJson && (
+      <div className="mbs-4">
+        <JsonPacketBox
+          copyLabel="Copy participant JSON"
+          testId="native-participant-json"
+          title="JSON for coordinator"
+          value={packageJson}
         />
-      )}
+      </div>
+    )}
 
-      {packageJson && (
-        <div className="mbs-4">
-          <JsonPacketBox
-            copyLabel="Copy participant JSON"
-            testId="native-participant-json"
-            title="JSON for coordinator"
-            value={packageJson}
-          />
-        </div>
-      )}
-
-      <p className="mbs-4 text-xs text-gray-450">
-        When the coordinator sends you the invite JSON, come back to this wizard.
-      </p>
-    </>
-  );
-};
+    <p className="mbs-4 text-xs text-gray-450">
+      When the coordinator sends you the invite JSON, come back to this wizard.
+    </p>
+  </>
+);
 
 export const ParticipantShareAccountNextButton = ({
   disabled,

@@ -1,4 +1,5 @@
 import {
+  fireEvent,
   render,
   screen,
   userEvent,
@@ -15,20 +16,19 @@ const baseProps = {
 };
 
 describe("<JsonPacketPasteField />", () => {
-  it("renders Paste below the textarea at full width without a paired action", () => {
-    render(<JsonPacketPasteField {...baseProps} />);
+  it("renders the textarea without a Paste button and forwards changes", () => {
+    const onChange = vi.fn();
+    render(<JsonPacketPasteField {...baseProps} onChange={onChange} />);
 
     const textarea = screen.getByTestId("json-field");
-    const paste = screen.getByTestId("json-field-paste");
+    expect(screen.queryByTestId("json-field-paste")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
-    expect(textarea.compareDocumentPosition(paste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(textarea.parentElement).not.toBe(paste.parentElement);
-    expect(paste.parentElement).toHaveClass("mbs-2", "flex", "gap-2", "inline-full");
-    expect(paste).toHaveClass("flex-1");
-    expect(paste).toHaveAttribute("type", "button");
+    fireEvent.change(textarea, { target: { value: '{"type":"native-multisig-invite"}' } });
+    expect(onChange).toHaveBeenCalledWith('{"type":"native-multisig-invite"}');
   });
 
-  it("shares the row equally with a field action below the textarea", async () => {
+  it("renders the field action full width below the textarea", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     render(
@@ -43,22 +43,18 @@ describe("<JsonPacketPasteField />", () => {
     );
 
     const textarea = screen.getByTestId("json-field");
-    const paste = screen.getByTestId("json-field-paste");
     const action = screen.getByTestId("add-share");
 
-    expect(textarea.compareDocumentPosition(paste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(textarea.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(paste.parentElement).toBe(action.parentElement);
-    expect(paste.parentElement).toHaveClass("mbs-2", "flex", "gap-2", "inline-full");
-    expect(paste).toHaveClass("flex-1");
-    expect(action).toHaveClass("flex-1");
+    expect(action).toHaveClass("mbs-2", "inline-full");
     expect(action).toHaveTextContent("Add signature share");
+    expect(screen.queryByTestId("json-field-paste")).not.toBeInTheDocument();
 
     await user.click(action);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("forwards the action disabled state", () => {
+  it("forwards the action disabled state and displays field errors", () => {
     render(
       <JsonPacketPasteField
         {...baseProps}
@@ -68,9 +64,11 @@ describe("<JsonPacketPasteField />", () => {
           testId: "add-share",
           disabled: true,
         }}
+        error="Invalid signature share"
       />
     );
 
     expect(screen.getByTestId("add-share")).toBeDisabled();
+    expect(screen.getByTestId("json-field-error")).toHaveTextContent("Invalid signature share");
   });
 });

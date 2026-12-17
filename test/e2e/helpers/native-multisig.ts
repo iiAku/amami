@@ -119,10 +119,10 @@ export const clickAndReadClipboard = async (page: Page, click: () => Promise<voi
 const copyFrom = (page: Page, testId: string) =>
   clickAndReadClipboard(page, () => page.getByTestId(testId).click());
 
-const clickAndPaste = async (page: Page, testId: string, value: string) => {
-  await page.evaluate(text => navigator.clipboard.writeText(text), value);
-  await page.getByTestId(`${testId}-paste`).click();
-  await expect(page.getByTestId(testId)).toHaveValue(value);
+const fillJsonField = async (page: Page, testId: string, value: string) => {
+  const field = page.getByTestId(testId);
+  await field.fill(value);
+  await expect(field).toHaveValue(value);
 };
 
 const submitPassword = async (page: Page) => {
@@ -224,7 +224,7 @@ export const startParticipantSetup = async (page: Page) => {
 
 export const continueParticipantWithInvite = async (page: Page, inviteJson: string) => {
   await page.getByTestId("participant-share-next").click();
-  await clickAndPaste(page, "native-invite-input", inviteJson);
+  await fillJsonField(page, "native-invite-input", inviteJson);
   await page.getByTestId("continue-invite-button").click();
   await expect(page.getByTestId("add-invited-multisig")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("add-invited-multisig").click();
@@ -257,7 +257,7 @@ export const completeParticipantSetup = async (
   await drawer.getByTestId("popover-cta").click();
   await page.getByTestId("popover-continue-setup").click();
   await expect(page.getByTestId("native-ready-input")).toBeVisible({ timeout: 30_000 });
-  await clickAndPaste(page, "native-ready-input", readyJson);
+  await fillJsonField(page, "native-ready-input", readyJson);
   await page.getByTestId("save-ready-button").click();
   await expect(page.getByText("The multisig is ready in your Amami")).toBeVisible({
     timeout: 60_000,
@@ -286,7 +286,7 @@ export const createNativeMultisigAsCoordinator = async (
     await expect(checkbox).toBeChecked();
   }
   for (const packageJson of externalPackageJsons) {
-    await clickAndPaste(page, "participant-package-json", packageJson);
+    await fillJsonField(page, "participant-package-json", packageJson);
     await page.getByTestId("add-participant-button").click();
   }
 
@@ -315,7 +315,7 @@ export const generateOwnedProofFragment = async (page: Page, pkh: string) => {
 };
 
 export const addExternalProofFragment = async (page: Page, fragmentJson: string) => {
-  await clickAndPaste(page, "proof-fragment-json", fragmentJson);
+  await fillJsonField(page, "proof-fragment-json", fragmentJson);
   await page.getByTestId("add-proof-fragment-button").click();
   await expect(page.getByTestId("proof-fragment-json")).toHaveValue("");
 };
@@ -416,7 +416,7 @@ export const signSigningRequestAsExternal = async (
   await expect(page.getByTestId("native-signing-request-input")).toBeVisible({
     timeout: 30_000,
   });
-  await clickAndPaste(page, "native-signing-request-input", requestJson);
+  await fillJsonField(page, "native-signing-request-input", requestJson);
   await page.getByTestId("continue-signing-request-button").click();
   await expect(page.getByTestId("signing-request-review")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("decoded-signing-operations")).toBeVisible();
@@ -432,7 +432,7 @@ export const signSigningRequestAsExternal = async (
 };
 
 export const addSignatureShare = async (page: Page, shareJson: string) => {
-  await clickAndPaste(page, "signature-share-json", shareJson);
+  await fillJsonField(page, "signature-share-json", shareJson);
   await page.getByTestId("add-signature-share-button").click();
   await expect(page.getByTestId("signature-share-json")).toHaveValue("");
 };

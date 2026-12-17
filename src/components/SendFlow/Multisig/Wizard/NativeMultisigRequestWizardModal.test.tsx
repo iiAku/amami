@@ -44,6 +44,7 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from "../../../../mocks/testUtils";
 
 const unsignedBytes =
@@ -446,9 +447,11 @@ describe("<NativeMultisigRequestWizardModal /> participant", () => {
     ).toHaveTextContent("Native Multisig");
     expect(screen.getByTestId("signing-request-review")).toBeInTheDocument();
     expect(screen.getByTestId("decoded-signing-operation-0")).toHaveTextContent("Send");
-    expect(screen.getByTestId("signing-participant-select")).toHaveValue(
-      mockBlsAddressB().pkh
-    );
+    expect(
+      within(screen.getByTestId("signing-participant-select")).getByTestId(
+        `selected-address-tile-${mockBlsAddressB().pkh}`
+      )
+    ).toBeInTheDocument();
     const added = store.getState().multisigs.items.find(
       account => account.address.pkh === mockBlsAddress().pkh
     );
@@ -474,9 +477,11 @@ describe("<NativeMultisigRequestWizardModal /> participant", () => {
     const signAnother = screen.getByTestId("sign-as-another-participant");
     expect(signAnother).toBeInTheDocument();
     await act(() => user.click(signAnother));
-    expect(await screen.findByTestId("signing-participant-select")).toHaveValue(
-      mockBlsAddress().pkh
-    );
+    expect(
+      within(await screen.findByTestId("signing-participant-select")).getByTestId(
+        `selected-address-tile-${mockBlsAddress().pkh}`
+      )
+    ).toBeInTheDocument();
     await act(() => user.click(screen.getByTestId("sign-native-request-button")));
     await submitPassword(user);
     const secondShareValue = (await screen.findByTestId(

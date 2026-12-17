@@ -39,6 +39,7 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from "../../../../mocks/testUtils";
 
 const aggregateBlsPublicKeysMock = vi.hoisted(() => vi.fn());
@@ -414,9 +415,11 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     const { unmount } = renderWizard();
     await act(() => user.click(screen.getByTestId("setup-role-participant")));
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Participant");
-    expect(screen.getByTestId("participant-share-account-select")).toHaveValue(
-      mockBlsAddress().pkh
-    );
+    expect(
+      within(screen.getByTestId("participant-share-account-select")).getByTestId(
+        `selected-address-tile-${mockBlsAddress().pkh}`
+      )
+    ).toBeInTheDocument();
     const participantValue = screen.getByTestId("native-participant-json-value");
     expect((participantValue as HTMLTextAreaElement).value).toContain(
       '"type": "native-multisig-participant"'

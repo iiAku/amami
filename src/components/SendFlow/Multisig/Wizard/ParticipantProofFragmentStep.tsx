@@ -31,11 +31,6 @@ export const ParticipantProofFragmentStep = ({
     );
   }
 
-  const options = localAccounts.map(account => ({
-    pkh: account.address.pkh,
-    label: account.label,
-  }));
-
   return (
     <>
       <p className="mbe-4 text-sm text-gray-400">
@@ -45,9 +40,9 @@ export const ParticipantProofFragmentStep = ({
 
       {localAccounts.length > 1 && !fragmentJson && (
         <WizardAccountSelect
+          accounts={localAccounts}
           label="Signing as participant"
           onChange={onSelectAccount}
-          options={options}
           testId="participant-fragment-account-select"
           value={selectedPkh}
         />

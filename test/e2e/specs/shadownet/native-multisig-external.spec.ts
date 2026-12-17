@@ -222,16 +222,22 @@ test("signs an operation externally and rejects invalid shares", async () => {
       '[data-testid="wizard-top-section"]'
     ) as HTMLElement;
     const stepper = document.querySelector('[data-testid="wizard-stepper"]') as HTMLElement;
+    const body = document.querySelector('[data-testid="wizard-scroll-body"]') as HTMLElement;
+    const firstContent = body.firstElementChild as HTMLElement;
     const style = getComputedStyle(modal);
     return {
       contentWidth:
         modal.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
       topWidth: top.offsetWidth,
       stepperWidth: stepper.offsetWidth,
+      contentTopGap:
+        firstContent.getBoundingClientRect().top -
+        stepper.getBoundingClientRect().bottom,
     };
   });
   expect(Math.abs(wizardLayout.topWidth - wizardLayout.contentWidth)).toBeLessThan(1);
   expect(Math.abs(wizardLayout.stepperWidth - wizardLayout.contentWidth)).toBeLessThan(1);
+  expect(wizardLayout.contentTopGap).toBeGreaterThanOrEqual(15);
   await user1Page.evaluate(() => {
     const body = document.querySelector('[data-testid="wizard-scroll-body"]') as HTMLElement;
     body.scrollTop = body.scrollHeight;
@@ -240,13 +246,12 @@ test("signs an operation externally and rejects invalid shares", async () => {
   await goToRequestSignatures(user1Page);
   await user1Page.getByTestId("add-signature-share-button").scrollIntoViewIfNeeded();
   const shareInputBox = await user1Page.getByTestId("signature-share-json").boundingBox();
-  const pasteBox = await user1Page.getByTestId("signature-share-json-paste").boundingBox();
   const addShareBox = await user1Page
     .getByTestId("add-signature-share-button")
     .boundingBox();
-  expect(pasteBox!.y).toBeGreaterThanOrEqual(shareInputBox!.y + shareInputBox!.height);
-  expect(Math.abs(pasteBox!.y - addShareBox!.y)).toBeLessThan(1);
-  expect(Math.abs(pasteBox!.width - addShareBox!.width)).toBeLessThan(1);
+  await expect(user1Page.getByTestId("signature-share-json-paste")).not.toBeVisible();
+  expect(addShareBox!.y).toBeGreaterThanOrEqual(shareInputBox!.y + shareInputBox!.height);
+  expect(Math.abs(addShareBox!.width - shareInputBox!.width)).toBeLessThan(1);
   await signSelectedLocals(user1Page);
 
   const shareJson = await signSigningRequestAsExternal(

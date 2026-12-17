@@ -36,7 +36,10 @@ export const WizardShell = ({
         className="flex flex-1 flex-col inline-full min-block-0"
         onSubmit={event => event.preventDefault()}
       >
-        <div className="shrink-0 inline-full" data-testid="wizard-top-section">
+        <div
+          className="shrink-0 pbe-4 inline-full"
+          data-testid="wizard-top-section"
+        >
           <FlowPageHeading
             icon={<KeyIcon className="block-6 inline-6" />}
             network={network}
