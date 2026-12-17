@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.19.0](https://github.com/melon-dog/amami/compare/v0.18.0...v0.19.0) (2026-12-17)
+
+
+### Features
+
+* **onboarding:** refine derivation path and curve layout ([f06a06d](https://github.com/melon-dog/amami/commit/f06a06df310f71a37c5537b28956c707961d3aa7c213fbec9be0c3bcb5d40c45))
+* **onboarding:** support tz2 and tz3 curves ([a44d8be](https://github.com/melon-dog/amami/commit/a44d8be1e5b9afbe4ca24dd1f360a15492a31c8c7cfeec8a204dbf1e3671e082))
+
+
+### Bug Fixes
+
+* **ledger:** validate returned key pair on restore ([f1a232f](https://github.com/melon-dog/amami/commit/f1a232f1dffbae4e5b71e1e6609e23d063569b22fc48078b9b865dd4971d453d))
+
 ## [0.18.0](https://github.com/melon-dog/amami/compare/v0.17.0...v0.18.0) (2026-12-17)
 
 
