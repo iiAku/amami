@@ -142,9 +142,13 @@ describe("<NativeMultisigProposalModal />", () => {
 
     renderModal();
 
+    expect(screen.queryByText("Exchange signatures")).not.toBeInTheDocument();
     expect(screen.queryByTestId("import-signature-share")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add signature share" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy signing request" })
     ).not.toBeInTheDocument();
     expect(screen.getByTestId(`sign-request-${mockBlsAddress().pkh}`)).toBeInTheDocument();
     expect(screen.getByTestId(`sign-request-${mockBlsAddressB().pkh}`)).toBeInTheDocument();
@@ -182,6 +186,9 @@ describe("<NativeMultisigProposalModal />", () => {
     vi.mocked(injectNativeMultisigProposal).mockResolvedValue("ooHash");
     renderModal();
 
+    expect(
+      screen.getByRole("button", { name: "Copy signing request" })
+    ).toBeInTheDocument();
     await act(() =>
       user.click(screen.getByTestId(`sign-request-${mockBlsAddress().pkh}`))
     );

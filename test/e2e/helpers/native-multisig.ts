@@ -206,7 +206,7 @@ export const openRevealProofModal = async (page: Page, account: NamedAccount) =>
   const drawer = await openAccountDrawer(page, account);
   await drawer.getByTestId("account-card-pending-tab").click();
   await drawer.getByTestId("collect-native-proof-button").click();
-  await expect(page.getByTestId("copy-reveal-proof-request")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save reveal proof" })).toBeVisible();
 };
 
 export const copyRevealProofRequest = (page: Page) =>

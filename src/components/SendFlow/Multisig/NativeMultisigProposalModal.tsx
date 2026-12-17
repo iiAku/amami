@@ -313,19 +313,19 @@ export const NativeMultisigProposalModal = ({
               })}
             </div>
 
-            <div className="mbs-5">
-              <p className="mbe-2 text-sm font-semibold">Exchange signatures</p>
-              <Button
-                className="mbs-2 inline-full"
-                disabled={isLoading}
-                onClick={() => void copyRequest()}
-                size="lg"
-                type="button"
-                variant="tertiary"
-              >
-                Copy signing request
-              </Button>
-              {hasExternalParticipants && (
+            {hasExternalParticipants && (
+              <div className="mbs-5">
+                <p className="mbe-2 text-sm font-semibold">Exchange signatures</p>
+                <Button
+                  className="mbs-2 inline-full"
+                  disabled={isLoading}
+                  onClick={() => void copyRequest()}
+                  size="lg"
+                  type="button"
+                  variant="tertiary"
+                >
+                  Copy signing request
+                </Button>
                 <div className="mbs-4">
                   <Textarea
                     aria-label="Import signature share"
@@ -347,8 +347,8 @@ export const NativeMultisigProposalModal = ({
                     Add signature share
                   </Button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <Button
               className="mbs-2 inline-full"

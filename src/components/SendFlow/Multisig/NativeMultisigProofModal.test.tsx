@@ -104,6 +104,26 @@ describe("<NativeMultisigProofModal />", () => {
     expect(writeText.mock.calls[1][0]).toMatch(/^BLsig/);
   });
 
+  it("hides the external proof request controls when every participant is owned", () => {
+    addTestAccount(
+      store,
+      mockBlsSecretKeyAccount("BLS Two", {
+        address: mockBlsAddressB(),
+        pk: mockBlsPublicKeyB,
+        proof: mockBlsProofB,
+      })
+    );
+
+    renderModal(mockNativeMultisigAccount(0, { proof: undefined }));
+
+    expect(screen.queryByTestId("copy-reveal-proof-request")).not.toBeInTheDocument();
+    expect(screen.queryByText("External participants")).not.toBeInTheDocument();
+    expect(screen.getByTestId(`generate-proof-${mockBlsAddress().pkh}`)).toBeInTheDocument();
+    expect(
+      screen.getByTestId(`generate-proof-${mockBlsAddressB().pkh}`)
+    ).toBeInTheDocument();
+  });
+
   it("generates owned fragments, imports external ones and saves the aggregate proof", async () => {
     const user = userEvent.setup();
     const account = mockNativeMultisigAccount(0, {

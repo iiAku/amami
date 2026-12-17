@@ -39,6 +39,9 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
     const owned = getImplicitAccount(pkh);
     return owned?.type === "secret_key" && owned.curve === "bls" ? owned : undefined;
   };
+  const hasExternalParticipants = account.signers.some(
+    participant => !isOwnedBlsAccount(participant.pkh)
+  );
 
   const generateFragment = (pkh: RawPkh, password: string) =>
     handleAsyncAction(async () => {
@@ -120,8 +123,9 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
             <AddressField address={account.address} label="Multisig" />
 
             <p className="mbs-5 text-sm text-gray-400">
-              Owned participants generate their proof with their password. External participants
-              can use Copy proof request on their own Amami and share the resulting fragment.
+              {hasExternalParticipants
+                ? "Owned participants generate their proof with their password. External participants can use Copy proof request on their own Amami and share the resulting fragment."
+                : "Every participant is stored in this wallet. Generate each proof with its password and save the aggregated reveal proof."}
             </p>
 
             <div className="mbs-3 flex flex-col">
@@ -180,20 +184,22 @@ export const NativeMultisigProofModal = ({ account }: { account: NativeMultisigA
               })}
             </div>
 
-            <div className="mbs-5">
-              <p className="mbe-2 text-sm font-semibold">External participants</p>
-              <Button
-                className="mbs-2 inline-full"
-                data-testid="copy-reveal-proof-request"
-                disabled={isLoading}
-                onClick={() => void copyRequest()}
-                size="lg"
-                type="button"
-                variant="tertiary"
-              >
-                Copy proof request
-              </Button>
-            </div>
+            {hasExternalParticipants && (
+              <div className="mbs-5">
+                <p className="mbe-2 text-sm font-semibold">External participants</p>
+                <Button
+                  className="mbs-2 inline-full"
+                  data-testid="copy-reveal-proof-request"
+                  disabled={isLoading}
+                  onClick={() => void copyRequest()}
+                  size="lg"
+                  type="button"
+                  variant="tertiary"
+                >
+                  Copy proof request
+                </Button>
+              </div>
+            )}
           </Dialog.Body>
           <Dialog.Footer className="shrink-0">
             <Button
