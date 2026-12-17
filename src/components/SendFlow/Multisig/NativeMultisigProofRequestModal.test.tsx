@@ -28,6 +28,13 @@ vi.mock("@amami/state", async () => ({
   useGetSecretKey: vi.fn(),
 }));
 
+const getNetworkChainIdMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@amami/tezos", async () => ({
+  ...(await vi.importActual("@amami/tezos")),
+  getNetworkChainId: getNetworkChainIdMock,
+}));
+
 let store: AmamiStore;
 const request = createNativeMultisigProofRequest(
   mockNativeMultisigAccount(0),
@@ -37,6 +44,7 @@ const account = mockBlsSecretKeyAccount("BLS One", { address: mockBlsAddress() }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getNetworkChainIdMock.mockResolvedValue("NetX");
   store = makeStore();
   vi.mocked(useGetSecretKey).mockReturnValue(
     (() => Promise.resolve(mockBlsSecretKey)) as any
@@ -121,5 +129,22 @@ describe("<NativeMultisigProofRequestModal />", () => {
     expect(screen.getByTestId("reveal-proof-request-error")).toHaveTextContent(
       "This account is not a participant in the requested multisig"
     );
+  });
+
+  it("rejects a request for another network chain", async () => {
+    getNetworkChainIdMock.mockResolvedValue("OtherChain");
+    const chainedRequest = createNativeMultisigProofRequest(
+      mockNativeMultisigAccount(0),
+      MAINNET.name,
+      "NetX"
+    );
+    renderModal();
+
+    await pasteRequest(JSON.stringify(chainedRequest));
+
+    expect(await screen.findByTestId("reveal-proof-request-error")).toHaveTextContent(
+      "This reveal proof request is for a different network chain"
+    );
+    expect(screen.queryByTestId("password")).not.toBeInTheDocument();
   });
 });

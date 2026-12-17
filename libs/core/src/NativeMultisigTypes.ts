@@ -1,4 +1,10 @@
 import { type Estimation, type ImplicitAddress, type RawPkh } from "@amami/tezos";
+import {
+  type OperationContentsDelegation,
+  type OperationContentsOrigination,
+  type OperationContentsReveal,
+  type OperationContentsTransaction,
+} from "@taquito/rpc";
 
 import { type Operation } from "./Operation";
 
@@ -33,6 +39,7 @@ export type NativeMultisigProofRequest = {
   multisigAddress: RawPkh;
   multisigPublicKey: string;
   networkName: string;
+  chainId?: string;
   participants: RawPkh[];
 };
 
@@ -43,8 +50,23 @@ export type NativeMultisigSigningRequest = {
   multisigAddress: RawPkh;
   multisigPublicKey: string;
   networkName: string;
+  chainId?: string;
   participants: RawPkh[];
+  unsignedBytes: string;
   watermarkedBytes: string;
+  expiresAt?: number;
+};
+
+export type NativeMultisigDecodedOperation =
+  | OperationContentsTransaction
+  | OperationContentsDelegation
+  | OperationContentsReveal
+  | OperationContentsOrigination;
+
+export type NativeMultisigDecodedSigningRequest = NativeMultisigSigningRequest & {
+  branch: string;
+  contents: NativeMultisigDecodedOperation[];
+  totalFee: number;
 };
 
 export type NativeMultisigSignatureShare = {

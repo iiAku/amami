@@ -3,19 +3,31 @@ import {
   encodeBlsSignedOperation,
   mockBlsAddress,
   mockBlsAddressB,
+  mockBlsAddressC,
   mockBlsProof,
+  mockBlsProofB,
+  mockBlsProofC,
   mockBlsPublicKey,
   mockBlsPublicKeyB,
+  mockBlsPublicKeyC,
   mockBlsSecretKey,
   signBlsMessage,
 } from "@amami/tezos";
+import { LocalForger } from "@taquito/local-forging";
+import { OpKind, type OperationContents } from "@taquito/rpc";
+
 import { executeParams } from "../../test-utils/src/executeParams";
 import { makeAccountOperations } from "./AccountOperations";
-import { type NativeMultisigPendingOperation } from "./NativeMultisigTypes";
 import {
+  type NativeMultisigPendingOperation,
+  type NativeMultisigSigningRequest,
+} from "./NativeMultisigTypes";
+import {
+  aggregateNativeMultisigProof,
   aggregateNativeMultisigSignature,
   createNativeMultisigProofRequest,
   createNativeMultisigProposal,
+  decodeNativeMultisigSigningRequest,
   estimateNativeMultisig,
   injectNativeMultisigProposal,
   parseNativeMultisigProofRequest,
@@ -31,6 +43,7 @@ const rpc = vi.hoisted(() => ({
   getChainId: vi.fn().mockResolvedValue("NetX"),
   getConstants: vi.fn(),
   injectOperation: vi.fn(),
+  aggregateProofs: vi.fn(),
   aggregateSignatures: vi.fn(),
 }));
 
@@ -57,6 +70,17 @@ const estimateResult = {
 
 const multisig = mockNativeMultisigAccount(0, { proof: mockBlsProof });
 const nativeOperations = makeAccountOperations(multisig, undefined, [mockTezOperation(0)]);
+
+const threeParticipantSigners = [
+  { ...mockBlsAddress(), publicKey: mockBlsPublicKey, proof: mockBlsProof },
+  { ...mockBlsAddressB(), publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+  { ...mockBlsAddressC(), publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+];
+const threeParticipantMultisig = mockNativeMultisigAccount(0, {
+  proof: mockBlsProof,
+  threshold: 3,
+  signers: threeParticipantSigners,
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -186,6 +210,40 @@ describe("nativeMultisig", () => {
     });
   });
 
+  it("aggregates three signature shares for a three-participant multisig", async () => {
+    const signatures = [mockBlsProof, mockBlsProofB, mockBlsProofC];
+    rpc.aggregateSignatures.mockResolvedValue(signatures[0]);
+    const proposal = {
+      watermarkedBytes: "03aabbcc",
+      signatureShares: threeParticipantSigners.map((signer, index) => ({
+        participant: signer.pkh,
+        signature: signatures[index],
+      })),
+    } as NativeMultisigPendingOperation;
+
+    await expect(
+      aggregateNativeMultisigSignature(threeParticipantMultisig, proposal, MAINNET)
+    ).resolves.toEqual(signatures[0]);
+    expect(rpc.aggregateSignatures).toHaveBeenCalledWith({
+      public_key: mockBlsPublicKey,
+      message: "03aabbcc",
+      signature_shares: signatures,
+    });
+  });
+
+  it("aggregates three proof fragments through the node", async () => {
+    const proofs = [mockBlsProof, mockBlsProofB, mockBlsProofC];
+    rpc.aggregateProofs.mockResolvedValue(proofs[0]);
+
+    await expect(
+      aggregateNativeMultisigProof(threeParticipantMultisig, proofs, MAINNET)
+    ).resolves.toEqual(proofs[0]);
+    expect(rpc.aggregateProofs).toHaveBeenCalledWith({
+      public_key: mockBlsPublicKey,
+      proofs,
+    });
+  });
+
   describe("native multisig proof requests", () => {
     const request = createNativeMultisigProofRequest(multisig, MAINNET.name);
 
@@ -201,9 +259,37 @@ describe("nativeMultisig", () => {
       expect(parseNativeMultisigProofRequest(JSON.stringify(request))).toEqual(request);
     });
 
+    it("round-trips the optional chain ID", () => {
+      const chainedRequest = createNativeMultisigProofRequest(multisig, MAINNET.name, "NetX");
+      expect(chainedRequest).toEqual({ ...request, chainId: "NetX" });
+      expect(parseNativeMultisigProofRequest(JSON.stringify(chainedRequest))).toEqual(
+        chainedRequest
+      );
+    });
+
+    it("supports three participants", () => {
+      const threeParticipantRequest = createNativeMultisigProofRequest(
+        threeParticipantMultisig,
+        MAINNET.name,
+        "NetX"
+      );
+
+      expect(threeParticipantRequest.participants).toEqual(
+        threeParticipantSigners.map(signer => signer.pkh)
+      );
+      expect(
+        parseNativeMultisigProofRequest(JSON.stringify(threeParticipantRequest))
+      ).toEqual(threeParticipantRequest);
+    });
+
     it.each([
       ["invalid JSON", "not json", "Paste a valid reveal proof request JSON"],
       ["unsupported type", JSON.stringify({ ...request, type: "other" }), "Unsupported reveal proof request"],
+      [
+        "invalid chain ID",
+        JSON.stringify({ ...request, chainId: " " }),
+        "The reveal proof request has an invalid chain ID",
+      ],
       [
         "invalid multisig address",
         JSON.stringify({ ...request, multisigAddress: "invalid" }),
@@ -240,8 +326,11 @@ describe("nativeMultisig", () => {
       multisigAddress: multisig.address.pkh,
       multisigPublicKey: multisig.publicKey,
       networkName: MAINNET.name,
+      chainId: "NetX",
       participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+      unsignedBytes: "aabbcc",
       watermarkedBytes: "03aabbcc",
+      expiresAt: 1893456000000,
     };
 
     it("parses the signing data and ignores extra fields", () => {
@@ -250,6 +339,17 @@ describe("nativeMultisig", () => {
           JSON.stringify({ ...request, operations: [], estimates: [] })
         )
       ).toEqual(request);
+    });
+
+    it("accepts three participants", () => {
+      const threeParticipantRequest = {
+        ...request,
+        participants: threeParticipantSigners.map(signer => signer.pkh),
+      };
+
+      expect(
+        parseNativeMultisigSigningRequest(JSON.stringify(threeParticipantRequest))
+      ).toEqual(threeParticipantRequest);
     });
 
     it.each([
@@ -265,9 +365,24 @@ describe("nativeMultisig", () => {
         "The signing request has an invalid ID",
       ],
       [
-        "invalid bytes",
-        JSON.stringify({ ...request, watermarkedBytes: "zz" }),
-        "The signing request has invalid bytes",
+        "invalid unsigned bytes",
+        JSON.stringify({ ...request, unsignedBytes: "zz" }),
+        "The signing request has invalid unsigned bytes",
+      ],
+      [
+        "mismatched watermarked bytes",
+        JSON.stringify({ ...request, watermarkedBytes: "03aabbcd" }),
+        "The signing request watermarked bytes do not match its unsigned bytes",
+      ],
+      [
+        "invalid chain ID",
+        JSON.stringify({ ...request, chainId: "" }),
+        "The signing request has an invalid chain ID",
+      ],
+      [
+        "invalid expiry",
+        JSON.stringify({ ...request, expiresAt: -1 }),
+        "The signing request has an invalid expiry",
       ],
       [
         "mismatched public key",
@@ -276,6 +391,87 @@ describe("nativeMultisig", () => {
       ],
     ])("rejects %s", (_, raw, message) => {
       expect(() => parseNativeMultisigSigningRequest(raw)).toThrow(message);
+    });
+  });
+
+  describe("decodeNativeMultisigSigningRequest", () => {
+    const branch = "BLr3xAWdfd7BEnhUXU7vzcTBMy52upMWLiLDvwd8VdHyzKnmho4";
+    const request: Omit<
+      NativeMultisigSigningRequest,
+      "unsignedBytes" | "watermarkedBytes"
+    > = {
+      type: "native-multisig-request",
+      version: 1,
+      id: "request-1",
+      multisigAddress: multisig.address.pkh,
+      multisigPublicKey: multisig.publicKey,
+      networkName: MAINNET.name,
+      participants: [mockBlsAddress().pkh, mockBlsAddressB().pkh],
+    };
+    const transaction: OperationContents = {
+      kind: OpKind.TRANSACTION,
+      source: multisig.address.pkh,
+      fee: "1420",
+      counter: "1",
+      gas_limit: "1000",
+      storage_limit: "0",
+      amount: "10000",
+      destination: mockBlsAddressB().pkh,
+    };
+    const forge = (contents: OperationContents[]) =>
+      new LocalForger().forge({ branch, contents });
+    const withBytes = (unsignedBytes: string) => ({
+      ...request,
+      unsignedBytes,
+      watermarkedBytes: `03${unsignedBytes}`,
+    });
+
+    it("decodes and validates the real operation bytes", async () => {
+      const unsignedBytes = await forge([transaction]);
+      const decoded = await decodeNativeMultisigSigningRequest(
+        withBytes(unsignedBytes)
+      );
+
+      expect(decoded).toEqual({
+        ...withBytes(unsignedBytes),
+        branch,
+        contents: [transaction],
+        totalFee: 1420,
+      });
+    });
+
+    it("rejects malformed operation bytes", async () => {
+      await expect(
+        decodeNativeMultisigSigningRequest(withBytes("00"))
+      ).rejects.toThrow("The signing request contains invalid operation bytes");
+    });
+
+    it("rejects operations from another account", async () => {
+      const unsignedBytes = await forge([
+        { ...transaction, source: mockBlsAddressB().pkh },
+      ]);
+
+      await expect(
+        decodeNativeMultisigSigningRequest(withBytes(unsignedBytes))
+      ).rejects.toThrow("The signing request contains an operation from another account");
+    });
+
+    it("rejects a reveal whose public key does not match the multisig account", async () => {
+      const unsignedBytes = await forge([
+        {
+          kind: OpKind.REVEAL,
+          source: multisig.address.pkh,
+          fee: "1420",
+          counter: "1",
+          gas_limit: "1000",
+          storage_limit: "0",
+          public_key: mockBlsPublicKeyB,
+        },
+      ]);
+
+      await expect(
+        decodeNativeMultisigSigningRequest(withBytes(unsignedBytes))
+      ).rejects.toThrow("The reveal public key does not match the multisig account");
     });
   });
 

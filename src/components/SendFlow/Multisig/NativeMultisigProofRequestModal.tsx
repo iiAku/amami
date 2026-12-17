@@ -4,11 +4,11 @@ import {
   parseNativeMultisigProofRequest,
 } from "@amami/core";
 import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@amami/state";
-import { proveBlsPossession } from "@amami/tezos";
+import { getNetworkChainId, proveBlsPossession } from "@amami/tezos";
 import { Button, Dialog, Textarea } from "@amami/components";
 import { CustomError } from "@amami/utils";
 
-import { type SyntheticEvent, useState } from "react";
+import { useState } from "react";
 
 import { AddressField } from "../AddressField";
 import { SignPageHeader } from "../SignPageHeader";
@@ -26,14 +26,15 @@ export const NativeMultisigProofRequestModal = ({
   const [request, setRequest] = useState<NativeMultisigProofRequest>();
   const [fragment, setFragment] = useState<string>();
   const [error, setError] = useState<string>();
+  const [isChecking, setIsChecking] = useState(false);
   const getSecretKey = useGetSecretKey();
   const network = useSelectedNetwork();
   const toast = useToast();
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
-  const handleContinue = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleContinue = async () => {
     setError(undefined);
+    setIsChecking(true);
 
     try {
       const parsed = parseNativeMultisigProofRequest(rawRequest);
@@ -43,9 +44,22 @@ export const NativeMultisigProofRequestModal = ({
       if (!parsed.participants.includes(account.address.pkh)) {
         throw new CustomError("This account is not a participant in the requested multisig");
       }
+      if (parsed.chainId) {
+        let chainId: string;
+        try {
+          chainId = await getNetworkChainId(network);
+        } catch {
+          throw new CustomError("Could not verify the network chain ID");
+        }
+        if (chainId !== parsed.chainId) {
+          throw new CustomError("This reveal proof request is for a different network chain");
+        }
+      }
       setRequest(parsed);
     } catch (error) {
       setError(error instanceof CustomError ? error.message : "Invalid reveal proof request");
+    } finally {
+      setIsChecking(false);
     }
   };
 
@@ -98,7 +112,10 @@ export const NativeMultisigProofRequestModal = ({
       <Dialog.Content className="flex flex-col max-block-[calc(100vh-4rem)]">
         <form
           className="flex flex-1 flex-col min-block-0"
-          onSubmit={handleContinue}
+          onSubmit={event => {
+            event.preventDefault();
+            void handleContinue();
+          }}
         >
           <div className="shrink-0">
             <SignPageHeader
@@ -135,7 +152,8 @@ export const NativeMultisigProofRequestModal = ({
           <Dialog.Footer className="shrink-0">
             <Button
               className="inline-full"
-              disabled={!rawRequest.trim()}
+              disabled={!rawRequest.trim() || isChecking}
+              loading={isChecking}
               size="lg"
               type="submit"
             >

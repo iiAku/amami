@@ -8,7 +8,12 @@ import { type Curves, InMemorySigner } from "@taquito/signer";
 import { TezosToolkit } from "@taquito/taquito";
 
 import { FakeSigner } from "./fakeSigner";
-import { type PublicKeyPair, type RawPkh, type SignerConfig } from "./types";
+import {
+  type Network,
+  type PublicKeyPair,
+  type RawPkh,
+  type SignerConfig,
+} from "./types";
 
 export const SIGNER_MISMATCH_ERROR =
   "The signing key does not match the selected account.";
@@ -107,6 +112,9 @@ export const deriveSecretKey = (mnemonic: string, derivationPath: string, curve:
     derivationPath,
     curve,
   }).secretKey();
+
+export const getNetworkChainId = async (network: Network): Promise<string> =>
+  new TezosToolkit(network.rpcUrl).rpc.getChainId();
 
 export const isValidMichelson = (object: any): boolean => {
   try {
