@@ -3,7 +3,6 @@ import {
   type NativeMultisigAccount,
   type NativeMultisigInvite,
   type NativeMultisigParticipant,
-  type NativeMultisigProofFragment,
   type NativeMultisigReady,
   type SecretKeyAccount,
   aggregateNativeMultisigProof,
@@ -50,6 +49,7 @@ import {
   PARTICIPANT_STEPS,
   getEffectiveNativeMultisigSetup,
   getNativeMultisigSetupStart,
+  verifyNativeMultisigDefinitionParticipants,
 } from "./nativeMultisigSetup";
 
 export const NATIVE_MULTISIG_ALREADY_EXISTS =
@@ -140,7 +140,8 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
   const [inviteReview, setInviteReview] = useState<NativeMultisigInvite>();
   const [isCheckingInvite, setIsCheckingInvite] = useState(false);
   const [participantSignerPkh, setParticipantSignerPkh] = useState<RawPkh>();
-  const [participantFragment, setParticipantFragment] = useState<NativeMultisigProofFragment>();
+  const [participantFragmentPkhOverride, setParticipantFragmentPkhOverride] =
+    useState<RawPkh>();
   const readyInput = useJsonPacketInput(parseNativeMultisigReady);
   const [readyError, setReadyError] = useState<string>();
   const [completed, setCompleted] = useState(false);
@@ -176,6 +177,34 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     : participantLocalAccounts[0]
       ? participantLocalAccounts[0].address.pkh
       : "";
+  const selectedParticipantHasFragment =
+    !!selectedParticipantLocalPkh &&
+    !!account?.proofFragments?.[selectedParticipantLocalPkh];
+  const participantFragmentPkhs = participantLocalAccounts
+    .map(candidate => candidate.address.pkh)
+    .filter(pkh => !!account?.proofFragments?.[pkh]);
+  const displayedParticipantFragmentPkh =
+    participantFragmentPkhOverride &&
+    account?.proofFragments?.[participantFragmentPkhOverride]
+      ? participantFragmentPkhOverride
+      : selectedParticipantHasFragment
+        ? selectedParticipantLocalPkh
+        : participantFragmentPkhs[0];
+  const displayedParticipantFragment =
+    account &&
+    displayedParticipantFragmentPkh &&
+    account.proofFragments?.[displayedParticipantFragmentPkh]
+      ? createNativeMultisigProofFragment(
+          account,
+          displayedParticipantFragmentPkh,
+          account.proofFragments[displayedParticipantFragmentPkh]
+        )
+      : undefined;
+  const setupNetworkError =
+    account?.setup?.networkName &&
+    account.setup.networkName.toLowerCase() !== network.name.toLowerCase()
+      ? `This setup is for ${account.setup.networkName}. Switch to that network first.`
+      : undefined;
   const shareAccount: OwnedBlsAccount | undefined =
     ownedTz4Accounts.find(account => account.address.pkh === shareAccountPkh) ??
     (ownedTz4Accounts.length > 0 ? ownedTz4Accounts[0] : undefined);
@@ -533,6 +562,7 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
       if (currentChainId !== parsed.chainId) {
         throw new CustomError("This invite is for a different network chain.");
       }
+      await verifyNativeMultisigDefinitionParticipants(parsed, network);
       const existing = multisigAccounts.find(
         (multisig): multisig is NativeMultisigAccount =>
           isNativeMultisigAccount(multisig) && multisig.address.pkh === parsed.address
@@ -621,6 +651,7 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
       if (currentChainId !== ready.chainId) {
         throw new CustomError("This ready package is for a different network chain.");
       }
+      await verifyNativeMultisigDefinitionParticipants(ready, network);
       if (
         ready.address !== account.address.pkh ||
         ready.publicKey !== account.publicKey ||
@@ -683,17 +714,22 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
       }
       const secretKey = await getSecretKey(signer, password);
       const signature = await proveBlsPossession(secretKey, account.publicKey);
-      const packet = createNativeMultisigProofFragment(
-        account,
-        signer.address.pkh,
-        signature
-      );
-      setParticipantFragment(packet);
+      createNativeMultisigProofFragment(account, signer.address.pkh, signature);
       dispatch(
-        multisigsActions.setNativeMultisigStage({
+        multisigsActions.setNativeMultisigProofFragment({
           pkh: account.address.pkh,
-          stage: "awaiting-ready",
+          participant: signer.address.pkh,
+          fragment: signature,
         })
+      );
+      setParticipantFragmentPkhOverride(signer.address.pkh);
+      const nextSigner = participantLocalAccounts.find(
+        candidate =>
+          candidate.address.pkh !== signer.address.pkh &&
+          !account.proofFragments?.[candidate.address.pkh]
+      );
+      setParticipantSignerPkh(
+        nextSigner ? nextSigner.address.pkh : signer.address.pkh
       );
       setPasswordAction(undefined);
     });
@@ -775,13 +811,24 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     goBackFromParticipantInvite,
     participantLocalAccounts,
     selectedParticipantLocalPkh,
+    selectedParticipantHasFragment,
     setParticipantSignerPkh,
-    participantFragment,
     startParticipantFragment,
-    participantFragmentJson: participantFragment
-      ? JSON.stringify(participantFragment, null, 2)
+    participantFragmentJson: displayedParticipantFragment
+      ? JSON.stringify(displayedParticipantFragment, null, 2)
       : undefined,
-    continueParticipantToComplete: () => setStep(3),
+    continueParticipantToComplete: () => {
+      if (account) {
+        dispatch(
+          multisigsActions.setNativeMultisigStage({
+            pkh: account.address.pkh,
+            stage: "awaiting-ready",
+          })
+        );
+      }
+      setStep(3);
+    },
+    setupNetworkError,
     participantDone,
     readyInput,
     readyDisplayError,

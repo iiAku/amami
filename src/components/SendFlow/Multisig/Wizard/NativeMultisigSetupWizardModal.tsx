@@ -2,6 +2,7 @@ import { type NativeMultisigAccount } from "@amami/core";
 import { Button, Dialog } from "@amami/components";
 
 import { KeyIcon } from "../../../../assets/icons";
+import { FormErrorMessage } from "../../../FormErrorMessage";
 import { FlowPageHeading } from "../../FormPageHeader";
 import { CoordinatorInviteStep } from "./CoordinatorInviteStep";
 import { CoordinatorParticipantsStep } from "./CoordinatorParticipantsStep";
@@ -48,12 +49,34 @@ export const NativeMultisigSetupWizardModal = ({
     steps,
     network,
     account,
+    setupNetworkError,
     isLoading,
     passwordAction,
     submitPassword,
   } = wizard;
   const allFragmentsReady =
     !!account && account.signers.every(signer => !!account.proofFragments?.[signer.pkh]);
+
+  if (setupNetworkError) {
+    return (
+      <Dialog.Positioner>
+        <Dialog.Content className="flex flex-col" data-testid="native-multisig-network-mismatch">
+          <Dialog.CloseTrigger aria-label="Close" />
+          <FlowPageHeading
+            icon={<KeyIcon className="block-6 inline-6" />}
+            subTitle="Switch to the network saved for this setup."
+            title="Native Multisig Setup"
+          />
+          <FormErrorMessage
+            className="mbs-4"
+            data-testid="native-multisig-network-error"
+          >
+            {setupNetworkError}
+          </FormErrorMessage>
+        </Dialog.Content>
+      </Dialog.Positioner>
+    );
+  }
 
   if (passwordAction) {
     return (
@@ -279,6 +302,7 @@ export const NativeMultisigSetupWizardModal = ({
               onContinue={wizard.continueParticipantToComplete}
               onGenerate={pkh => wizard.startParticipantFragment(pkh)}
               onSelectAccount={wizard.setParticipantSignerPkh}
+              selectedHasFragment={wizard.selectedParticipantHasFragment}
               selectedPkh={wizard.selectedParticipantLocalPkh}
             />
           )}

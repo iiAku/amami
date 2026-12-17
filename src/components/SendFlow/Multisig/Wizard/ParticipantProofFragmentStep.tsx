@@ -9,6 +9,7 @@ export const ParticipantProofFragmentStep = ({
   localAccounts,
   selectedPkh,
   onSelectAccount,
+  selectedHasFragment,
   fragmentJson,
   isLoading,
   onGenerate,
@@ -17,6 +18,7 @@ export const ParticipantProofFragmentStep = ({
   localAccounts: ImplicitAccount[];
   selectedPkh: string;
   onSelectAccount: (pkh: string) => void;
+  selectedHasFragment: boolean;
   fragmentJson?: string;
   isLoading: boolean;
   onGenerate: (pkh: string) => void;
@@ -38,7 +40,7 @@ export const ParticipantProofFragmentStep = ({
         coordinator.
       </p>
 
-      {localAccounts.length > 1 && !fragmentJson && (
+      {localAccounts.length > 1 && (
         <WizardAccountSelect
           accounts={localAccounts}
           label="Signing as participant"
@@ -48,7 +50,7 @@ export const ParticipantProofFragmentStep = ({
         />
       )}
 
-      {fragmentJson ? (
+      {fragmentJson && (
         <>
           <div className="mbs-4">
             <JsonPacketBox
@@ -62,24 +64,30 @@ export const ParticipantProofFragmentStep = ({
             The coordinator will paste this JSON to aggregate the reveal proof. Continue to
             enter the final JSON when you receive it, or complete it later from Pending.
           </p>
-          <Button
-            className="mbs-4 inline-full"
-            data-testid="participant-fragment-continue"
-            onClick={onContinue}
-            size="lg"
-            type="button"
-          >
-            Continue
-          </Button>
         </>
-      ) : (
+      )}
+
+      {fragmentJson && (
         <Button
-          className="mbs-5 inline-full"
+          className="mbs-4 inline-full"
+          data-testid="participant-fragment-continue"
+          onClick={onContinue}
+          size="lg"
+          type="button"
+        >
+          Continue
+        </Button>
+      )}
+
+      {!selectedHasFragment && (
+        <Button
+          className="mbs-2 inline-full"
           data-testid="generate-participant-fragment"
           disabled={!selectedPkh || isLoading}
           onClick={() => onGenerate(selectedPkh)}
           size="lg"
           type="button"
+          variant={fragmentJson ? "secondary" : "primary"}
         >
           Generate fragment
         </Button>
