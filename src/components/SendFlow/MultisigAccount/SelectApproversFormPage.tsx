@@ -259,9 +259,11 @@ export const SelectApproversFormPage = (
             <Dialog.Body className="
               flex-1 overflow-x-hidden overflow-y-auto pe-2 min-block-0
             ">
-              <div className="mbe-4 flex justify-end">
-                <Tz4LearnMoreLink />
-              </div>
+              {isNative && (
+                <div className="mbe-4 flex justify-end">
+                  <Tz4LearnMoreLink />
+                </div>
+              )}
               {signersArray.fields.map((field, index) => {
                 const fieldError = errors.signers?.[index]?.val?.message;
                 const duplicateError = duplicateSignerIndices.has(index)

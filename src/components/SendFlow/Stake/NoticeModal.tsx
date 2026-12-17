@@ -1,5 +1,6 @@
 import { Button, Checkbox, Dialog, useDynamicModalActions } from "@amami/components";
 import { type Account } from "@amami/core";
+import { useGetProtocolSettings } from "@amami/state";
 
 import { useForm, useWatch } from "react-hook-form";
 
@@ -9,6 +10,7 @@ import { FlowModalShell } from "../FlowModalShell";
 
 export const NoticeModal = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalActions();
+  const { unstakeFinalizationDelay } = useGetProtocolSettings();
   const { control, setValue } = useForm<{ consent: boolean }>({
     mode: "onTouched",
     defaultValues: { consent: false },
@@ -37,7 +39,8 @@ export const NoticeModal = ({ account }: { account: Account }) => {
       <div className="mbs-5 flex flex-col gap-3 text-sm/normal text-gray-400">
         <p>
           Staked balances are locked in your account until they are manually unstaked and
-          finalized. You need to wait 4 cycles to finalize after an unstake.
+          finalized. You need to wait {unstakeFinalizationDelay} cycles to finalize after an
+          unstake.
         </p>
         <p>
           Staked funds are at risk. You might lose a portion of your stake if the chosen baker is

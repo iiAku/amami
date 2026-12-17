@@ -1,6 +1,6 @@
 import { type ImplicitAccount } from "@amami/core";
 
-import { PublicInfoRow } from "./PublicInfoRow";
+import { PublicInfoRow } from "../../PublicInfoRow";
 
 export const ImplicitAccountInfo = ({ account }: { account: ImplicitAccount }) => {
   const derivationRows =

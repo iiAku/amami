@@ -63,8 +63,28 @@ beforeEach(() => {
 });
 
 describe("SelectApproversFormPage", () => {
-  it("links to the tz4 guide", () => {
+  it("does not link to the tz4 guide for contract multisigs", () => {
     render(fixture(), { store });
+
+    expect(
+      screen.queryByRole("link", { name: "Learn more about tz4 addresses" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("links to the tz4 guide for native multisigs", () => {
+    render(
+      <Dialog.Root open={true}>
+        <Portal>
+          <SelectApproversFormPage
+            form={{ name: MULTISIG_NAME } as any}
+            goBack={goBackSpy}
+            kind="native"
+            sender={SENDER}
+          />
+        </Portal>
+      </Dialog.Root>,
+      { store }
+    );
 
     const link = screen.getByRole("link", { name: "Learn more about tz4 addresses" });
     expect(link).toHaveAttribute("href", "https://amami.jtez.xyz/tz4");

@@ -1,5 +1,6 @@
 import { Button, Dialog, useDynamicModalActions } from "@amami/components";
 import { type Account } from "@amami/core";
+import { useGetProtocolSettings } from "@amami/state";
 import { type TzktAlias } from "@amami/tzkt";
 
 import { FormPage } from "./FormPage";
@@ -14,6 +15,7 @@ export const ChangeDelegateNoticeModal = ({
   delegate: TzktAlias;
 }) => {
   const { openWith } = useDynamicModalActions();
+  const { unstakeFinalizationDelay } = useGetProtocolSettings();
 
   return (
     <FlowModalShell
@@ -39,7 +41,7 @@ export const ChangeDelegateNoticeModal = ({
         </Dialog.Footer>
       }
       icon={<WarningIcon className="block-6 inline-6" />}
-      subTitle="Changing the baker will automatically unstake all the existing staked balance. This balance will be finalizable after 4 cycles."
+      subTitle={`Changing the baker will automatically unstake all the existing staked balance. This balance will be finalizable after ${unstakeFinalizationDelay} cycles.`}
       title="Important Notice"
     />
   );

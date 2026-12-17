@@ -7,7 +7,7 @@ import { multisigsActions, useAppDispatch, useSelectedNetwork } from "@amami/sta
 import { Button, Dialog, useDynamicModalActions } from "@amami/components";
 
 import { AddressField } from "../AddressField";
-import { DetailRow } from "../../DetailRow";
+import { PublicInfoRow } from "../../PublicInfoRow";
 import { FormLabel } from "../../FormLabel";
 import { MultisigApproversList } from "./MultisigApproversList";
 import { MultisigThreshold } from "./MultisigThreshold";
@@ -81,11 +81,12 @@ export const NativeMultisigReviewFormPage = ({
 
             <AddressField address={aggregated.address} label="Multisig Address (tz4)" />
 
-            <DetailRow
+            <PublicInfoRow
               className="mbs-4"
-              data-testid="multisig-public-key"
+              copyLabel="Copy public key"
               label="Public Key"
-              value={<span className="font-mono break-all">{aggregated.publicKey}</span>}
+              testId="multisig-public-key"
+              value={aggregated.publicKey}
             />
 
             <div className="mbs-6">

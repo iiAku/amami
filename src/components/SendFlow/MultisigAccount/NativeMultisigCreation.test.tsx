@@ -11,6 +11,7 @@ import {
   mockBlsProofB,
   mockBlsPublicKey,
   mockBlsPublicKeyB,
+  truncateMiddle,
 } from "@amami/tezos";
 import { Dialog, Portal } from "@amami/components";
 
@@ -210,11 +211,22 @@ describe("native multisig creation", () => {
 
   it("creates the native multisig account from the review page", async () => {
     const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
     render(reviewPage(), { store });
 
     expect(screen.getByText("Native Multisig")).toBeInTheDocument();
-    expect(screen.getByTestId("multisig-public-key")).toHaveTextContent(mockBlsPublicKey);
+    const publicKeyRow = screen.getByTestId("multisig-public-key");
+    expect(publicKeyRow).toHaveTextContent(truncateMiddle(mockBlsPublicKey, 36));
+    expect(publicKeyRow).not.toHaveTextContent(mockBlsPublicKey);
+    expect(screen.getByTitle(mockBlsPublicKey)).toBeInTheDocument();
     expect(screen.getByTestId("threshold")).toHaveTextContent("2 out of 2");
+
+    await act(() => user.click(screen.getByRole("button", { name: "Copy public key" })));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(mockBlsPublicKey));
 
     await act(() =>
       user.click(screen.getByRole("button", { name: "Create Native Multisig" }))

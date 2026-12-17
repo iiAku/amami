@@ -1,7 +1,7 @@
 import { truncateMiddle } from "@amami/tezos";
 
-import { CopyableText } from "../../CopyableText";
-import { DetailRow } from "../../DetailRow";
+import { CopyableText } from "./CopyableText";
+import { DetailRow } from "./DetailRow";
 
 const PUBLIC_INFO_VALUE_LENGTH = 36;
 

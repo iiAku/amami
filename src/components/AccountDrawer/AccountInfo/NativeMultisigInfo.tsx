@@ -1,7 +1,7 @@
 import { type NativeMultisigAccount } from "@amami/core";
 
 import { NativeMultisigParticipantInfo } from "./NativeMultisigParticipantInfo";
-import { PublicInfoRow } from "./PublicInfoRow";
+import { PublicInfoRow } from "../../PublicInfoRow";
 
 export const NativeMultisigInfo = ({ account }: { account: NativeMultisigAccount }) => (
   <>

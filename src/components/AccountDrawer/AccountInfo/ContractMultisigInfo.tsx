@@ -1,6 +1,6 @@
 import { type MultisigAccount } from "@amami/core";
 
-import { PublicInfoRow } from "./PublicInfoRow";
+import { PublicInfoRow } from "../../PublicInfoRow";
 
 export const ContractMultisigInfo = ({ account }: { account: MultisigAccount }) => (
   <>
