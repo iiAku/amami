@@ -28,6 +28,15 @@ describe("Tz4View", () => {
 
     expect(screen.getByText("Generate tz4 address")).toBeInTheDocument();
     expect(
+      screen.getByText(/Tezos defines two signing schemes for native multisig accounts/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Amami currently supports only/)
+    ).toHaveTextContent("N-of-N (signature aggregation)");
+    expect(
+      screen.getByText(/secret key during the backup step/)
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("octez-client gen keys <alias> --sig bls")
     ).toBeInTheDocument();
     expect(

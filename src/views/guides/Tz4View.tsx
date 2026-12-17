@@ -34,7 +34,7 @@ export const Tz4View = () => (
         A native multisig is a normal <code>tz4</code> implicit account controlled collectively by
         several participants. Unlike a multisig smart contract (<code>KT1</code>), it has no code
         or storage and behaves like any other user account, including for delegation and staking.
-        Native multisig accounts use two schemes:
+        Tezos defines two signing schemes for native multisig accounts:
       </p>
       <LegalList
         items={[
@@ -49,6 +49,10 @@ export const Tz4View = () => (
           </>,
         ]}
       />
+      <p>
+        Amami currently supports only <strong>N-of-N (signature aggregation)</strong>. M-of-N
+        setup and signing are not implemented in Amami.
+      </p>
       <p>
         Before its first operation, a <code>tz4</code> account must be revealed with a proof of
         possession. For a native multisig, the reveal proof is built from the participants&apos;
@@ -97,9 +101,10 @@ export const Tz4View = () => (
       <p>
         To create one, open <code>Add Account</code> (or the initial onboarding) and choose{" "}
         <code>Generate tz4 address</code>. Pick a name and your master password; Amami generates
-        the key locally and displays its <code>BLsk</code> secret key once. After you confirm you
-        have saved it, the address is added to your wallet. Because the key is shown only once and
-        is not part of your seed phrase, store it safely or keep an encrypted Amami backup.
+        the key locally and shows its <code>BLsk</code> secret key during the backup step, with
+        show/hide and copy controls. After you confirm you have saved it, the address is added to
+        your wallet and Amami will not show that key again. Because it is not part of your seed
+        phrase, store it safely or keep an encrypted Amami backup.
       </p>
       <p>
         To restore a generated tz4 address, import its <code>BLsk</code>/<code>BLesk</code> key
@@ -112,7 +117,7 @@ export const Tz4View = () => (
     <LegalSection title="What Amami supports today">
       <LegalList
         items={[
-          "Generate a fresh tz4 keypair locally with Generate tz4 address, and back up its BLsk key once at creation.",
+          "Generate a fresh tz4 keypair locally with Generate tz4 address, and back up its BLsk key during the creation flow.",
           "Import an existing tz4 secret key (BLsk or BLesk) through Import with Secret Key.",
           "Receive funds, reveal the account with its proof of possession, send tez, FA1.2/FA2 tokens and NFTs, delegate, stake, unstake and finalize unstakes.",
           "Create a native N-of-N multisig from existing tz4 accounts by aggregating their public keys through the Tezos node BLS endpoints.",
@@ -125,7 +130,7 @@ export const Tz4View = () => (
     <LegalSection title="Current limitations">
       <LegalList
         items={[
-          "tz4 accounts are standalone keys: no seed phrase restores them, and Amami shows a newly generated secret key only once at creation.",
+          "tz4 accounts are standalone keys: no seed phrase restores them, and Amami only shows a newly generated secret key during the initial backup step. After confirmation, the key can only be restored from your saved copy or an encrypted backup.",
           "Only N-of-N native multisig accounts are supported. M-of-N threshold multisig setup and signing are not available.",
           "Signing coordination for native multisig is manual: requests are copied as JSON and signature shares are pasted as JSON. There is no relay or shared inbox.",
           "tz4 accounts are supported as software keys only; Ledger does not support tz4.",
