@@ -7,14 +7,20 @@ import {
   aggregateBlsSignatures,
   encodeBlsSignedOperation,
   generateBlsSecretKey,
+  isValidBlsSignature,
   proveBlsPossession,
   signBlsMessage,
   verifyBlsOperationSignature,
+  verifyBlsPossessionProof,
 } from "./bls";
 import {
   mockBlsAddress,
   mockBlsProof,
+  mockBlsProofB,
+  mockBlsProofC,
   mockBlsPublicKey,
+  mockBlsPublicKeyB,
+  mockBlsPublicKeyC,
   mockBlsPublicKeyHash,
   mockBlsSecretKey,
 } from "./testUtils";
@@ -79,8 +85,56 @@ describe("bls", () => {
       ]);
     });
 
+    it("delegates aggregation for three participants", async () => {
+      const participants = [
+        { publicKey: mockBlsPublicKey, proof: mockBlsProof },
+        { publicKey: mockBlsPublicKeyB, proof: mockBlsProofB },
+        { publicKey: mockBlsPublicKeyC, proof: mockBlsProofC },
+      ];
+      rpc.aggregatePublicKeys.mockResolvedValue({
+        public_key: mockBlsPublicKey,
+        public_key_hash: mockBlsPublicKeyHash,
+      });
+
+      await expect(aggregateBlsPublicKeys(participants, MAINNET)).resolves.toEqual({
+        address: mockBlsAddress(),
+        publicKey: mockBlsPublicKey,
+      });
+      expect(rpc.aggregatePublicKeys).toHaveBeenCalledWith(
+        participants.map(({ publicKey, proof }) => ({ public_key: publicKey, proof }))
+      );
+    });
+
     it("throws when the node cannot aggregate the keys", async () => {
       rpc.aggregatePublicKeys.mockResolvedValue(null);
+
+      await expect(
+        aggregateBlsPublicKeys(
+          [{ publicKey: mockBlsPublicKey, proof: mockBlsProof }],
+          MAINNET
+        )
+      ).rejects.toThrow("Could not aggregate the BLS public keys");
+    });
+
+    it("rejects a public key that does not match the returned tz4 address", async () => {
+      rpc.aggregatePublicKeys.mockResolvedValue({
+        public_key: mockBlsPublicKeyB,
+        public_key_hash: mockBlsPublicKeyHash,
+      });
+
+      await expect(
+        aggregateBlsPublicKeys(
+          [{ publicKey: mockBlsPublicKey, proof: mockBlsProof }],
+          MAINNET
+        )
+      ).rejects.toThrow("Could not aggregate the BLS public keys");
+    });
+
+    it("rejects a malformed aggregated public key", async () => {
+      rpc.aggregatePublicKeys.mockResolvedValue({
+        public_key: "not-a-key",
+        public_key_hash: mockBlsPublicKeyHash,
+      });
 
       await expect(
         aggregateBlsPublicKeys(
@@ -104,9 +158,26 @@ describe("bls", () => {
       });
     });
 
-    it("throws when aggregation returns null", async () => {
-      rpc.aggregateProofs.mockResolvedValue(null);
+    it("aggregates three proofs of possession", async () => {
+      const proofs = [mockBlsProof, mockBlsProofB, mockBlsProofC];
+      rpc.aggregateProofs.mockResolvedValue(mockBlsProof);
 
+      await expect(
+        aggregateBlsProofs(mockBlsPublicKey, proofs, MAINNET)
+      ).resolves.toEqual(mockBlsProof);
+      expect(rpc.aggregateProofs).toHaveBeenCalledWith({
+        public_key: mockBlsPublicKey,
+        proofs,
+      });
+    });
+
+    it("throws when aggregation returns null or an invalid proof", async () => {
+      rpc.aggregateProofs.mockResolvedValueOnce(null);
+      await expect(
+        aggregateBlsProofs(mockBlsPublicKey, [mockBlsProof], MAINNET)
+      ).rejects.toThrow("Could not aggregate the BLS proofs of possession");
+
+      rpc.aggregateProofs.mockResolvedValueOnce("not-a-proof");
       await expect(
         aggregateBlsProofs(mockBlsPublicKey, [mockBlsProof], MAINNET)
       ).rejects.toThrow("Could not aggregate the BLS proofs of possession");
@@ -132,9 +203,13 @@ describe("bls", () => {
       });
     });
 
-    it("throws when aggregation returns null", async () => {
-      rpc.aggregateSignatures.mockResolvedValue(null);
+    it("throws when aggregation returns null or an invalid signature", async () => {
+      rpc.aggregateSignatures.mockResolvedValueOnce(null);
+      await expect(
+        aggregateBlsSignatures(mockBlsPublicKey, "03aabb", [mockBlsProof], MAINNET)
+      ).rejects.toThrow("Could not aggregate the BLS signatures");
 
+      rpc.aggregateSignatures.mockResolvedValueOnce("not-a-signature");
       await expect(
         aggregateBlsSignatures(mockBlsPublicKey, "03aabb", [mockBlsProof], MAINNET)
       ).rejects.toThrow("Could not aggregate the BLS signatures");
@@ -154,6 +229,29 @@ describe("bls", () => {
     const proof = await proveBlsPossession(mockBlsSecretKey);
 
     expect(proof).toEqual(mockBlsProof);
+  });
+
+  describe("BLS validation helpers", () => {
+    it("only accepts BLsig signatures", () => {
+      expect(isValidBlsSignature(mockBlsProof)).toBe(true);
+      expect(isValidBlsSignature("invalid")).toBe(false);
+      expect(
+        isValidBlsSignature(
+          "edsigtqC1pJWaJ7rGm75PZAWyX75hH2BiKCb1EM3MotDSjEqHEA2tVZ1FPd8k4SwRMR74ytDVcCXrZqKJ9LtsDoduCJLMAeBq88"
+        )
+      ).toBe(false);
+    });
+
+    it("verifies own and override-key proofs of possession", async () => {
+      expect(verifyBlsPossessionProof(mockBlsPublicKey, mockBlsProof)).toBe(true);
+      expect(verifyBlsPossessionProof(mockBlsPublicKey, "invalid")).toBe(false);
+
+      const overrideProof = await proveBlsPossession(mockBlsSecretKey, mockBlsPublicKeyB);
+      expect(
+        verifyBlsPossessionProof(mockBlsPublicKey, overrideProof, mockBlsPublicKeyB)
+      ).toBe(true);
+      expect(verifyBlsPossessionProof(mockBlsPublicKey, overrideProof)).toBe(false);
+    });
   });
 
   describe("generateBlsSecretKey", () => {

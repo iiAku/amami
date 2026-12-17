@@ -5,6 +5,7 @@ import {
   b58DecodeAndCheckPrefix,
   b58Encode,
   buf2hex,
+  getPkhfromPk,
   verifySignature,
 } from "@taquito/utils";
 import { CustomError } from "@amami/utils";
@@ -19,6 +20,53 @@ export type BlsParticipantData = {
 
 const getRpc = (network: Network) => new TezosToolkit(network.rpcUrl).rpc;
 
+const isValidBlsPublicKey = (publicKey: string): boolean => {
+  try {
+    b58DecodeAndCheckPrefix(publicKey, [PrefixV2.BLS12_381PublicKey]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const isValidBlsSignature = (signature: string): boolean => {
+  try {
+    b58DecodeAndCheckPrefix(signature, [PrefixV2.BLS12_381Signature]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Verifies a BLS proof of possession with Taquito. When `overridePublicKey` is
+ * provided, the proof is checked as signed over that aggregate key instead of
+ * the participant's own public key.
+ */
+export const verifyBlsPossessionProof = (
+  publicKey: string,
+  proof: string,
+  overridePublicKey?: string
+): boolean => {
+  if (!isValidBlsPublicKey(publicKey) || !isValidBlsSignature(proof)) {
+    return false;
+  }
+
+  const messagePublicKey = overridePublicKey ?? publicKey;
+  if (!isValidBlsPublicKey(messagePublicKey)) {
+    return false;
+  }
+
+  try {
+    const [messageBytes] = b58DecodeAndCheckPrefix(messagePublicKey, [
+      PrefixV2.BLS12_381PublicKey,
+    ]);
+    return verifySignature(messageBytes, publicKey, proof, undefined, true);
+  } catch {
+    return false;
+  }
+};
+
 export const aggregateBlsPublicKeys = async (
   participants: BlsParticipantData[],
   network: Network
@@ -27,7 +75,22 @@ export const aggregateBlsPublicKeys = async (
     participants.map(({ publicKey, proof }) => ({ public_key: publicKey, proof }))
   );
 
-  if (!response || !isValidTz4Pkh(response.public_key_hash)) {
+  if (
+    !response ||
+    typeof response.public_key !== "string" ||
+    !isValidBlsPublicKey(response.public_key) ||
+    !isValidTz4Pkh(response.public_key_hash)
+  ) {
+    throw new CustomError("Could not aggregate the BLS public keys");
+  }
+
+  let publicKeyHash: string;
+  try {
+    publicKeyHash = getPkhfromPk(response.public_key);
+  } catch {
+    throw new CustomError("Could not aggregate the BLS public keys");
+  }
+  if (publicKeyHash !== response.public_key_hash) {
     throw new CustomError("Could not aggregate the BLS public keys");
   }
 
@@ -49,7 +112,7 @@ export const aggregateBlsProofs = async (
 
   const proof = await rpc.aggregateProofs({ public_key: publicKey, proofs });
 
-  if (!proof) {
+  if (!proof || !isValidBlsSignature(proof)) {
     throw new CustomError("Could not aggregate the BLS proofs of possession");
   }
 
@@ -68,7 +131,7 @@ export const aggregateBlsSignatures = async (
     signature_shares: signatureShares,
   });
 
-  if (!signature) {
+  if (!signature || !isValidBlsSignature(signature)) {
     throw new CustomError("Could not aggregate the BLS signatures");
   }
 
@@ -131,4 +194,14 @@ export const verifyBlsOperationSignature = (
   watermarkedBytes: string,
   publicKey: string,
   signature: string
-): boolean => verifySignature(watermarkedBytes, publicKey, signature);
+): boolean => {
+  if (!isValidBlsPublicKey(publicKey) || !isValidBlsSignature(signature)) {
+    return false;
+  }
+
+  try {
+    return verifySignature(watermarkedBytes, publicKey, signature);
+  } catch {
+    return false;
+  }
+};

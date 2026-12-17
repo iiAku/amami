@@ -94,12 +94,6 @@ export const getPublicKeyPairFromSk = async (sk: string): Promise<PublicKeyPair>
   return { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
 };
 
-export const getBlsProofFromSk = async (sk: string): Promise<string> => {
-  const signer = new InMemorySigner(sk);
-
-  return (await signer.provePossession()).prefixSig;
-};
-
 export const derivePublicKeyPair = async (
   mnemonic: string,
   derivationPath: string,

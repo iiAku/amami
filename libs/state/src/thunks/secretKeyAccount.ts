@@ -2,9 +2,9 @@ import { type SecretKeyAccount, type SecretKeyCurve } from "@amami/core";
 import { type EncryptedData, encrypt } from "@amami/crypto";
 import {
   generateBlsSecretKey,
-  getBlsProofFromSk,
   getPublicKeyPairFromSk,
   parseImplicitPkh,
+  proveBlsPossession,
 } from "@amami/tezos";
 import { CustomError } from "@amami/utils";
 import { PrefixV2 } from "@taquito/utils";
@@ -56,7 +56,7 @@ export const makeSecretKeyAccount = async ({
 }) => {
   const { pk, pkh } = await getPublicKeyPairFromSk(secretKey);
   const curve = getCurve(secretKey);
-  const proof = curve === "bls" ? await getBlsProofFromSk(secretKey) : undefined;
+  const proof = curve === "bls" ? await proveBlsPossession(secretKey) : undefined;
   const encryptedSecretKey = await encrypt(secretKey, password);
   const account = {
     type: "secret_key" as const,

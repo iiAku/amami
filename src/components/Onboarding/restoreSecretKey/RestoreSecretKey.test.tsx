@@ -1,5 +1,9 @@
 import { mockToast } from "@amami/state";
-import { mockBlsSecretKey } from "@amami/tezos";
+import {
+  mockBlsEncryptedSecretKey,
+  mockBlsEncryptedSecretKeyPassword,
+  mockBlsSecretKey,
+} from "@amami/tezos";
 
 import { RestoreSecretKey } from "./RestoreSecretKey";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
@@ -57,7 +61,7 @@ describe("<RestoreSecretKey />", () => {
       expect(screen.queryByTestId("password")).not.toBeInTheDocument();
 
       fireEvent.change(screen.getByTestId("secret-key"), {
-        target: { value: "BLesk123" },
+        target: { value: mockBlsEncryptedSecretKey },
       });
       expect(screen.getByTestId("tz4-import-notice")).toBeInTheDocument();
       expect(screen.getByTestId("password")).toBeInTheDocument();
@@ -132,6 +136,34 @@ describe("<RestoreSecretKey />", () => {
       type: "nameAccount",
       account: { type: "secret_key", secretKey: blsSecretKey },
     });
+  });
+
+  it("decrypts an encrypted BLesk key and goes to the name account step", async () => {
+    const user = userEvent.setup();
+    const goToStepMock = vi.fn();
+    render(<RestoreSecretKey goToStep={goToStepMock} />);
+
+    await act(() =>
+      user.type(screen.getByTestId("secret-key"), mockBlsEncryptedSecretKey)
+    );
+    expect(screen.getByTestId("tz4-import-notice")).toBeInTheDocument();
+    await act(() =>
+      user.type(
+        screen.getByTestId("password"),
+        mockBlsEncryptedSecretKeyPassword
+      )
+    );
+    await act(() => user.tab());
+    await waitFor(() => expect(screen.getByTestId("restore-continue-button")).toBeEnabled());
+
+    await act(() => user.click(screen.getByTestId("restore-continue-button")));
+
+    await waitFor(() =>
+      expect(goToStepMock).toHaveBeenCalledWith({
+        type: "nameAccount",
+        account: { type: "secret_key", secretKey: mockBlsSecretKey },
+      })
+    );
   });
 
   it("shows an error when the password is invalid", async () => {

@@ -46,12 +46,19 @@ export const mockPk = (index: number) =>
 // Test-only BLS12-381 keypair. Never use it with real funds.
 export const mockBlsSecretKey =
   "BLsk2WEbCiuEMjfLtLHJRnd15qxBtKxDFFviMRHFYihisp4EC7Wf63";
+// `mockBlsSecretKey` encrypted with Octez/Taquito's BLesk format.
+export const mockBlsEncryptedSecretKey =
+  "BLesk1E4obwx5pFsAUFY5qnm9HX3ht8e2wQNoUYRBEbreJbTkRLKnrhJr3cqNLg63jmg3BmqF1p8EBfwqjinYLr5";
+export const mockBlsEncryptedSecretKeyPassword = "test-bls-password";
 export const mockBlsPublicKey =
   "BLpk1oAXWjMgcaMvdmkD5ZSAPQ7F8Qw9VKpZFr1csE3peu3ejfgKAj8ddkFHc2c4YgVja1TTm6dZ";
 export const mockBlsPublicKeyHash = "tz4YAJEMMDGbh7S4NHFzDwGoWdfDuQWweWPc";
 export const mockBlsProof =
   "BLsigAsGidVefXZLsprDeoBReuEnm9EUboZmDoV4oSQenqHHFtUAq6wd6UnJhmbehxQE35rsj3GK93hWdPmui4brnbcwaXzqH8jJNf5QkUfY2CVhYcgVoBzMX1ZrX64dXF1zxG3x6JZyAW";
-export const mockBlsAddress = (): ImplicitAddress => ({ type: "implicit", pkh: mockBlsPublicKeyHash });
+export const mockBlsAddress = (): ImplicitAddress => ({
+  type: "implicit",
+  pkh: mockBlsPublicKeyHash,
+});
 
 // Second test-only BLS12-381 keypair for multi-participant tests.
 export const mockBlsSecretKeyB =
@@ -64,4 +71,17 @@ export const mockBlsProofB =
 export const mockBlsAddressB = (): ImplicitAddress => ({
   type: "implicit",
   pkh: mockBlsPublicKeyHashB,
+});
+
+// Third test-only BLS12-381 keypair for multi-participant tests.
+export const mockBlsSecretKeyC =
+  "BLsk1XEUERubXRJiWfwe6EHQPGMhzdKNTvCetskZpLdXpPCNELZNwf";
+export const mockBlsPublicKeyC =
+  "BLpk1o2VQpChoXrUpG9kY1GBZ2mVdpcysVwZqq53qaBKi4BWarw3F8tcHyHTVguPPVgWf5tPTn94";
+export const mockBlsPublicKeyHashC = "tz4RdKS87Zo5eT4G4zvBXv7jst253x3ey14C";
+export const mockBlsProofC =
+  "BLsigBkgLwLzdMpfQTFFKuauXiQeQ7oRtmwYHnhwEoiQpkdCALRmeDiXyZJKaqBNXiYXXicvZp6KmNxZg5WdWtdckMt9NPJ64tXE47aVRfjzzDRFyGQEWihWXxJQGzMiaPvLitaYiddM6N";
+export const mockBlsAddressC = (): ImplicitAddress => ({
+  type: "implicit",
+  pkh: mockBlsPublicKeyHashC,
 });

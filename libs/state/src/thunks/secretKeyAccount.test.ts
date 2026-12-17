@@ -1,7 +1,10 @@
 import { mockMnemonicAccount } from "@amami/core";
 import { type EncryptedData, decrypt } from "@amami/crypto";
 import {
+  decryptSecretKey,
   mockBlsAddress,
+  mockBlsEncryptedSecretKey,
+  mockBlsEncryptedSecretKeyPassword,
   mockBlsProof,
   mockBlsPublicKey,
   mockBlsSecretKey,
@@ -124,6 +127,26 @@ describe("secretKeyAccount", () => {
 
       const encrypted = store.getState().accounts.secretKeys[mockBlsAddress().pkh] as EncryptedData;
       expect(await decrypt(encrypted, password)).toEqual(mockBlsSecretKey);
+    });
+
+    it("imports a real BLesk key after decrypting it", async () => {
+      const secretKey = await decryptSecretKey(
+        mockBlsEncryptedSecretKey,
+        mockBlsEncryptedSecretKeyPassword
+      );
+
+      await store.dispatch(restoreFromSecretKey({ secretKey, label, password }));
+
+      expect(store.getState().accounts.items).toEqual([
+        {
+          type: "secret_key",
+          address: mockBlsAddress(),
+          label,
+          curve: "bls",
+          pk: mockBlsPublicKey,
+          proof: mockBlsProof,
+        },
+      ]);
     });
   });
 

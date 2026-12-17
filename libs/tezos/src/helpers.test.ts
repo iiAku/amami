@@ -14,7 +14,6 @@ import {
   derivePublicKeyPair,
   deriveSecretKey,
   generateHash,
-  getBlsProofFromSk,
   getIPFSurl,
   getPublicKeyPairFromSk,
   isValidMichelson,
@@ -24,6 +23,8 @@ import { type FakeSigner } from "./fakeSigner";
 import { MAINNET } from "./Network";
 import {
   mockBlsAddress,
+  mockBlsEncryptedSecretKey,
+  mockBlsEncryptedSecretKeyPassword,
   mockBlsProof,
   mockBlsPublicKey,
   mockBlsPublicKeyHash,
@@ -65,7 +66,6 @@ describe("helpers", () => {
       pk: mockBlsPublicKey,
       pkh: mockBlsPublicKeyHash,
     });
-    expect(await getBlsProofFromSk(mockBlsSecretKey)).toEqual(mockBlsProof);
   });
 
   describe("isAccountRevealed", () => {
@@ -257,6 +257,27 @@ describe("helpers", () => {
       await expect(decryptSecretKey(ENCRYPTED_SECRET_KEY, "wrong password")).rejects.toThrow(
         "Key-password pair is invalid"
       );
+    });
+
+    it("decrypts an encrypted BLS secret key", async () => {
+      await expect(
+        decryptSecretKey(
+          mockBlsEncryptedSecretKey,
+          mockBlsEncryptedSecretKeyPassword
+        )
+      ).resolves.toEqual(mockBlsSecretKey);
+    });
+
+    it("returns an unencrypted BLS secret key unchanged", async () => {
+      await expect(decryptSecretKey(mockBlsSecretKey, "")).resolves.toEqual(
+        mockBlsSecretKey
+      );
+    });
+
+    it("rejects an encrypted BLS secret key with the wrong password", async () => {
+      await expect(
+        decryptSecretKey(mockBlsEncryptedSecretKey, "wrong password")
+      ).rejects.toThrow("Key-password pair is invalid");
     });
 
     it("throws when the key is invalid", async () => {
