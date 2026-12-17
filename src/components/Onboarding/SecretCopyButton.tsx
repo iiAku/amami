@@ -2,6 +2,7 @@ import { Button, Popover, useDisclosure } from "@amami/components";
 import { useEffect, useRef } from "react";
 
 import { FileCopyIcon } from "../../assets/icons";
+import { CopiedNotice } from "../CopiedNotice";
 import { getElectronAPI } from "../../utils/electron-api";
 
 const COPY_TIMEOUT = 30_000;
@@ -69,12 +70,7 @@ export const SecretCopyButton = ({ value }: { value: string }) => {
         </Button>
       </Popover.Trigger>
       <Popover.Positioner>
-        <Popover.Content className="bg-white">
-          <Popover.Arrow className="bg-white" />
-          <Popover.Body className="p-[8px_12px]">
-            <p className="text-sm font-medium text-black">Copied!</p>
-          </Popover.Body>
-        </Popover.Content>
+        <CopiedNotice />
       </Popover.Positioner>
     </Popover.Root>
   );

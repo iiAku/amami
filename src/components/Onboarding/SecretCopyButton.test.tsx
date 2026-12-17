@@ -26,6 +26,8 @@ describe("<SecretCopyButton />", () => {
     fireEvent.click(copyButton);
     expect(clipboardWriteText).toHaveBeenCalledWith("secret");
     expect(clipboardWriteText).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Copied", { exact: true })).toBeVisible();
+    expect(screen.queryByText("Copied!")).not.toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(20_000);
