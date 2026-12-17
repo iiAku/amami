@@ -102,6 +102,27 @@ export const NativeMultisigSetupWizardModal = ({
 
   const [title, subtitle] = TITLES[role][step] ?? ["Native Multisig", undefined];
   const roleLabel = role === "coordinator" ? "Coordinator" : "Participant";
+  const onBack = (() => {
+    if (role === "coordinator") {
+      if (step === 0) {
+        return wizard.backToRoleChooser;
+      }
+      if (step === 1) {
+        return wizard.goBackToCoordinatorParticipants;
+      }
+      if (step === 3) {
+        return () => void wizard.goBackToCoordinatorInvite();
+      }
+      return undefined;
+    }
+    if (step === 0) {
+      return wizard.backToRoleChooser;
+    }
+    if (step === 1) {
+      return wizard.goBackFromParticipantInvite;
+    }
+    return undefined;
+  })();
 
   const coordinatorFooter = (() => {
     if (role !== "coordinator") {
@@ -124,28 +145,16 @@ export const NativeMultisigSetupWizardModal = ({
         );
       case 1:
         return (
-          <div className="flex gap-2 inline-full">
-            <Button
-              className="flex-1"
-              data-testid="back-to-participants-button"
-              onClick={() => wizard.chooseRole("coordinator")}
-              size="lg"
-              type="button"
-              variant="tertiary"
-            >
-              Back
-            </Button>
-            <Button
-              className="flex-1"
-              data-testid="create-native-multisig-button"
-              disabled={!!wizard.nameError || isLoading}
-              onClick={wizard.createCoordinatorMultisig}
-              size="lg"
-              type="button"
-            >
-              Create multisig
-            </Button>
-          </div>
+          <Button
+            className="inline-full"
+            data-testid="create-native-multisig-button"
+            disabled={!!wizard.nameError || isLoading}
+            onClick={wizard.createCoordinatorMultisig}
+            size="lg"
+            type="button"
+          >
+            Create multisig
+          </Button>
         );
       case 2:
         return (
@@ -183,6 +192,7 @@ export const NativeMultisigSetupWizardModal = ({
       currentStep={step}
       footer={coordinatorFooter}
       network={network}
+      onBack={onBack}
       roleLabel={roleLabel}
       steps={steps}
       subtitle={subtitle}
@@ -255,7 +265,6 @@ export const NativeMultisigSetupWizardModal = ({
               isChecking={wizard.isCheckingInvite}
               network={network}
               onAdd={wizard.addInvitedMultisig}
-              onBackToPaste={wizard.cancelInviteReview}
               onChange={wizard.changeInviteInput}
               onContinue={() => void wizard.continueParticipantInvite()}
               parsed={wizard.inviteInput.parsed}

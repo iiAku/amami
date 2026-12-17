@@ -11,12 +11,10 @@ import { NativeMultisigParticipantCard } from "./NativeMultisigParticipantCard";
 const InviteReview = ({
   invite,
   network,
-  onBack,
   onAdd,
 }: {
   invite: NativeMultisigInvite;
   network: Network;
-  onBack: () => void;
   onAdd: () => void;
 }) => (
   <>
@@ -51,20 +49,15 @@ const InviteReview = ({
         />
       ))}
     </div>
-    <div className="flex gap-2 inline-full">
-      <Button className="flex-1" onClick={onBack} size="lg" type="button" variant="tertiary">
-        Back
-      </Button>
-      <Button
-        className="flex-1"
-        data-testid="add-invited-multisig"
-        onClick={onAdd}
-        size="lg"
-        type="button"
-      >
-        Add multisig to my Amami
-      </Button>
-    </div>
+    <Button
+      className="inline-full"
+      data-testid="add-invited-multisig"
+      onClick={onAdd}
+      size="lg"
+      type="button"
+    >
+      Add multisig to my Amami
+    </Button>
   </>
 );
 
@@ -77,7 +70,6 @@ export const ParticipantInviteStep = ({
   network,
   onChange,
   onContinue,
-  onBackToPaste,
   onAdd,
 }: {
   raw: string;
@@ -88,7 +80,6 @@ export const ParticipantInviteStep = ({
   network: Network;
   onChange: (value: string) => void;
   onContinue: () => void;
-  onBackToPaste: () => void;
   onAdd: () => void;
 }) =>
   inviteReview ? (
@@ -96,7 +87,6 @@ export const ParticipantInviteStep = ({
       invite={inviteReview}
       network={network}
       onAdd={onAdd}
-      onBack={onBackToPaste}
     />
   ) : (
     <>

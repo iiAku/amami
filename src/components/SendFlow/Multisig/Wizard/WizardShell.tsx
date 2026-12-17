@@ -5,6 +5,7 @@ import { type ReactNode } from "react";
 
 import { KeyIcon } from "../../../../assets/icons";
 import { FlowPageHeading } from "../../FormPageHeader";
+import { ModalBackButton } from "../../../ModalBackButton";
 
 export const WizardShell = ({
   title,
@@ -15,6 +16,7 @@ export const WizardShell = ({
   currentStep,
   children,
   footer,
+  onBack,
   testId,
 }: {
   title: string;
@@ -25,6 +27,7 @@ export const WizardShell = ({
   currentStep: number;
   children: ReactNode;
   footer?: ReactNode;
+  onBack?: () => void;
   testId: string;
 }) => (
   <Dialog.Positioner>
@@ -71,6 +74,7 @@ export const WizardShell = ({
         </Dialog.Body>
         {footer && <Dialog.Footer className="shrink-0">{footer}</Dialog.Footer>}
         <Dialog.CloseTrigger aria-label="Close" />
+        {onBack && <ModalBackButton onClick={onBack} />}
       </form>
     </Dialog.Content>
   </Dialog.Positioner>

@@ -228,6 +228,7 @@ describe("<NativeMultisigRequestWizardModal /> coordinator", () => {
     expect(await screen.findByTestId("native-multisig-request-wizard")).toBeInTheDocument();
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Coordinator");
     expect(screen.getByTestId("wizard-step-0")).toHaveTextContent("✓");
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
     expect(screen.getByTestId("wizard-top-section")).toHaveTextContent(
       "Send this JSON to every participant. Each participant returns a signature share JSON."
     );
@@ -256,6 +257,7 @@ describe("<NativeMultisigRequestWizardModal /> coordinator", () => {
     expect(
       await screen.findByTestId("native-request-signature-count")
     ).toHaveTextContent("0 of 3 signatures");
+    expect(screen.getByTestId("back-button")).toBeInTheDocument();
     expect(
       (await screen.findByTestId(`select-local-signer-${mockBlsAddress().pkh}`)) as HTMLInputElement
     ).toBeChecked();
@@ -281,6 +283,25 @@ describe("<NativeMultisigRequestWizardModal /> coordinator", () => {
       screen.getByTestId("native-request-signature-count")
     ).toHaveTextContent("2 of 3 signatures");
     expect(screen.getByTestId("submit-native-request-button")).toBeDisabled();
+
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(await screen.findByTestId("native-request-json-value")).toBeInTheDocument();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
+    expect(
+      store.getState().multisigs.pendingProposals[coordinatorAccount.address.pkh]?.[0]
+    ).toEqual(
+      expect.objectContaining({
+        wizardStage: "share-request",
+        signatureShares: expect.arrayContaining([
+          expect.objectContaining({ participant: mockBlsAddress().pkh }),
+          expect.objectContaining({ participant: mockBlsAddressB().pkh }),
+        ]),
+      })
+    );
+    await act(() => user.click(screen.getByTestId("continue-to-signatures-button")));
+    expect(
+      await screen.findByTestId("native-request-signature-count")
+    ).toHaveTextContent("2 of 3 signatures");
 
     const wrongRequestShare = createNativeMultisigSignatureShare(
       "request-2",
@@ -412,6 +433,7 @@ describe("<NativeMultisigRequestWizardModal /> participant", () => {
 
     renderParticipant(mockBlsAddressB().pkh);
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Participant");
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
 
     pasteJson("native-signing-request-input", {
       ...noReadyRequest,
@@ -463,6 +485,21 @@ describe("<NativeMultisigRequestWizardModal /> participant", () => {
       })
     );
 
+    expect(screen.getByTestId("back-button")).toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(screen.getByTestId("native-signing-request-input")).toHaveValue(
+      JSON.stringify(validRequest)
+    );
+    expect(screen.queryByTestId("signing-request-review")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("continue-signing-request-button")));
+    expect(await screen.findByTestId("signing-request-review")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("signing-participant-select")).getByTestId(
+        `selected-address-tile-${mockBlsAddressB().pkh}`
+      )
+    ).toBeInTheDocument();
+
     await act(() => user.click(screen.getByTestId("sign-native-request-button")));
     await submitPassword(user);
     const shareValue = await screen.findByTestId("native-signature-share-json-value");
@@ -476,7 +513,9 @@ describe("<NativeMultisigRequestWizardModal /> participant", () => {
 
     const signAnother = screen.getByTestId("sign-as-another-participant");
     expect(signAnother).toBeInTheDocument();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
     await act(() => user.click(signAnother));
+    expect(screen.getByTestId("back-button")).toBeInTheDocument();
     expect(
       within(await screen.findByTestId("signing-participant-select")).getByTestId(
         `selected-address-tile-${mockBlsAddress().pkh}`

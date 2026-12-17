@@ -17,7 +17,6 @@ export const ParticipantRequestReviewStep = ({
   onSelectAccount,
   isExpired,
   isLoading,
-  onBack,
   onSign,
 }: {
   request: NativeMultisigDecodedSigningRequest;
@@ -27,7 +26,6 @@ export const ParticipantRequestReviewStep = ({
   onSelectAccount: (pkh: string) => void;
   isExpired: boolean;
   isLoading: boolean;
-  onBack: () => void;
   onSign: () => void;
 }) => {
   const selectedAccount =
@@ -67,29 +65,17 @@ export const ParticipantRequestReviewStep = ({
         </p>
       )}
 
-      <div className="mbs-5 flex gap-2 inline-full">
-        <Button
-          className="flex-1"
-          data-testid="back-to-request-paste"
-          onClick={onBack}
-          size="lg"
-          type="button"
-          variant="tertiary"
-        >
-          Back
-        </Button>
-        <Button
-          className="flex-1"
-          data-testid="sign-native-request-button"
-          disabled={isExpired || !selectedPkh || isLoading}
-          loading={isLoading}
-          onClick={onSign}
-          size="lg"
-          type="button"
-        >
-          Sign request
-        </Button>
-      </div>
+      <Button
+        className="mbs-5 inline-full"
+        data-testid="sign-native-request-button"
+        disabled={isExpired || !selectedPkh || isLoading}
+        loading={isLoading}
+        onClick={onSign}
+        size="lg"
+        type="button"
+      >
+        Sign request
+      </Button>
     </>
   );
 };

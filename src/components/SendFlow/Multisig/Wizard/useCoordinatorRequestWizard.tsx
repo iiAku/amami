@@ -131,6 +131,14 @@ export const useCoordinatorRequestWizard = ({
     setStep(2);
   };
 
+  const backToShareStep = () => {
+    if (!proposal) {
+      return;
+    }
+    setStage("share-request");
+    setStep(1);
+  };
+
   const selectLocalForSigning = (pkh: RawPkh) => {
     if (!localSignerPkhs.includes(pkh)) {
       return;
@@ -321,6 +329,7 @@ export const useCoordinatorRequestWizard = ({
     signLocalFromShareStep: selectLocalForSigning,
     toggleLocalSigner,
     goToCollectStep,
+    backToShareStep,
     signSelectedLocals,
     submitPassword,
     regenerateRequest,

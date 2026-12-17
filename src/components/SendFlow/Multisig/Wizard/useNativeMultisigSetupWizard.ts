@@ -206,6 +206,13 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     setStep(0);
   };
 
+  const backToRoleChooser = () => {
+    setRole(undefined);
+    setStep(0);
+  };
+
+  const goBackToCoordinatorParticipants = () => setStep(0);
+
   const toggleOwnedParticipant = (pkh: RawPkh) => {
     if (externalParticipants.some(participant => participant.pkh === pkh)) {
       setParticipantInputError("This participant is already in the participant list.");
@@ -329,6 +336,31 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
       return undefined;
     }
   })();
+
+  const goBackToCoordinatorInvite = () =>
+    handleAsyncAction(async () => {
+      if (!account) {
+        return;
+      }
+      const chainId =
+        setup?.chainId ||
+        coordinatorChainId ||
+        (await getNetworkChainId(network).catch(() => {
+          throw new CustomError("Could not determine the network chain ID");
+        }));
+      dispatch(
+        multisigsActions.setNativeMultisigSetup({
+          pkh: account.address.pkh,
+          setup: {
+            role: "coordinator",
+            stage: "share-invite",
+            networkName: setup?.networkName || network.name,
+            chainId,
+          },
+        })
+      );
+      setStep(2);
+    });
 
   const markInviteShared = () => {
     if (!account) {
@@ -471,6 +503,15 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     setInviteError(undefined);
     setInviteReview(undefined);
     inviteInput.handleChange(value);
+  };
+
+  const goBackFromParticipantInvite = () => {
+    if (inviteReview) {
+      setInviteReview(undefined);
+      setInviteError(undefined);
+      return;
+    }
+    setStep(0);
   };
 
   const continueParticipantInvite = async () => {
@@ -728,7 +769,10 @@ export const useNativeMultisigSetupWizard = (initialAccount?: NativeMultisigAcco
     changeInviteInput,
     continueParticipantInvite,
     addInvitedMultisig,
-    cancelInviteReview: () => setInviteReview(undefined),
+    backToRoleChooser,
+    goBackToCoordinatorParticipants,
+    goBackToCoordinatorInvite,
+    goBackFromParticipantInvite,
     participantLocalAccounts,
     selectedParticipantLocalPkh,
     setParticipantSignerPkh,

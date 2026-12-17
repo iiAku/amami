@@ -142,6 +142,9 @@ describe("<NativeMultisigSetupWizardModal />", () => {
 
     expect(screen.getByTestId("native-multisig-role-chooser")).toBeInTheDocument();
     await act(() => user.click(screen.getByTestId("setup-role-coordinator")));
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(screen.getByTestId("native-multisig-role-chooser")).toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("setup-role-coordinator")));
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Coordinator");
     expect(screen.getByText("All participants must sign every operation.")).toBeInTheDocument();
     expect(screen.getByTestId("min-participants-error")).toBeInTheDocument();
@@ -192,6 +195,15 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     fireEvent.change(screen.getByTestId("native-multisig-name"), {
       target: { value: "Team Multisig" },
     });
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(
+      screen.getByTestId(`native-participant-card-${mockBlsAddressC().pkh}`)
+    ).toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("review-multisig-button")));
+    expect(await screen.findByTestId("native-multisig-review-threshold")).toHaveTextContent(
+      "2 out of 2"
+    );
+    expect(screen.getByTestId("native-multisig-name")).toHaveValue("Team Multisig");
     await act(() => user.click(screen.getByTestId("create-native-multisig-button")));
 
     await waitFor(() => expect(store.getState().multisigs.items).toHaveLength(1));
@@ -213,6 +225,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
       mockBlsAddress().pkh,
       mockBlsAddressC().pkh,
     ]);
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
 
     const inviteValue = await screen.findByTestId("native-invite-json-value");
     expect((inviteValue as HTMLTextAreaElement).value).toContain(
@@ -264,6 +277,16 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     ).toHaveTextContent("Received");
     expect(getAccount().proofFragments?.[mockBlsAddressC().pkh]).toBe(fragmentC);
 
+    await act(() => user.click(screen.getByTestId("back-button")));
+    await waitFor(() => expect(getAccount().setup?.stage).toBe("share-invite"));
+    expect(await screen.findByTestId("native-invite-json-value")).toBeInTheDocument();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("invite-done-button")));
+    expect(getAccount().setup?.stage).toBe("collect-proof-fragments");
+    expect(
+      screen.getByTestId(`proof-fragment-row-${mockBlsAddressC().pkh}`)
+    ).toHaveTextContent("Received");
+
     await act(() =>
       user.click(screen.getByTestId(`generate-proof-fragment-${mockBlsAddress().pkh}`))
     );
@@ -282,6 +305,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     await waitFor(() => expect(getAccount().proof).toBe(mockBlsProof));
     expect(getAccount().setup?.stage).toBe("share-ready");
     expect(getAccount().proofFragments).toBeUndefined();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
 
     const readyValue = await screen.findByTestId("native-ready-json-value");
     expect((readyValue as HTMLTextAreaElement).value).toContain(
@@ -415,6 +439,9 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     const { unmount } = renderWizard();
     await act(() => user.click(screen.getByTestId("setup-role-participant")));
     expect(screen.getByTestId("wizard-role-badge")).toHaveTextContent("Participant");
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(screen.getByTestId("native-multisig-role-chooser")).toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("setup-role-participant")));
     expect(
       within(screen.getByTestId("participant-share-account-select")).getByTestId(
         `selected-address-tile-${mockBlsAddress().pkh}`
@@ -426,6 +453,10 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     );
     await act(() => user.click(screen.getByTestId("native-participant-json-copy")));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
+    await act(() => user.click(screen.getByTestId("participant-share-next")));
+    expect(screen.getByTestId("back-button")).toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(screen.getByTestId("participant-share-account-select")).toBeInTheDocument();
     await act(() => user.click(screen.getByTestId("participant-share-next")));
 
     pasteJson("native-invite-input", { ...invite, networkName: "shadownet" });
@@ -448,6 +479,12 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     expect(screen.getByText("2 of 2")).toBeInTheDocument();
     expect(screen.getByText("Two")).toBeInTheDocument();
 
+    await act(() => user.click(screen.getByTestId("back-button")));
+    expect(screen.getByTestId("native-invite-input")).toHaveValue(JSON.stringify(invite));
+    expect(screen.queryByTestId("add-invited-multisig")).not.toBeInTheDocument();
+    await act(() => user.click(screen.getByTestId("continue-invite-button")));
+    expect(await screen.findByTestId("add-invited-multisig")).toBeInTheDocument();
+
     await act(() => user.click(screen.getByTestId("add-invited-multisig")));
     await waitFor(() => expect(store.getState().multisigs.items).toHaveLength(1));
     const added = getAccount();
@@ -460,6 +497,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     expect(added.proof).toBeUndefined();
 
     expect(screen.getByTestId("participant-fragment-account-select")).toBeInTheDocument();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
     await act(() => user.click(screen.getByTestId("generate-participant-fragment")));
     await submitPassword(user);
 
@@ -472,6 +510,7 @@ describe("<NativeMultisigSetupWizardModal />", () => {
     await act(() => user.click(screen.getByTestId("participant-fragment-continue")));
     expect(screen.getByTestId("native-ready-input")).toBeInTheDocument();
     expect(screen.getByTestId("participant-complete-later")).toBeInTheDocument();
+    expect(screen.queryByTestId("back-button")).not.toBeInTheDocument();
     expect(getAccount().setup?.stage).toBe("awaiting-ready");
 
     await act(() => user.click(screen.getByTestId("participant-complete-later")));

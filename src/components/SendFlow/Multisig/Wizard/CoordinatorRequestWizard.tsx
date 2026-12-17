@@ -54,6 +54,7 @@ export const CoordinatorRequestWizard = ({
     <WizardShell
       currentStep={step}
       network={network}
+      onBack={step === 2 ? wizard.backToShareStep : undefined}
       roleLabel="Coordinator"
       steps={STEPS}
       subtitle={

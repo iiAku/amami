@@ -29,6 +29,7 @@ export const ParticipantRequestWizard = ({
   return (
     <WizardShell
       currentStep={step}
+      onBack={step === 1 ? wizard.backToPaste : undefined}
       roleLabel="Participant"
       steps={STEPS}
       subtitle={
@@ -63,7 +64,6 @@ export const ParticipantRequestWizard = ({
           isLoading={isLoading}
           localAccounts={wizard.localParticipantAccounts}
           multisigAccount={wizard.multisigAccount}
-          onBack={wizard.backToPaste}
           onSelectAccount={wizard.setSelectedSignerPkh}
           onSign={wizard.requestSignature}
           request={decodedRequest}

@@ -252,6 +252,11 @@ test("signs an operation externally and rejects invalid shares", async () => {
   await expect(user1Page.getByTestId("signature-share-json-paste")).not.toBeVisible();
   expect(addShareBox!.y).toBeGreaterThanOrEqual(shareInputBox!.y + shareInputBox!.height);
   expect(Math.abs(addShareBox!.width - shareInputBox!.width)).toBeLessThan(1);
+  await user1Page.getByTestId("back-button").click();
+  await expect(user1Page.getByTestId("native-request-json-value")).toBeVisible();
+  await expect(user1Page.getByTestId("back-button")).toHaveCount(0);
+  await user1Page.getByTestId("continue-to-signatures-button").click();
+  await expect(user1Page.getByTestId("native-request-signature-count")).toBeVisible();
   await signSelectedLocals(user1Page);
 
   const shareJson = await signSigningRequestAsExternal(
