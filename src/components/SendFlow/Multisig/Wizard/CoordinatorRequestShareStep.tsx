@@ -102,7 +102,7 @@ export const CoordinatorRequestShareStep = ({
       size="lg"
       type="button"
     >
-      Next: collect signatures
+      Continue to signatures
     </Button>
   </>
 );

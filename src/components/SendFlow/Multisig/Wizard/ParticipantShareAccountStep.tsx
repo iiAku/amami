@@ -67,6 +67,6 @@ export const ParticipantShareAccountNextButton = ({
     size="lg"
     type="button"
   >
-    Next: paste invite
+    Continue
   </Button>
 );
