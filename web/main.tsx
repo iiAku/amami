@@ -8,7 +8,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { DownloadsView } from "../src/views/web-landing/downloads-page/DownloadsView";
 import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
 import { DerivationPathView } from "../src/views/guides/DerivationPathView";
-import { DERIVATION_PATH_PATH, TZ4_PATH } from "../src/views/guides/constants";
+import {
+  DERIVATION_PATH_PATH,
+  MULTISIG_COMPARISON_PATH,
+  TZ4_PATH,
+} from "../src/views/guides/constants";
+import { MultisigComparisonView } from "../src/views/guides/MultisigComparisonView";
 import { Tz4View } from "../src/views/guides/Tz4View";
 import { LandingView } from "../src/views/web-landing/LandingView";
 import { PrivacyView } from "../src/views/legal/PrivacyView";
@@ -28,6 +33,7 @@ const App = () => {
       <Route element={<DownloadsView />} path={DOWNLOADS_PATH} />
       <Route element={<DerivationPathView />} path={DERIVATION_PATH_PATH} />
       <Route element={<Tz4View />} path={TZ4_PATH} />
+      <Route element={<MultisigComparisonView />} path={MULTISIG_COMPARISON_PATH} />
       <Route element={<TermsView />} path="/tos" />
       <Route element={<PrivacyView />} path="/privacypolicy" />
       <Route element={<CsvSpecsView />} path={CSV_SPECS_PATH} />

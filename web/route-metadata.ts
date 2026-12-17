@@ -2,7 +2,11 @@ import { useEffect } from "react";
 import { useLocation } from "react-router";
 
 import { DOWNLOADS_PATH } from "../src/views/web-landing/downloads-page/constants";
-import { DERIVATION_PATH_PATH, TZ4_PATH } from "../src/views/guides/constants";
+import {
+  DERIVATION_PATH_PATH,
+  MULTISIG_COMPARISON_PATH,
+  TZ4_PATH,
+} from "../src/views/guides/constants";
 import { CSV_SPECS_PATH } from "../src/views/specs/constants";
 
 const SITE_URL = "https://amami.jtez.xyz";
@@ -37,6 +41,12 @@ const ROUTE_METADATA: Record<string, RouteMetadata> = {
       "What Tezos tz4 (BLS) accounts are, how Amami generates, imports, backs up and uses them, and which limitations remain.",
     path: TZ4_PATH,
     title: "tz4 accounts — Amami",
+  },
+  [MULTISIG_COMPARISON_PATH]: {
+    description:
+      "Compare Amami's contract multisig (KT1) with its native tz4 multisig (BLS): code, M-of-N vs N-of-N signing, coordination, staking and key limitations.",
+    path: MULTISIG_COMPARISON_PATH,
+    title: "Contract vs native multisig — Amami",
   },
   [CSV_SPECS_PATH]: {
     description:

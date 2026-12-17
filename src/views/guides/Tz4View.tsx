@@ -5,6 +5,7 @@ import {
   LegalPage,
   LegalSection,
 } from "../legal/legal-components";
+import { MULTISIG_COMPARISON_PATH } from "./constants";
 
 const TEZOS_ACCOUNTS_DOCS_URL = "https://octez.tezos.com/docs/active/accounts.html#tz4-bls";
 const OCTEZ_GENERATE_KEY_COMMAND = "octez-client gen keys <alias> --sig bls";
@@ -52,6 +53,11 @@ export const Tz4View = () => (
       <p>
         Amami currently supports only <strong>N-of-N (signature aggregation)</strong>. M-of-N
         setup and signing are not implemented in Amami.
+      </p>
+      <p>
+        <LegalLink href={MULTISIG_COMPARISON_PATH}>
+          Compare contract and native multisig
+        </LegalLink>
       </p>
       <p>
         Before its first operation, a <code>tz4</code> account must be revealed with a proof of

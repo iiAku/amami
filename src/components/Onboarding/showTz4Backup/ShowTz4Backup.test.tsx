@@ -43,6 +43,18 @@ beforeEach(() => {
 });
 
 describe("<ShowTz4Backup />", () => {
+  it("links to the tz4 guide while the backup is pending confirmation", () => {
+    render(fixture());
+
+    const learnMore = screen.getByRole("link", {
+      name: "Learn more about tz4 addresses",
+    });
+    expect(learnMore).toBeVisible();
+    expect(learnMore).toHaveAttribute("href", "https://amami.jtez.xyz/tz4");
+    expect(learnMore).toHaveAttribute("target", "_blank");
+    expect(screen.getByTestId("tz4-secret-key")).toHaveTextContent("********");
+  });
+
   it("hides the secret key until the user reveals it", async () => {
     const user = userEvent.setup();
     render(fixture());

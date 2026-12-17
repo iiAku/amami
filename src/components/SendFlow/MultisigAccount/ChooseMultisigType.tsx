@@ -3,6 +3,8 @@ import { Button, Dialog, useDynamicModalActions } from "@amami/components";
 import { KeyIcon } from "../../../assets/icons";
 import { ModalContentWrapper } from "../../Onboarding/ModalContentWrapper";
 import { NativeMultisigSetupWizardModal } from "../Multisig/Wizard/NativeMultisigSetupWizardModal";
+import { Tz4LearnMoreLink } from "../../Tz4LearnMoreLink";
+import { MULTISIG_COMPARISON_URL } from "../../../views/guides/constants";
 import { NameMultisigFormPage } from "./NameMultisigFormPage";
 
 export const ChooseMultisigType = () => {
@@ -35,6 +37,11 @@ export const ChooseMultisigType = () => {
             >
               Native tz4 Multisig (BLS)
             </Button>
+            <Tz4LearnMoreLink
+              className="justify-center"
+              href={MULTISIG_COMPARISON_URL}
+              label="Compare contract and native multisig"
+            />
           </div>
         </ModalContentWrapper>
       </Dialog.Content>

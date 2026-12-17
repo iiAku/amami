@@ -34,6 +34,9 @@ describe("Tz4View", () => {
       screen.getByText(/Amami currently supports only/)
     ).toHaveTextContent("N-of-N (signature aggregation)");
     expect(
+      screen.getByRole("link", { name: "Compare contract and native multisig" })
+    ).toHaveAttribute("href", "/multisig-comparison");
+    expect(
       screen.getByText(/secret key during the backup step/)
     ).toBeInTheDocument();
     expect(

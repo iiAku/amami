@@ -3,3 +3,6 @@ export const DERIVATION_PATH_URL = `https://amami.jtez.xyz${DERIVATION_PATH_PATH
 
 export const TZ4_PATH = "/tz4";
 export const TZ4_URL = `https://amami.jtez.xyz${TZ4_PATH}`;
+
+export const MULTISIG_COMPARISON_PATH = "/multisig-comparison";
+export const MULTISIG_COMPARISON_URL = `https://amami.jtez.xyz${MULTISIG_COMPARISON_PATH}`;

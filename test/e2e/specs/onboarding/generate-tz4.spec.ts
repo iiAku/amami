@@ -16,6 +16,11 @@ test("generates a tz4 address and shows its secret key during backup", async ({ 
   await expect(page.getByRole("heading", { name: "Record tz4 Secret Key" })).toBeVisible({
     timeout: 30_000,
   });
+  const learnMore = page.getByRole("link", {
+    name: "Learn more about tz4 addresses",
+  });
+  await expect(learnMore).toBeVisible();
+  await expect(learnMore).toHaveAttribute("href", "https://amami.jtez.xyz/tz4");
   const secretKeyField = page.getByTestId("tz4-secret-key");
   await expect(secretKeyField).toHaveText("********");
 

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { EyeIcon, EyeSlashIcon, KeyIcon } from "../../../assets/icons";
 import { useToast } from "../../../hooks/useToast";
+import { Tz4LearnMoreLink } from "../../Tz4LearnMoreLink";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { SecretCopyButton } from "../SecretCopyButton";
 
@@ -64,6 +65,7 @@ export const ShowTz4Backup = ({
         <p className="mbs-4 text-center text-xs text-orange">
           Anyone with this key controls the tz4 address.
         </p>
+        <Tz4LearnMoreLink className="mbs-3" />
         <Checkbox.Root
           checked={isBackupConfirmed}
           className="mbs-4"
