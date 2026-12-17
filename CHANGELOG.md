@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/melon-dog/amami/compare/v0.17.0...v0.18.0) (2026-12-17)
+
+
+### Features
+
+* **multisig:** add tutorial page and remove clipboard wording ([f3910ab](https://github.com/melon-dog/amami/commit/f3910ab888d7b942c6820426152d8ae61ce0dabef970ccf0b59bda1e0beb3d90))
+
 ## [0.17.0](https://github.com/melon-dog/amami/compare/v0.16.0...v0.17.0) (2026-12-17)
 
 
