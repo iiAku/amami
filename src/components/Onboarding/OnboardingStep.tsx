@@ -1,3 +1,6 @@
+import { type SecretKeyAccount } from "@amami/core";
+import { type EncryptedData } from "@amami/crypto";
+
 export type OnboardingStep =
   | EulaStep
   | ConnectOrCreateStep
@@ -75,5 +78,7 @@ export type MasterPasswordStep = {
 export type ShowTz4BackupStep = {
   type: "showTz4Backup";
   secretKey: string;
+  account: SecretKeyAccount;
+  encryptedSecretKey: EncryptedData;
 };
 type FakeAccountStep = { type: "fakeAccount" };

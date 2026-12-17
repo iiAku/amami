@@ -26,7 +26,14 @@ vi.mock("./connectOrCreate/ConnectOrCreate", () => ({
         Restore backup
       </button>
       <button
-        onClick={() => goToStep({ type: "showTz4Backup", secretKey: "BLsk123" })}
+        onClick={() =>
+          goToStep({
+            type: "showTz4Backup",
+            secretKey: "BLsk123",
+            account: { type: "secret_key", curve: "bls", label: "tz4 Address" },
+            encryptedSecretKey: { iv: "00", salt: "00", data: "00" },
+          })
+        }
         type="button"
       >
         Show tz4 backup

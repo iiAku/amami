@@ -1,6 +1,8 @@
 import { Button, Popover, useDisclosure } from "@amami/components";
+import { useEffect, useRef } from "react";
 
 import { FileCopyIcon } from "../../assets/icons";
+import { getElectronAPI } from "../../utils/electron-api";
 
 const COPY_TIMEOUT = 30_000;
 const COPIED_POPUP_DURATION = 2000;
@@ -11,17 +13,45 @@ export const SecretCopyButton = ({ value }: { value: string }) => {
     onOpen: setIsPopoverOpen,
     onClose: setIsPopoverClose,
   } = useDisclosure();
+  const popoverTimeoutRef = useRef<number | undefined>(undefined);
+  const clipboardTimeoutRef = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (popoverTimeoutRef.current !== undefined) {
+        window.clearTimeout(popoverTimeoutRef.current);
+      }
+    },
+    []
+  );
 
   const handleCopy = () => {
-    window.electronAPI.clipboardWriteText(value);
+    const api = getElectronAPI();
+    if (api) {
+      api.clipboardWriteText(value);
+    } else {
+      const browserClipboard = (navigator as unknown as { clipboard?: Clipboard }).clipboard;
+      if (browserClipboard) {
+        void browserClipboard.writeText(value).catch(() => undefined);
+      }
+    }
     setIsPopoverOpen();
 
-    setTimeout(() => {
+    if (popoverTimeoutRef.current !== undefined) {
+      window.clearTimeout(popoverTimeoutRef.current);
+    }
+    if (clipboardTimeoutRef.current !== undefined) {
+      window.clearTimeout(clipboardTimeoutRef.current);
+    }
+
+    popoverTimeoutRef.current = window.setTimeout(() => {
       setIsPopoverClose();
+      popoverTimeoutRef.current = undefined;
     }, COPIED_POPUP_DURATION);
 
-    setTimeout(() => {
-      window.electronAPI.clipboardClear();
+    clipboardTimeoutRef.current = window.setTimeout(() => {
+      getElectronAPI()?.clipboardClear();
+      clipboardTimeoutRef.current = undefined;
     }, COPY_TIMEOUT);
   };
 

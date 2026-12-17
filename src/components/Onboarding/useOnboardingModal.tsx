@@ -81,7 +81,14 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
       case "masterPassword":
         return <MasterPassword goToStep={safeGoToStep} onClose={closeModal} {...currentStep} />;
       case "showTz4Backup":
-        return <ShowTz4Backup onClose={closeModal} secretKey={currentStep.secretKey} />;
+        return (
+          <ShowTz4Backup
+            account={currentStep.account}
+            encryptedSecretKey={currentStep.encryptedSecretKey}
+            onClose={closeModal}
+            secretKey={currentStep.secretKey}
+          />
+        );
       case "fakeAccount":
         return <FakeAccount onClose={onClose} />;
       case "restoreSecretKey":

@@ -1,6 +1,13 @@
 import { mockMnemonicAccount } from "@amami/core";
-import { type AmamiStore, addTestAccount, generateBlsAccount, makeStore } from "@amami/state";
+import {
+  type AmamiStore,
+  addTestAccount,
+  makeStore,
+  mockToast,
+  restoreFromSecretKey,
+} from "@amami/state";
 import { mnemonic1 } from "@amami/test-utils";
+import { mockBlsSecretKey } from "@amami/tezos";
 
 import { MasterPassword } from "./MasterPassword";
 import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
@@ -26,6 +33,7 @@ let store: AmamiStore;
 beforeEach(() => {
   store = makeStore();
   onClose.mockClear();
+  mockToast.mockClear();
 });
 
 describe("<MasterPassword />", () => {
@@ -42,7 +50,7 @@ describe("<MasterPassword />", () => {
     expect(screen.getByTestId("confirmation")).toBeInTheDocument();
   });
 
-  test("generates a tz4 account and navigates to the backup step", async () => {
+  test("prepares a tz4 account and navigates to the backup step without persisting", async () => {
     const user = userEvent.setup();
     const goToStep = vi.fn();
     render(
@@ -62,20 +70,25 @@ describe("<MasterPassword />", () => {
       expect(goToStep).toHaveBeenCalledWith({
         type: "showTz4Backup",
         secretKey: expect.stringMatching(/^BLsk/),
+        account: expect.objectContaining({
+          type: "secret_key",
+          curve: "bls",
+          label: "tz4 Address",
+        }),
+        encryptedSecretKey: expect.objectContaining({
+          data: expect.any(String),
+        }),
       })
     );
-    expect(store.getState().accounts.items).toEqual([
-      expect.objectContaining({
-        type: "secret_key",
-        curve: "bls",
-        label: "tz4 Address",
-      }),
-    ]);
+    expect(store.getState().accounts.items).toEqual([]);
+    expect(store.getState().accounts.secretKeys).toEqual({});
     expect(onClose).not.toHaveBeenCalled();
   });
 
   test("uses the existing master password when accounts already exist", async () => {
-    await store.dispatch(generateBlsAccount({ label: "Existing", password: PASSWORD }));
+    await store.dispatch(
+      restoreFromSecretKey({ secretKey: mockBlsSecretKey, label: "Existing", password: PASSWORD })
+    );
     const user = userEvent.setup();
     const goToStep = vi.fn();
     render(
@@ -91,18 +104,49 @@ describe("<MasterPassword />", () => {
     await act(() => user.type(screen.getByTestId("password"), PASSWORD));
     await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
 
-    await waitFor(() => expect(goToStep).toHaveBeenCalledWith({
-      type: "showTz4Backup",
-      secretKey: expect.stringMatching(/^BLsk/),
-    }));
-    expect(store.getState().accounts.items).toHaveLength(2);
-    expect(store.getState().accounts.items[1]).toEqual(
-      expect.objectContaining({
-        label: "Second tz4",
-        type: "secret_key",
-        curve: "bls",
+    await waitFor(() =>
+      expect(goToStep).toHaveBeenCalledWith({
+        type: "showTz4Backup",
+        secretKey: expect.stringMatching(/^BLsk/),
+        account: expect.objectContaining({
+          label: "Second tz4",
+          type: "secret_key",
+          curve: "bls",
+        }),
+        encryptedSecretKey: expect.objectContaining({
+          data: expect.any(String),
+        }),
       })
     );
+    expect(store.getState().accounts.items).toHaveLength(1);
+    expect(store.getState().accounts.items[0]).toEqual(
+      expect.objectContaining({ label: "Existing" })
+    );
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test("does not prepare an account when the existing master password is wrong", async () => {
+    await store.dispatch(
+      restoreFromSecretKey({ secretKey: mockBlsSecretKey, label: "Existing", password: PASSWORD })
+    );
+    const user = userEvent.setup();
+    const goToStep = vi.fn();
+    render(
+      <MasterPassword
+        account={{ type: "generated_tz4", label: "Second tz4" }}
+        goToStep={goToStep}
+        onClose={onClose}
+      />,
+      { store }
+    );
+
+    await act(() => user.type(screen.getByTestId("password"), "WrongPassword123!"));
+    await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }))
+    );
+    expect(goToStep).not.toHaveBeenCalled();
+    expect(store.getState().accounts.items).toHaveLength(1);
   });
 });

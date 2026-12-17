@@ -22,7 +22,11 @@ import { useSelectedNetwork } from "./network";
 import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import { useAppDispatch } from "./useAppDispatch";
 import { accountsActions } from "../slices";
-import { generateBlsAccount, restoreFromSecretKey } from "../thunks";
+import {
+  type PreparedSecretKeyAccount,
+  restoreFromSecretKey,
+  savePreparedSecretKeyAccount,
+} from "../thunks";
 
 const { removeMnemonicAndAccounts, removeNonMnemonicAccounts, addAccount } = accountsActions;
 
@@ -177,11 +181,11 @@ export const useRestoreFromSecretKey = () => {
     );
 };
 
-export const useGenerateBlsAccount = () => {
+export const useSavePreparedSecretKeyAccount = () => {
   const dispatch = useAppDispatch();
 
-  return ({ label, password }: { label: string; password: string }) =>
-    dispatch(generateBlsAccount({ label, password }));
+  return (prepared: PreparedSecretKeyAccount) =>
+    dispatch(savePreparedSecretKeyAccount(prepared));
 };
 
 export const useRestoreLedger = () => {

@@ -1,12 +1,14 @@
 import {
+  prepareBlsAccount,
   useAsyncActionHandler,
-  useGenerateBlsAccount,
   useIsPasswordSet,
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
   useValidateMasterPassword,
 } from "@amami/state";
 import { CustomError } from "@amami/utils";
+
+import { useEffect, useRef } from "react";
 
 import { useToast } from "../../../hooks/useToast";
 import { type MasterPasswordStep, type OnboardingStep } from "../OnboardingStep";
@@ -26,9 +28,16 @@ export const MasterPassword = ({
 }) => {
   const restoreFromMnemonic = useRestoreFromMnemonic();
   const restoreFromSecretKey = useRestoreFromSecretKey();
-  const generateBlsAccount = useGenerateBlsAccount();
   const checkPassword = useValidateMasterPassword();
   const passwordHasBeenSet = useIsPasswordSet();
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
   const toast = useToast();
@@ -49,11 +58,19 @@ export const MasterPassword = ({
         if (!goToStep) {
           throw new CustomError("Cannot continue without onboarding navigation.");
         }
-        const { secretKey } = await generateBlsAccount({
+        const prepared = await prepareBlsAccount({
           label: account.label,
           password,
         });
-        goToStep({ type: "showTz4Backup", secretKey });
+        if (!isMountedRef.current) {
+          return;
+        }
+        goToStep({
+          type: "showTz4Backup",
+          secretKey: prepared.secretKey,
+          account: prepared.account,
+          encryptedSecretKey: prepared.encryptedSecretKey,
+        });
         return;
       }
 

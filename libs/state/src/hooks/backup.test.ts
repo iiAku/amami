@@ -1,4 +1,5 @@
 import { mockLedgerAccount, mockMnemonicAccount } from "@amami/core";
+import { mockBlsAddress, mockBlsProof, mockBlsPublicKey, mockBlsPublicKeyHash } from "@amami/tezos";
 
 import {
   BACKUP_FORMAT_VERSION,
@@ -87,6 +88,32 @@ describe("prepareBackup", () => {
 
   it("accepts a ledger-only backup", () => {
     expect(() => prepareBackup(ledgerOnlyBackup)).not.toThrow();
+  });
+
+  it("accepts a secret-key-only backup with a BLS tz4 account", () => {
+    const accounts = getAccountsState();
+    const tz4Account = {
+      type: "secret_key",
+      curve: "bls",
+      label: "tz4 Address",
+      pk: mockBlsPublicKey,
+      address: mockBlsAddress(),
+      proof: mockBlsProof,
+    };
+    const secretKeys = {
+      [mockBlsPublicKeyHash]: { iv: "00", salt: "00", data: "00" },
+    };
+    const prepared = prepareBackup(
+      withAccounts({
+        ...accounts,
+        items: JSON.stringify([tz4Account]),
+        secretKeys: JSON.stringify(secretKeys),
+      })
+    );
+    const preparedAccounts = JSON.parse(prepared["persist:accounts"]);
+
+    expect(JSON.parse(preparedAccounts.items)).toEqual([tz4Account]);
+    expect(JSON.parse(preparedAccounts.secretKeys)).toEqual(secretKeys);
   });
 
   it("strips defaultAccount", () => {

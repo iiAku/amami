@@ -96,10 +96,10 @@ export const Tz4View = () => (
       </p>
       <p>
         To create one, open <code>Add Account</code> (or the initial onboarding) and choose{" "}
-        <code>Generate tz4 address</code>. Pick a name and your master password; Amami creates the
-        address, displays its <code>BLsk</code> secret key once so you can save it, and confirms
-        when you have recorded it. Because the key is shown only once and is not part of your seed
-        phrase, store it safely or keep an encrypted Amami backup.
+        <code>Generate tz4 address</code>. Pick a name and your master password; Amami generates
+        the key locally and displays its <code>BLsk</code> secret key once. After you confirm you
+        have saved it, the address is added to your wallet. Because the key is shown only once and
+        is not part of your seed phrase, store it safely or keep an encrypted Amami backup.
       </p>
       <p>
         To restore a generated tz4 address, import its <code>BLsk</code>/<code>BLesk</code> key

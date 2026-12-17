@@ -157,8 +157,17 @@ describe("bls", () => {
   });
 
   describe("generateBlsSecretKey", () => {
-    const validScalar = new Uint8Array(32);
-    validScalar[31] = 1;
+    const BLS12_381_SCALAR_ORDER =
+      0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001n;
+    const scalarToBytes = (value: bigint) => {
+      const bytes = new Uint8Array(32);
+      for (let index = 31; index >= 0; index -= 1) {
+        bytes[index] = Number(value & 0xffn);
+        value >>= 8n;
+      }
+      return bytes;
+    };
+    const validScalar = scalarToBytes(1n);
 
     it("rejects out-of-range and zero candidates and encodes the scalar as BLsk", async () => {
       const spy = mockRandomValues([
@@ -178,6 +187,22 @@ describe("bls", () => {
         "BLpk1rPfngULBtgaEaGYT3ympFNz5cRY4gQFqEjfJVLX4Y9FC3KpdbgcdGsFSGNqUEuV7JUaFLDc"
       );
       await expect(signer.publicKeyHash()).resolves.toBe("tz4AihNkfQ47MAyv5nXTAiFsxvGqAMGFk9wX");
+    });
+
+    it("accepts the largest valid scalar (r - 1)", () => {
+      const spy = mockRandomValues([scalarToBytes(BLS12_381_SCALAR_ORDER - 1n)]);
+
+      expect(() => generateBlsSecretKey()).not.toThrow();
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects the scalar order r as an invalid candidate", () => {
+      const spy = mockRandomValues([scalarToBytes(BLS12_381_SCALAR_ORDER), validScalar]);
+
+      expect(generateBlsSecretKey()).toBe(
+        "BLsk1WMPAhZeJzXkiXyaxiYoy72Kq4QwFN6pWPAzB7daYE8Zm22RA9"
+      );
+      expect(spy).toHaveBeenCalledTimes(2);
     });
   });
 });

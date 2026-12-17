@@ -1,5 +1,5 @@
-import { type SecretKeyCurve } from "@amami/core";
-import { encrypt } from "@amami/crypto";
+import { type SecretKeyAccount, type SecretKeyCurve } from "@amami/core";
+import { type EncryptedData, encrypt } from "@amami/crypto";
 import {
   generateBlsSecretKey,
   getBlsProofFromSk,
@@ -73,9 +73,18 @@ export const makeSecretKeyAccount = async ({
   };
 };
 
+export type PreparedSecretKeyAccount = {
+  account: SecretKeyAccount;
+  encryptedSecretKey: EncryptedData;
+};
+
+export type PreparedBlsAccount = PreparedSecretKeyAccount & {
+  secretKey: string;
+};
+
 const saveSecretKeyAccount = (
   dispatch: AppDispatch,
-  { account, encryptedSecretKey }: Awaited<ReturnType<typeof makeSecretKeyAccount>>
+  { account, encryptedSecretKey }: PreparedSecretKeyAccount
 ) => {
   dispatch(accountsActions.addAccount(account));
   dispatch(accountsActions.addSecretKey({ pkh: account.address.pkh, encryptedSecretKey }));
@@ -92,16 +101,26 @@ export const restoreFromSecretKey =
       saveSecretKeyAccount(dispatch, secretKeyAccount);
     };
 
-export const generateBlsAccount =
-  ({ label, password }: { label: string; password: string }) =>
-    async (dispatch: AppDispatch) => {
-      const secretKey = generateBlsSecretKey();
-      const secretKeyAccount = await makeSecretKeyAccount({
-        secretKey,
-        label,
-        password,
-      });
-      saveSecretKeyAccount(dispatch, secretKeyAccount);
+/** Generates and encrypts a tz4 key without persisting it. */
+export const prepareBlsAccount = async ({
+  label,
+  password,
+}: {
+  label: string;
+  password: string;
+}): Promise<PreparedBlsAccount> => {
+  const secretKey = generateBlsSecretKey();
+  const secretKeyAccount = await makeSecretKeyAccount({
+    secretKey,
+    label,
+    password,
+  });
 
-      return { account: secretKeyAccount.account, secretKey };
-    };
+  return { ...secretKeyAccount, secretKey };
+};
+
+export const savePreparedSecretKeyAccount =
+  (prepared: PreparedSecretKeyAccount) => (dispatch: AppDispatch) => {
+    saveSecretKeyAccount(dispatch, prepared);
+    return Promise.resolve();
+  };

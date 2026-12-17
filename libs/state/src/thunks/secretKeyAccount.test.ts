@@ -8,10 +8,11 @@ import {
 } from "@amami/tezos";
 
 import {
-  generateBlsAccount,
   getCurve,
   isBlsSecretKey,
+  prepareBlsAccount,
   restoreFromSecretKey,
+  savePreparedSecretKeyAccount,
 } from "./secretKeyAccount";
 import { type AmamiStore, makeStore } from "../store";
 import { addTestAccount } from "../testUtils";
@@ -126,27 +127,34 @@ describe("secretKeyAccount", () => {
     });
   });
 
-  describe("generateBlsAccount", () => {
-    it("creates a new encrypted tz4 account and returns the secret key for backup", async () => {
+  describe("prepareBlsAccount / savePreparedSecretKeyAccount", () => {
+    it("prepares an encrypted tz4 account without persisting it until save", async () => {
       const label = "tz4 Address";
       const password = "12345678";
 
-      const { secretKey } = await store.dispatch(generateBlsAccount({ label, password }));
+      const prepared = await prepareBlsAccount({ label, password });
 
-      expect(secretKey.startsWith("BLsk")).toBe(true);
-      const [account] = store.getState().accounts.items;
-      expect(account.type).toBe("secret_key");
-      if (account.type !== "secret_key") {
-        throw new Error("Expected a secret key account");
-      }
-      expect(account.label).toBe(label);
-      expect(account.curve).toBe("bls");
-      expect(account.pk.startsWith("BLpk")).toBe(true);
-      expect(account.address.pkh.startsWith("tz4")).toBe(true);
-      expect(account.proof?.startsWith("BLsig")).toBe(true);
+      expect(prepared.secretKey.startsWith("BLsk")).toBe(true);
+      expect(prepared.account).toMatchObject({
+        type: "secret_key",
+        label,
+        curve: "bls",
+      });
+      expect(prepared.account.pk.startsWith("BLpk")).toBe(true);
+      expect(prepared.account.address.pkh.startsWith("tz4")).toBe(true);
+      expect(prepared.account.proof?.startsWith("BLsig")).toBe(true);
+      expect(await decrypt(prepared.encryptedSecretKey, password)).toBe(prepared.secretKey);
 
-      const encrypted = store.getState().accounts.secretKeys[account.address.pkh] as EncryptedData;
-      expect(await decrypt(encrypted, password)).toBe(secretKey);
+      expect(store.getState().accounts.items).toEqual([]);
+      expect(store.getState().accounts.secretKeys).toEqual({});
+
+      await store.dispatch(savePreparedSecretKeyAccount(prepared));
+
+      expect(store.getState().accounts.items).toEqual([prepared.account]);
+      const encrypted = store.getState().accounts.secretKeys[
+        prepared.account.address.pkh
+      ] as EncryptedData;
+      expect(await decrypt(encrypted, password)).toBe(prepared.secretKey);
     });
   });
 
