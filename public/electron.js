@@ -13,10 +13,22 @@ const {
 const path = require("path");
 const url = require("url");
 const process = require("process");
-const { autoUpdater } = require("electron-updater");
+const electronUpdater = require("electron-updater");
 const { Level } = require("level");
 const log = require("electron-log");
 const fs = require("fs");
+
+// The AppImage is packed from the deb/rpm tree, so it can carry their package-type marker, and a
+// deb/rpm install started from another AppImage inherits that one's APPIMAGE and APPDIR: only a
+// binary inside the AppDir it runs from (APPDIR, holding the AppImage's AppRun) updates as one.
+const appDir = process.env.APPDIR;
+const runsFromAppImage =
+  Boolean(appDir) &&
+  !path.relative(appDir, process.execPath).startsWith("..") &&
+  fs.existsSync(path.join(appDir, "AppRun"));
+const autoUpdater = runsFromAppImage
+  ? new electronUpdater.AppImageUpdater()
+  : electronUpdater.autoUpdater;
 
 const APP_PROTOCOL = "app";
 const APP_HOST = "assets";
