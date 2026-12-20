@@ -56,6 +56,7 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             artifacts: |
+              dist/*.AppImage
               dist/*.deb
               dist/*.rpm
               dist/latest-linux.yml
@@ -94,10 +95,24 @@ jobs:
 
       - name: Install Linux packaging tools
         if: matrix.platform == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm
+        run: sudo apt-get update && sudo apt-get install -y rpm rpm2cpio cpio
 
       - name: Package unsigned artifacts
         run: npx electron-builder --${{ matrix.platform }} --publish never
+
+      # The AppImage must update from the same feed as the deb and keep Chromium's sandbox, and the
+      # deb and rpm their own updater marker.
+      - name: Check Linux artifacts
+        if: matrix.platform == 'linux'
+        run: |
+          appimage=$(echo dist/*.AppImage)
+          grep -q "url: ${appimage#dist/}" dist/latest-linux.yml
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$appimage" --appimage-extract >/dev/null)
+          dpkg-deb --fsys-tarfile dist/*.deb | tar -xO ./opt/Amami/resources/app-update.yml |
+            cmp - "$RUNNER_TEMP/squashfs-root/resources/app-update.yml"
+          grep -qx 'Exec=AppRun %U' "$RUNNER_TEMP/squashfs-root/amami.desktop"
+          test "$(dpkg-deb --fsys-tarfile dist/*.deb | tar -xO ./opt/Amami/resources/package-type)" = deb
+          test "$(rpm2cpio dist/*.rpm | cpio -i --quiet --to-stdout ./opt/Amami/resources/package-type)" = rpm
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

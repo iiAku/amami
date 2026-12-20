@@ -12,6 +12,9 @@ protocols:
   schemes:
     - amami
 afterPack: scripts/afterPack.js
+toolsets:
+  # Static AppImage runtime: no libfuse2 needed, and no --no-sandbox in the desktop entry.
+  appimage: "1.0.3"
 publish:
   provider: github
 mac:
@@ -34,6 +37,7 @@ linux:
   artifactName: amami-${version}.${arch}.${ext}
   icon: icons/
   target:
+    - AppImage
     - deb
     - rpm
   executableName: amami

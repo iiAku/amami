@@ -109,6 +109,19 @@ npm run electron:package:mac
 npm run electron:package:win
 ```
 
+On Linux, packaging also produces an AppImage, which runs on distributions that
+install neither the `.deb` nor the `.rpm` (Solus, Arch, …):
+
+```bash
+chmod +x amami-<version>.x86_64.AppImage
+./amami-<version>.x86_64.AppImage
+```
+
+The app updates an AppImage by replacing its file. Keep it under a name without
+a version, such as `~/Applications/Amami.AppImage`: a file named with its
+version is replaced by one named with the new version, and a launcher that
+points at the old name stops working.
+
 Builds are not signed. Pushing a `v*` tag runs
 `.github/workflows/release.yaml`, which runs the checks, packages the artifacts
 and publishes them to GitHub Releases.
