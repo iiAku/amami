@@ -42,8 +42,6 @@ linux:
     - rpm
   executableName: amami
   category: Finance
-  mimeTypes:
-    - x-scheme-handler/amami
 deb:
   artifactName: amami_${version}_${arch}.${ext}
   depends:
